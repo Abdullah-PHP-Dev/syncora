@@ -452,6 +452,198 @@ class LinkedInPostService
     /** LinkedIn's reason for the last failed media upload (see publishPost()). */
     protected ?string $lastUploadError = null;
 
+    /** "403 - Not enough permissions to access ..." from a LinkedIn error response. */
+    private function linkedinError($response, string $what): string
+    {
+        $detail = $response->json('message') ?? $response->json('error_description') ?? \Illuminate\Support\Str::limit(trim($response->body()), 200);
+
+        return "{$what} (HTTP {$response->status()}" . ($detail ? ": {$detail}" : '') . ')';
+    }
+
+    protected function uploadMediaToLinkedIn($account, $mediaResult, $post): array
+    {
+        try {
+            $s3Url = $mediaResult['s3_url']; 
+            $extension = $mediaResult['extension'];
+            $isImage = in_array($extension, ['jpg', 'jpeg', 'png', 'webp', 'gif']);
+            
+            // 1. FIX: Download the current media file, NOT the global $post->media array
+            $downloadResponse = Http::timeout(300)->get($s3Url);
+            if (!$downloadResponse->successful()) {
+                return [
+                    'success' => false,
+                    'message' => 'Failed to download asset from source URL: ' . $s3Url
+                ];
+            }
+
+            $fileContent = $downloadResponse->body();
+            
+            // 2. FIX: Dynamically read mime-type and content-length for this specific file
+            $mimeType = $downloadResponse->header('Content-Type') ?? ($isImage ? 'image/jpeg' : 'video/mp4');
+            $fileSize = strlen($fileContent);
+          
+            $urn = $isImage
+                ? $this->uploadLinkedinImage($account, $fileContent, $mimeType, $fileSize, $account->access_token, $mediaResult)
+                : $this->uploadLinkedinVideo($account, $fileContent, $mimeType, $fileSize, $account->access_token, $mediaResult);
+
+            if (!$urn) {
+                return [
+                    'success' => false,
+                    'message' => 'Failed to upload media item to LinkedIn'
+                ];
+            }
+
+            return [
+                'success' => true,
+                'urns' => [$urn]
+            ];
+        } catch (\Exception $e) {
+            Log::error('Upload media to LinkedIn failed', [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+            return [
+                'success' => false,
+                'message' => $e->getMessage()
+            ];
+        }
+    }
+
+   /**
+    * Upload image to LinkedIn
+    */
+   protected function uploadLinkedinImage($account, $fileContent, string $mimeType, int $fileSize, string $accessToken, $mediaResult)
+   {
+       try {
+           $initResponse = Http::withHeaders([
+               'Authorization' => 'Bearer ' . $accessToken,
+               'X-Restli-Protocol-Version' => '2.0.0',
+               'Linkedin-Version' => $this->linkedinVersion,
+           ])->post($this->baseUrl . "images?action=initializeUpload", [
+               'initializeUploadRequest' => [
+                   'owner' => 'urn:li:organization:' . $account->platform_account_id,
+               ]
+           ]);
+
+           if (!$initResponse->successful()) {
+               Log::error('LinkedIn image init failed', [
+                   'response' => $initResponse->body()
+               ]);
+               $this->lastUploadError = $this->linkedinError($initResponse, 'image upload could not start');
+               return null;
+           }
+
+           $uploadData = $initResponse->json('value');
+           $uploadUrl = $uploadData['uploadUrl'];
+           $imageUrn = $uploadData['image'];
+
+           $uploadFileResponse = Http::withHeaders([
+               'Authorization' => 'Bearer ' . $accessToken,
+               'Content-Type' => $mimeType,
+           ])->withBody($fileContent, $mimeType)->put($uploadUrl);
+
+           if (!$uploadFileResponse->successful()) {
+               Log::error('LinkedIn image upload failed', [
+                   'response' => $uploadFileResponse->body()
+               ]);
+               $this->lastUploadError = $this->linkedinError($uploadFileResponse, 'image upload was rejected');
+               return null;
+           }
+
+           return $imageUrn;
+       } catch (\Exception $e) {
+           Log::error('LinkedIn image upload exception', [
+               'error' => $e->getMessage()
+           ]);
+           return null;
+       }
+   }
+
+   /**
+    * Upload video to LinkedIn
+    */
+   protected function uploadLinkedinVideo($account, $fileContent, string $mimeType, int $fileSize, string $accessToken, $mediaResult)
+   {
+       try {
+           $initResponse = Http::withHeaders([
+               'Authorization' => 'Bearer ' . $accessToken,
+               'X-Restli-Protocol-Version' => '2.0.0',
+               'Linkedin-Version' => $this->linkedinVersion,
+           ])->post($this->baseUrl . "videos?action=initializeUpload", [
+               'initializeUploadRequest' => [
+                   'owner' => 'urn:li:organization:' . $account->platform_account_id,
+                   'fileSizeBytes' => $fileSize,
+                   'uploadCaptions' => false,
+                   'uploadThumbnail' => false,
+               ]
+           ]);
+          
+           if (!$initResponse->successful()) {
+               Log::error('LinkedIn video init failed', [
+                   'response' => $initResponse->body()
+               ]);
+               $this->lastUploadError = $this->linkedinError($initResponse, 'video upload could not start');
+               return null;
+           }
+
+           $uploadData = $initResponse->json('value');
+           $uploadInstructions = $uploadData['uploadInstructions'];
+           $videoUrn = $uploadData['video'];
+           $uploadToken = $uploadData['uploadToken'] ?? '';
+
+           $uploadedPartIds = [];
+           foreach ($uploadInstructions as $instruction) {
+               $partUrl = $instruction['uploadUrl'];
+               $firstByte = $instruction['firstByte'];
+               $lastByte = $instruction['lastByte'];
+
+               $chunk = substr($fileContent, $firstByte, $lastByte - $firstByte + 1);
+
+               $uploadPartResponse = Http::withHeaders([
+                   'Authorization' => 'Bearer ' . $accessToken,
+                   'Content-Type' => 'application/octet-stream',
+               ])->withBody($chunk, 'application/octet-stream')->put($partUrl);
+
+               if (!$uploadPartResponse->successful()) {
+                   Log::error('LinkedIn video part upload failed', [
+                       'response' => $uploadPartResponse->body(),
+                       'part' => $firstByte . '-' . $lastByte
+                   ]);
+                   return null;
+               }
+
+               // LinkedIn API expects the ETag value enclosed in quotes or clean string
+               $uploadedPartIds[] = $uploadPartResponse->header('ETag');
+           }
+
+           $finalizeResponse = Http::withHeaders([
+               'Authorization' => 'Bearer ' . $accessToken,
+               'X-Restli-Protocol-Version' => '2.0.0',
+               'Linkedin-Version' => $this->linkedinVersion,
+           ])->post("https://api.linkedin.com/rest/videos?action=finalizeUpload", [
+               'finalizeUploadRequest' => [
+                   'video' => $videoUrn,
+                   'uploadToken' => $uploadToken,
+                   'uploadedPartIds' => $uploadedPartIds,
+               ]
+           ]);
+
+           if (!$finalizeResponse->successful()) {
+               Log::error('LinkedIn video finalize failed', [
+                   'response' => $finalizeResponse->body()
+               ]);
+               return null;
+           }
+
+           return $videoUrn;
+       } catch (\Exception $e) {
+           Log::error('LinkedIn video upload exception', [
+               'error' => $e->getMessage()
+           ]);
+           return null;
+       }
+   }
+
     /**
      * Comment on a post, or reply to a comment, as the Page:
      * POST /rest/socialActions/{postUrn | commentUrn}/comments with

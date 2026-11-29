@@ -365,6 +365,29 @@ class LinkedInEngagementTest extends TestCase
         $this->assertSame(0, PostComment::where('parent_comment_id', $comment->id)->count());
     }
 
+    public function test_a_post_with_an_image_is_uploaded_and_published(): void
+    {
+        // Regression: the scheduled publisher crashed with "Call to undefined
+        // method uploadMediaToLinkedIn()" for every post with media.
+        $post = Post::forceCreate(['platform' => 'linkedin', 'user_id' => $this->user->id, 'social_account_id' => $this->account->id,
+            'status' => 'publishing', 'content' => 'We are hiring']);
+        \App\Models\PostMedia::forceCreate(['post_id' => $post->id, 'media_url' => 'https://cdn.socialeaz.com/uploads/hiring.jpg', 'media_type' => 'image']);
+        Http::fake([
+            'cdn.socialeaz.com/*' => Http::response('JPEGDATA', 200, ['Content-Type' => 'image/jpeg']),
+            self::API . 'images?action=initializeUpload' => Http::response(['value' => ['uploadUrl' => 'https://www.linkedin.com/dms-uploads/abc', 'image' => 'urn:li:image:C4E10AQ']]),
+            'www.linkedin.com/dms-uploads/*' => Http::response('', 201),
+            self::API . 'posts' => Http::response('', 201, ['x-restli-id' => 'urn:li:share:7400000000000000042']),
+        ]);
+
+        $result = app(LinkedInPostService::class)->publishPost($post->fresh(['socialAccount', 'media']));
+
+        $this->assertTrue($result['success'] ?? false, json_encode($result));
+        Http::assertSent(fn (HttpRequest $r) => $r->method() === 'POST' && $r->url() === self::API . 'posts'
+            && str_contains(json_encode($r->data()), 'urn:li:image:C4E10AQ') && $r['author'] === 'urn:li:organization:99887766');
+        $this->assertSame(['completed', 'urn:li:share:7400000000000000042', 'https://www.linkedin.com/feed/update/urn:li:share:7400000000000000042'],
+            [$post->fresh()->status, $post->fresh()->post_id, $post->fresh()->post_url]);
+    }
+
     public function test_ugc_posts_use_the_ugcposts_parameter(): void
     {
         $this->post->forceFill(['post_id' => 'urn:li:ugcPost:7400000000000000002'])->save();
