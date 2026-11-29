@@ -365,7 +365,8 @@ class LinkedInPostService
     {
         $payload = [
             'author' => 'urn:li:organization:' . $account->platform_account_id,
-            'commentary' => $post->content,
+            // little text: reserved characters escaped, or LinkedIn cuts the caption at the first one.
+            'commentary' => \App\Support\LinkedInText::toLittle((string) $post->content),
             'visibility' => 'PUBLIC',
             'distribution' => [
                 'feedDistribution' => 'MAIN_FEED',
@@ -803,7 +804,7 @@ class LinkedInPostService
                 'X-Restli-Protocol-Version' => '2.0.0',
                 'X-RestLi-Method' => 'PARTIAL_UPDATE',
             ])
-            ->post("{$this->baseUrl}posts/" . urlencode($post->post_id), ['patch' => ['$set' => ['commentary' => (string) ($data['content'] ?? '')]]]);
+            ->post("{$this->baseUrl}posts/" . urlencode($post->post_id), ['patch' => ['$set' => ['commentary' => \App\Support\LinkedInText::toLittle((string) ($data['content'] ?? ''))]]]);
 
         if (!$response->successful()) {
             return ['success' => false, 'status' => $response->status(), 'message' => $this->extractErrorMessage($response)];
@@ -1196,7 +1197,8 @@ class LinkedInPostService
         foreach ($postsResponse->json()['elements'] ?? [] as $item) {
             try {
                 $postUrn = $item['id'];
-                $commentary = $item['commentary'] ?? '';
+                // Stored as plain text - the composer, preview and edits all work on it.
+                $commentary = \App\Support\LinkedInText::fromLittle((string) ($item['commentary'] ?? ''));
 
                 $summary = [];
                 try {

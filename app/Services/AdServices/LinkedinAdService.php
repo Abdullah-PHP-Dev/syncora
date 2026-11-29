@@ -1185,7 +1185,8 @@ class LinkedinAdService
 
         $payload = [
             'author'                    => 'urn:li:organization:' . $organizationId,
-            'commentary'                => $request['description'] ?? $request['name'],
+            // little text, like organic posts - unescaped reserved characters cut the ad text short.
+            'commentary'                => \App\Support\LinkedInText::toLittle((string) ($request['description'] ?? $request['name'] ?? '')),
             'visibility'                => 'PUBLIC',
             'distribution'              => [
                 'feedDistribution'                => 'NONE',
