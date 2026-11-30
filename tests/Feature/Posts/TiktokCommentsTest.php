@@ -347,6 +347,59 @@ class TiktokCommentsTest extends TestCase
         $this->assertSame(1, PostComment::count());
     }
 
+    public function test_why_comments_are_missing_is_recorded_and_cleared(): void
+    {
+        $post = $this->tiktokPost();
+        Http::fake([self::API . '/business/comment/list/*' => $this->ok(['comments' => [$this->comment('C1')], 'has_more' => false])]);
+
+        // No "TikTok comments" connection: the reason is kept for the preview.
+        app(TiktokCommentsService::class)->syncComments($post);
+        $this->assertStringContainsString('Connect "TikTok comments"', $post->fresh()->platform_metadata['engagement_errors']['comments']);
+
+        // Connected: comments arrive and the reason is gone.
+        $this->businessAccount();
+        app(TiktokCommentsService::class)->syncComments($post->fresh());
+        $this->assertNull($post->fresh()->platform_metadata['engagement_errors']);
+        $this->assertSame(1, PostComment::count());
+    }
+
+    public function test_a_post_without_its_tiktok_video_id_says_why_when_asked_for(): void
+    {
+        $this->businessAccount();
+        $post = Post::forceCreate(['platform' => 'tiktok', 'user_id' => $this->user->id, 'social_account_id' => $this->posting->id, 'post_id' => 'v_pub_file~1', 'status' => 'completed']);
+        Http::fake();
+
+        $this->artisan('tiktok:sync-comments', ['--post' => $post->id])->expectsOutputToContain('public video id yet')->assertSuccessful();
+
+        Http::assertNothingSent();
+    }
+
+    public function test_opening_the_preview_pulls_new_comments_at_most_every_five_minutes(): void
+    {
+        $this->businessAccount();
+        $post = $this->tiktokPost();
+        if (! \Illuminate\Support\Facades\Schema::hasTable('post_media')) {
+            \Illuminate\Support\Facades\Schema::create('post_media', function ($t) {
+                $t->id();
+                $t->unsignedBigInteger('post_id')->nullable();
+                $t->string('media_url')->nullable();
+                $t->string('media_type')->nullable();
+                $t->string('thumbnail_url')->nullable();
+                $t->timestamps();
+            });
+        }
+        Http::fake([self::API . '/business/comment/list/*' => $this->ok(['comments' => [$this->comment('C1')], 'has_more' => false])]);
+        $this->withoutVite();
+        $this->withoutMiddleware([\Mcamara\LaravelLocalization\Middleware\LocaleSessionRedirect::class, \Mcamara\LaravelLocalization\Middleware\LocaleCookieRedirect::class, \Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRedirectFilter::class]);
+
+        $this->actingAs($this->user)->get(route('admin.posts.preview', [$post->id, 'tiktok']))->assertOk()
+            ->assertViewHas('post', fn ($p) => collect($p['engagement']['comments'])->pluck('content')->all() === ['Comment C1']);
+        $this->actingAs($this->user)->get(route('admin.posts.preview', [$post->id, 'tiktok']))->assertOk();
+
+        // The second visit within 5 minutes doesn't ask TikTok for comments again.
+        $this->assertCount(1, collect(Http::recorded())->filter(fn ($pair) => str_contains($pair[0]->url(), '/business/comment/list/')));
+    }
+
     public function test_command_is_scheduled_hourly(): void
     {
         \Illuminate\Support\Facades\Artisan::call('schedule:list');

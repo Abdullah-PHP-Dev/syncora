@@ -196,12 +196,28 @@ class TiktokCommentsService
      */
     public function syncComments(Post $post): array
     {
+        $result = $this->pullComments($post);
+        // The preview shows why comments are missing (PostController sync_note), and a
+        // failed attempt still counts for its 5-minute refresh throttle.
+        $meta = $post->fresh()?->platform_metadata ?? $post->platform_metadata ?? [];
+        $errors = array_filter(array_diff_key((array) ($meta['engagement_errors'] ?? []), ['comments' => true]));
+        if (! $result['success']) {
+            $errors['comments'] = $result['message'];
+        }
+        $post->forceFill(['platform_metadata' => array_merge($meta, ['comments_checked_at' => now()->toIso8601String(), 'engagement_errors' => $errors ?: null])])->save();
+
+        return $result;
+    }
+
+    /** @return array{success: bool, synced?: int, message?: string} */
+    private function pullComments(Post $post): array
+    {
         if (! ctype_digit((string) $post->post_id)) {
-            return ['success' => false, 'message' => 'Not on TikTok yet (no TikTok post id).'];
+            return ['success' => false, 'message' => 'TikTok hasn\'t given this post its public video id yet - it may still be in TikTok\'s review, or it was posted as private (only you can see it, so nobody can comment) because the app isn\'t approved for public posting yet.'];
         }
         $account = $this->accountFor($post);
         if (! $account) {
-            return ['success' => false, 'message' => 'Connect "TikTok comments" in Connections to read comments.'];
+            return ['success' => false, 'message' => 'TikTok doesn\'t send comments to the posting connection. Connect "TikTok comments" (TikTok for Business) for this account in Connections to read and reply to comments.'];
         }
         if (! $this->refreshToken($account)) {
             return ['success' => false, 'message' => 'TikTok comments connection expired - reconnect it in Connections.'];
@@ -233,7 +249,7 @@ class TiktokCommentsService
             $cursor = (int) $response->json('data.cursor');
         }
 
-        $post->forceFill(['platform_metadata' => array_merge($post->platform_metadata ?? [], ['comments_synced_at' => now()->toIso8601String()])])->save();
+        $post->forceFill(['platform_metadata' => array_merge($post->fresh()?->platform_metadata ?? $post->platform_metadata ?? [], ['comments_synced_at' => now()->toIso8601String()])])->save();
 
         return ['success' => true, 'synced' => $synced];
     }

@@ -662,6 +662,7 @@ class PostController extends Controller
         $this->refreshFacebookEngagementIfNeeded($post);
         $this->refreshInstagramCommentsIfNeeded($post);
         $this->refreshThreadsRepliesIfNeeded($post);
+        $this->refreshTiktokCommentsIfNeeded($post);
 
         $groupKey = $post->group_id ?? $post->id;
 
@@ -675,6 +676,7 @@ class PostController extends Controller
                 $this->refreshFacebookEngagementIfNeeded($member);
                 $this->refreshInstagramCommentsIfNeeded($member);
                 $this->refreshThreadsRepliesIfNeeded($member);
+                $this->refreshTiktokCommentsIfNeeded($member);
             })
             ->map(fn ($member) => $this->formatPostForPreview($member))
             ->values();
@@ -782,6 +784,26 @@ class PostController extends Controller
         ) {
             $this->threadsService->importReplies($post);
             $post->forceFill(['platform_metadata' => array_merge($post->platform_metadata ?? [], ['replies_synced_at' => now()->toIso8601String()])])->save();
+            $post->load(['postComments' => fn ($query) => $query->topLevel()->with('replies')]);
+        }
+    }
+
+    /**
+     * TikTok sends no comment webhook (neither the Content Posting app nor the
+     * Business comments API pushes comments): the hourly tiktok:sync-comments
+     * pulls them, and opening a post re-reads them - at most every 5 minutes.
+     */
+    private function refreshTiktokCommentsIfNeeded(Post $post): void
+    {
+        $syncedAt = $post->platform_metadata['comments_synced_at'] ?? $post->platform_metadata['comments_checked_at'] ?? null;
+
+        if (
+            strtolower($post->platform) === 'tiktok'
+            && in_array(strtolower((string) $post->status), ['completed', 'published'], true)
+            && (! $syncedAt || \Carbon\Carbon::parse($syncedAt)->lt(now()->subMinutes(5)))
+        ) {
+            rescue(fn () => app(\App\Services\PostServices\TiktokCommentsService::class)->syncComments($post), null, false);
+            $post->refresh();
             $post->load(['postComments' => fn ($query) => $query->topLevel()->with('replies')]);
         }
     }

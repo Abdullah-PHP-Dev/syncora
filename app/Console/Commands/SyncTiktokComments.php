@@ -33,8 +33,9 @@ class SyncTiktokComments extends Command
             )
             ->orderByDesc('id')
             ->get()
-            // Only posts already on TikTok (a numeric id, not a publish_id).
-            ->filter(fn (Post $post) => ctype_digit((string) $post->post_id));
+            // Only posts already on TikTok (a numeric id, not a publish_id) - unless one
+            // post was asked for: then say why it has no comments yet.
+            ->filter(fn (Post $post) => $this->option('post') || ctype_digit((string) $post->post_id));
 
         $synced = $failed = 0;
         $rows = [];
