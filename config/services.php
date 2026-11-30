@@ -94,4 +94,9 @@ return [
         'key' => env('GOOGLE_PAGESPEED_API_KEY'),
     ],
 
+    // Microsoft Clarity for the public website (layouts/partials/clarity.blade.php, production only).
+    'clarity' => [
+        'project_id' => env('CLARITY_PROJECT_ID', 'zlrys9hto4'),
+    ],
+
 ];

@@ -42,6 +42,21 @@ class PlatformNotificationsTest extends TestCase
         $this->artisan('notifications:send-due')->assertSuccessful();
     }
 
+    public function test_post_approval_asks_the_owner_and_admins_and_answers_only_the_teammate(): void
+    {
+        // As PostApproval::submit / notifyDecision send them.
+        Notify::event('publishing.approval_requested', ['workspace' => $this->owner->id, 'dedup' => 'approval:g1',
+            'params' => ['requester' => 'Publisher', 'title' => 'Spring offer'], 'url' => '/admin/posts']);
+        Notify::event('publishing.post_rejected', ['workspace' => $this->owner->id, 'users' => [$this->publisher->id], 'dedup' => 'decided:1',
+            'params' => ['title' => 'Spring offer', 'reason' => 'Use the new logo'], 'url' => '/admin/posts']);
+
+        $asked = UserNotification::where('event', 'publishing.approval_requested')->pluck('user_id')->sort()->values()->all();
+        $this->assertSame(collect([$this->owner->id, $this->admin->id])->sort()->values()->all(), $asked);
+        $this->assertSame([$this->publisher->id], UserNotification::where('event', 'publishing.post_rejected')->pluck('user_id')->all());
+        $this->assertStringContainsString('Use the new logo', NotificationText::render('publishing.post_rejected',
+            ['params' => ['title' => 'Spring offer', 'reason' => 'Use the new logo']], 'en', 'UTC')['body']);
+    }
+
     public function test_every_catalogue_event_has_english_and_arabic_wording(): void
     {
         foreach (array_keys(app(NotificationCatalogue::class)->all()) as $event) {

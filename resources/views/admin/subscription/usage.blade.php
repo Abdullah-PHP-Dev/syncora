@@ -51,6 +51,11 @@
     .us-head h1 { margin: 0 0 6px; font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
     .us-head p { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0; color: var(--muted); font-size: 14.5px; }
     .us-head p strong { color: var(--ink); }
+    .us-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-start; }
+    .us-actions form { margin: 0; }
+    .us-btn-ghost { background: transparent !important; color: var(--bad) !important; border: 1px solid #FECACA !important; }
+    .us-alert { margin: 6px 0 0; color: var(--bad); font-size: 13px; }
+    .us-hint { margin: 6px 0 0; color: #6B7280; font-size: 13px; }
     .us-status { padding: 2px 9px; border-radius: 999px; background: var(--soft); color: var(--purple); font-size: 12px; font-weight: 700; }
     .us-status.is-active { background: #DCFCE7; color: var(--ok); }
     .us-status.is-expired, .us-status.is-cancelled, .us-status.is-inactive { background: #FEE2E2; color: var(--bad); }
@@ -96,11 +101,25 @@
                 <strong>{{ $data['package'] ?? __('package_access.page.no_plan') }}</strong>
                 <span class="us-status is-{{ $status }}">{{ __('package_access.page.statuses.'.$status) }}</span>
                 @if($data['expires_at'])
-                    <span>· {{ $status === 'active' ? __('package_access.page.renews') : __('package_access.page.ends') }} {{ $date($data['expires_at']) }}@if($daysLeft !== null) ({{ trans_choice('package_access.page.days_left', $daysLeft, ['count' => $daysLeft]) }})@endif</span>
+                    {{-- Only a plan with automatic renewal on renews; any other plan ends on its date. --}}
+                    <span>· {{ $data['renewal']['automatic'] ? __('package_access.page.renews_auto') : __('package_access.page.ends') }} {{ $date($data['expires_at']) }}@if($daysLeft !== null) ({{ trans_choice('package_access.page.days_left', $daysLeft, ['count' => $daysLeft]) }})@endif</span>
+                    @if($data['renewal']['automatic'] && $data['renewal']['card'])<span>· {{ $data['renewal']['card'] }}</span>@endif
                 @endif
             </p>
+            @if($data['renewal']['failed'])
+                <p class="us-alert">{{ __('package_access.page.renewal_failed') }}</p>
+            @elseif($data['renewal']['cancelled'])
+                <p class="us-hint">{{ __('package_access.page.cancelled_note', ['date' => $data['expires_at'] ? $date($data['expires_at']) : '']) }}</p>
+            @endif
         </div>
-        <a href="{{ route('admin.subscription.select') }}" class="us-btn">{{ __('package_access.page.view_plans') }}</a>
+        <div class="us-actions">
+            @if($data['renewal']['can_resume'])
+                <form method="POST" action="{{ route('admin.subscription.resume') }}">@csrf<button type="submit" class="us-btn">{{ __('package_access.page.resume') }}</button></form>
+            @elseif($data['renewal']['automatic'] && $data['renewal']['can_cancel'])
+                <form method="POST" action="{{ route('admin.subscription.cancel') }}" onsubmit="return confirm(@js(__('package_access.page.cancel_confirm', ['date' => $data['expires_at'] ? $date($data['expires_at']) : ''])))">@csrf<button type="submit" class="us-btn us-btn-ghost">{{ __('package_access.page.cancel') }}</button></form>
+            @endif
+            <a href="{{ route('admin.subscription.select') }}" class="us-btn">{{ $data['renewal']['automatic'] ? __('package_access.page.view_plans') : __('package_access.page.renew_now') }}</a>
+        </div>
     </header>
 
     @foreach([

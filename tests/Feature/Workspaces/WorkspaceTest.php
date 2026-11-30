@@ -41,6 +41,7 @@ class WorkspaceTest extends TestCase
         Route::middleware(['web', 'auth'])->group(function () {
             Route::get('/_probe/module', fn () => (string) Auth::id())->name('admin.probe.module');
             Route::get('/_probe/billing', fn () => (string) Auth::id())->name('admin.subscription.probe');
+            Route::get('/_probe/crm', fn () => (string) Auth::id())->name('admin.crm.probe'); // a module route teammates can be given
         });
     }
 
@@ -88,6 +89,46 @@ class WorkspaceTest extends TestCase
 
         $this->allow(-1); // unlimited
         $this->create('Second client')->assertCreated();
+    }
+
+    public function test_after_a_downgrade_workspaces_over_the_limit_keep_their_data_but_cannot_be_used(): void
+    {
+        $this->allow(3);
+        $this->create('First client')->assertCreated();
+        $this->create('Second client')->assertCreated();
+        [$first, $second] = Workspace::where('owner_id', $this->owner->id)->where('kind', 'client')->orderBy('id')->get()->all();
+        $this->assertSame((string) $second->account_id, $this->get('/_probe/module')->getContent()); // working in it
+
+        // A teammate of the second client workspace works there while the plan allows it.
+        $mate = User::create(['name' => 'Mate', 'email' => 'mate@example.com', 'password' => Hash::make('Password-123!')]);
+        $row = \App\Models\SellerTeamMember::forceCreate(['owner_id' => $second->account_id, 'user_id' => $mate->id, 'email' => $mate->email,
+            'role' => 'member', 'accepted_at' => now(), 'permissions' => ['crm' => 'write']]);
+        $asMate = fn () => $this->actingAs($mate)->withSession(['seller_workspace_member' => $row->id])->get('/_probe/crm');
+        $asMate()->assertOk()->assertSeeText((string) $second->account_id);
+
+        $this->allow(2); // downgrade: the default and the oldest client stay
+
+        $asMate()->assertForbidden(); // closed to teammates as well
+        $this->flushSession();
+        $this->actingAs($this->owner)->withSession([WorkspaceService::SESSION_KEY => $second->id]);
+
+        // The open session falls back to the default workspace - the owner's own account.
+        $this->get('/_probe/module')->assertSeeText((string) $this->owner->id);
+        $this->post(route('seller-workspaces.open', $second))->assertForbidden();
+        $this->post(route('seller-workspaces.open', $first))->assertRedirect();
+        $this->get('/_probe/module')->assertSeeText((string) $first->account_id);
+
+        // Nothing deleted; the picker shows it locked with the way back.
+        $this->assertNotNull($second->fresh());
+        $cards = collect($this->get(route('seller-workspaces.index'))->assertOk()->viewData('picker')['workspaces']);
+        $this->assertSame([false, false, true], $cards->sortBy('id')->pluck('locked')->values()->all());
+
+        // Upgrading opens it again, for the owner and the teammate.
+        $this->allow(3);
+        $this->post(route('seller-workspaces.open', $second))->assertRedirect();
+        $this->get('/_probe/module')->assertSeeText((string) $second->account_id);
+        $this->flushSession();
+        $asMate()->assertOk();
     }
 
     public function test_plans_without_a_workspace_value_allow_only_the_default(): void

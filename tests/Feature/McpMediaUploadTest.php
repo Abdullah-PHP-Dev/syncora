@@ -25,6 +25,7 @@ class McpMediaUploadTest extends TestCase
     private function allowMedia(User $user): void
     {
         $access = Mockery::mock(PackageAccessService::class);
+        $access->shouldReceive('allows')->with(Mockery::any(), 'publishing_api', Mockery::any())->andReturnTrue()->byDefault(); // MCP is a plan module (EnsurePublishingApi)
         $access->shouldReceive('authorize')->once()->with($user, 'media', true);
         $this->app->instance(PackageAccessService::class, $access);
     }
@@ -36,6 +37,9 @@ class McpMediaUploadTest extends TestCase
 
     public function test_read_only_tokens_and_inactive_users_cannot_upload(): void
     {
+        // On a plan with the Publishing API (EnsurePublishingApi): this test is about tokens and users.
+        $this->partialMock(\App\Services\PackageAccessService::class, fn ($mock) => $mock->shouldReceive('allows')
+            ->with(\Mockery::any(), 'publishing_api', \Mockery::any())->andReturnTrue());
         $media = Mockery::mock(MediaAssetService::class);
         $media->shouldNotReceive('store');
         $this->app->instance(MediaAssetService::class, $media);
@@ -49,6 +53,7 @@ class McpMediaUploadTest extends TestCase
     {
         $user = $this->signIn();
         $access = Mockery::mock(PackageAccessService::class);
+        $access->shouldReceive('allows')->with(Mockery::any(), 'publishing_api', Mockery::any())->andReturnTrue()->byDefault(); // MCP is a plan module (EnsurePublishingApi)
         $access->shouldReceive('authorize')->once()->with($user, 'media', true)->andReturnUsing(fn () => abort(403));
         $this->app->instance(PackageAccessService::class, $access);
         $media = Mockery::mock(MediaAssetService::class);

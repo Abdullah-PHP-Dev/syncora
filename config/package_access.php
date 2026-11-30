@@ -16,6 +16,9 @@ return [
         'google_analytics' => ['label' => 'Google Analytics integration', 'source' => 'google_analytics'],
         'post_approval' => ['label' => 'Post approval', 'source' => 'post_approval'],
         'crm' => ['label' => 'CRM', 'source' => 'crm_access'],
+        // The MCP API (mcp.socialeaz.com, AI assistants publishing for the seller). Gated on its
+        // routes with package.feature:publishing_api and at MCP sign-in.
+        'publishing_api' => ['label' => 'Publishing API (MCP)', 'source' => 'publishing_api'],
     ],
     // Specific rules run before general module rules. Multiple matches all apply.
     'routes' => [

@@ -27,7 +27,10 @@ class GoogleAdBuilderRequest extends FormRequest
         $text = fn (string $key) => [$limits[$key][0], $limits[$key][1], $limits[$key][2]];
         [$hMin, $hMax, $hLen] = $text('headlines');
         [$dMin, $dMax, $dLen] = $text('descriptions');
-        $search = $type === 'SEARCH';
+        // Search (RSA) rules also for a missing or unknown type: the 'campaign_type' rule
+        // reports it, and no rule reads limits that set doesn't have (long_headlines) -
+        // an empty submit was a 500 instead of a 422.
+        $search = B::limitKey((string) $type) === 'rsa';
 
         return [
             'idempotency_key' => ['required', 'string', 'min:16', 'max:64', 'regex:/^[A-Za-z0-9-]+$/'],

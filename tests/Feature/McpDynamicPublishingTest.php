@@ -19,6 +19,9 @@ class McpDynamicPublishingTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // MCP is a plan module (EnsurePublishingApi): these tests cover the API itself, on a plan that has it.
+        $this->partialMock(\App\Services\PackageAccessService::class, fn ($mock) => $mock->shouldReceive('allows')
+            ->with(\Mockery::any(), 'publishing_api', \Mockery::any())->andReturnTrue());
         Http::preventStrayRequests();
         Schema::create('users', function (Blueprint $t) { $t->id(); $t->string('name'); $t->string('email'); $t->boolean('is_active'); });
         DB::table('users')->insert(['id' => 123, 'name' => 'Seller', 'email' => 'seller@example.com', 'is_active' => true]);
@@ -48,6 +51,7 @@ class McpDynamicPublishingTest extends TestCase
         });
         (require database_path('migrations/2026_11_08_180000_create_mcp_post_requests_table.php'))->up();
         $access = Mockery::mock(PackageAccessService::class);
+        $access->shouldReceive('allows')->with(Mockery::any(), 'publishing_api', Mockery::any())->andReturnTrue()->byDefault(); // MCP is a plan module (EnsurePublishingApi)
         $access->shouldReceive('authorize')->andReturnNull();
         $this->app->instance(PackageAccessService::class, $access);
         $usage = Mockery::mock(PackageUsageService::class);

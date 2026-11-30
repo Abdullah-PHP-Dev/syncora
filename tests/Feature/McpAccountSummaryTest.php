@@ -17,6 +17,9 @@ class McpAccountSummaryTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // MCP is a plan module (EnsurePublishingApi): these tests cover the API itself, on a plan that has it.
+        $this->partialMock(\App\Services\PackageAccessService::class, fn ($mock) => $mock->shouldReceive('allows')
+            ->with(\Mockery::any(), 'publishing_api', \Mockery::any())->andReturnTrue());
         Schema::create('social_connections', function (Blueprint $table) {
             $table->id(); $table->integer('user_id'); $table->string('platform'); $table->string('status');
         });
@@ -79,6 +82,7 @@ class McpAccountSummaryTest extends TestCase
         $subscription = new Subscription;
         $subscription->forceFill(['bundle_name' => 'Pro', 'status' => 'active', 'start_date' => '2026-11-01', 'end_date' => '2026-12-01']);
         $access = Mockery::mock(PackageAccessService::class);
+        $access->shouldReceive('allows')->with(Mockery::any(), 'publishing_api', Mockery::any())->andReturnTrue()->byDefault(); // MCP is a plan module (EnsurePublishingApi)
         $access->shouldReceive('subscription')->once()->with($user)->andReturn($subscription);
         $access->shouldReceive('active')->once()->with($subscription)->andReturn(true);
         $this->app->instance(PackageAccessService::class, $access);

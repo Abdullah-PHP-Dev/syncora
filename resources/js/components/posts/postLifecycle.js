@@ -1,6 +1,6 @@
 // SocialEaz-only lifecycle actions on one platform post (PostController::
 // changeState): retry a failed post, cancel a schedule (kept as a draft),
-// publish or schedule a draft. Which ones apply comes from the post's
+// publish or schedule a draft, approve or send back a post awaiting approval. Which ones apply comes from the post's
 // capabilities (can_retry / can_cancel / can_publish) - never guessed here.
 
 function esc(value) {
@@ -15,6 +15,15 @@ async function confirm(message) {
   return window.confirm(message);
 }
 
+async function askReason(label) {
+  if (window.Swal) {
+    const { value, isConfirmed } = await window.Swal.fire({ title: label, input: 'textarea', inputAttributes: { maxlength: 500 }, showCancelButton: true });
+    return isConfirmed ? (value || '') : null;
+  }
+  const value = window.prompt(label, '');
+  return value === null ? null : value;
+}
+
 async function askTime(label) {
   const min = new Date(Date.now() + 15 * 60000);
   const pad = n => String(n).padStart(2, '0');
@@ -27,12 +36,19 @@ async function askTime(label) {
 }
 
 /**
- * @param {{ template: string, target: { post_id: number }, action: 'retry'|'cancel'|'publish'|'schedule', t: Function }} opts
+ * @param {{ template: string, target: { post_id: number }, action: 'retry'|'cancel'|'publish'|'schedule'|'approve'|'reject', t: Function }} opts
  * @returns {Promise<{ success: boolean, message?: string, post?: object } | null>} null when the user backed out
  */
 export async function changePostState({ template, target, action, t }) {
   const url = template.replace('__POST__', target.post_id) + '/state';
   const body = { action: action === 'schedule' ? 'publish' : action };
+
+  // Post approval: sending back carries the reviewer's note to the teammate.
+  if (action === 'reject') {
+    const reason = await askReason(t('approval.reject_prompt'));
+    if (reason === null) return null;
+    body.reason = reason;
+  }
 
   if (action === 'schedule') {
     const at = await askTime(t('lifecycle.schedule_prompt'));

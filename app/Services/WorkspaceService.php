@@ -188,10 +188,42 @@ class WorkspaceService
         }
     }
 
+    /**
+     * Workspaces the plan lets the owner work in now: the default one plus the
+     * oldest others, up to the limit. After a downgrade (or a lower limit set by
+     * an admin) the rest keep all their data but can't be opened until the plan
+     * allows them again - the same "deterministic subset" rule as team seats.
+     *
+     * @return int[]
+     */
+    public function usableIds(User $owner): array
+    {
+        $all = Workspace::where('owner_id', $owner->id)->orderByRaw("CASE WHEN kind = 'own' THEN 0 ELSE 1 END")->orderBy('id')->pluck('id');
+        $limit = $this->limit($owner);
+
+        return ($limit === -1 ? $all : $all->take(max(1, $limit)))->all();
+    }
+
+    public function usable(Workspace $workspace): bool
+    {
+        $owner = $workspace->owner_id ? User::find($workspace->owner_id) : null;
+
+        return $owner && in_array($workspace->id, $this->usableIds($owner), true);
+    }
+
+    /** A tenant account (teammates enter it): usable unless it is a workspace over the owner's limit. */
+    public function accountUsable(int $accountId): bool
+    {
+        $workspace = Workspace::where('account_id', $accountId)->first();
+
+        return ! $workspace || $workspace->kind === 'own' || $this->usable($workspace);
+    }
+
     /** Open one of the user's own workspaces (owner check here, never from input alone). */
     public function open(Request $request, Workspace $workspace): void
     {
         abort_unless($workspace->owner_id === $request->user()->id && $this->canOwn($request->user()), 404);
+        abort_unless($this->usable($workspace), 403, trans_choice('workspaces.locked', $this->limit($request->user()), ['count' => $this->limit($request->user())]));
         $request->session()->forget('seller_workspace_member');
         $request->session()->put(self::SESSION_KEY, $workspace->id);
         $workspace->forceFill(['last_opened_at' => now()])->save();
@@ -202,6 +234,10 @@ class WorkspaceService
     {
         $id = $request->session()->get(self::SESSION_KEY);
         $workspace = $id && $this->canOwn($actor) ? Workspace::whereKey($id)->where('owner_id', $actor->id)->first() : null;
+        // Over the plan's workspace limit (after a downgrade): back to the default workspace.
+        if ($workspace && ! in_array($workspace->id, $this->usableIds($actor), true)) {
+            $workspace = null;
+        }
         if ($id && ! $workspace) {
             $request->session()->forget(self::SESSION_KEY);
         }

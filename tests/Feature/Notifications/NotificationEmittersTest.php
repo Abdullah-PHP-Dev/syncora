@@ -100,6 +100,20 @@ class NotificationEmittersTest extends TestCase
         Mail::assertSent(PlatformNotificationMail::class, fn ($m) => $m->hasTo('rawda@example.com') && str_contains($m->render(), 'Your plan ends in 7 days'));
     }
 
+    public function test_automatic_renewals_are_announced_instead_of_an_ending_plan(): void
+    {
+        (require database_path('migrations/2026_11_30_140000_add_renewal_fields_to_subscriptions.php'))->up();
+        $this->travelTo(now('Asia/Riyadh')->setTime(10, 0)->utc());
+        Subscription::forceCreate(['user_id' => $this->owner->id, 'bundle_name' => 'Growth', 'status' => 'active', 'is_active' => true,
+            'start_date' => today()->subMonth(), 'end_date' => today()->addDays(7), 'auto_renew' => true,
+            'renewal_payment' => ['gateway' => 'tap', 'customer_id' => 'cus_1', 'card_id' => 'card_1', 'agreement_id' => 'pa_1']]);
+
+        app(NotificationScanner::class)->billing();
+
+        $this->assertSame(['billing.subscription_renewing'], $this->events());
+        Mail::assertSent(PlatformNotificationMail::class, fn ($m) => $m->hasTo('rawda@example.com') && str_contains($m->render(), 'renews in 7 days'));
+    }
+
     public function test_invitations_are_emailed_without_storing_the_one_time_link(): void
     {
         $row = \App\Models\SellerTeamMember::create(['owner_id' => $this->owner->id, 'email' => 'new@example.com', 'role' => 'member', 'permissions' => [],

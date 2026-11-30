@@ -133,6 +133,9 @@ class PackageUsageService
                 if ($model->has_messaging_permission && ! $previous?->has_messaging_permission
                     && ! $model->has_posting_permission && ! $model->has_ads_permission) {
                     $this->access->authorize($user, 'inbox');
+                    // A messaging-only account (WhatsApp, Telegram...) is one inbox channel:
+                    // refuse it before it is saved, not after, so nothing half-connected is left.
+                    \App\Services\MessagingServices\InboxChannelLimits::ensureRoom($user);
                 }
             } elseif ($model instanceof MediaAsset) {
                 $this->access->authorize($user, 'media');

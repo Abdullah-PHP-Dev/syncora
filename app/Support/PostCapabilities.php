@@ -75,7 +75,7 @@ class PostCapabilities
     /** Fields a not-yet-published post can change in SocialEaz before it goes out. */
     public const LOCAL_EDIT_FIELDS = ['title', 'content'];
 
-    /** published | scheduled | pending | processing | draft | failed */
+    /** published | scheduled | pending | processing | draft | failed | awaiting_approval */
     public static function state(Post $post): string
     {
         $status = strtolower((string) $post->status);
@@ -84,6 +84,8 @@ class PostCapabilities
             in_array($status, ['completed', 'published'], true) => 'published',
             $status === 'failed' => 'failed',
             $status === 'draft' => 'draft',
+            // Waiting for the owner or an Admin (PostApproval); the publisher never sends it.
+            $status === PostApproval::STATUS => 'awaiting_approval',
             // 'publishing' is the publisher's claim while it sends the post (PublishPosts).
             in_array($status, ['processing', 'in_progress', 'publishing'], true) => 'processing',
             // A pending post with a future time is waiting for its schedule.
@@ -95,7 +97,7 @@ class PostCapabilities
     /**
      * @return array{state: string, can_edit: bool, edit_fields: string[], edit_remote: bool,
      *               can_delete: bool, delete_remote: bool, can_retry: bool, retry_confirm: bool,
-     *               can_cancel: bool, can_publish: bool, reason: ?string}
+     *               can_cancel: bool, can_publish: bool, can_review: bool, reason: ?string}
      *
      * reason is a posts_listing.caps.* key explaining a missing action.
      * can_retry / can_cancel / can_publish are SocialEaz-only (PostManager::retry etc.).
@@ -104,11 +106,15 @@ class PostCapabilities
     {
         $state = self::state($post);
         $caps = ['state' => $state, 'can_edit' => false, 'edit_fields' => [], 'edit_remote' => false, 'can_delete' => false, 'delete_remote' => false,
-            'can_retry' => false, 'retry_confirm' => false, 'can_cancel' => false, 'can_publish' => false, 'reason' => null];
+            'can_retry' => false, 'retry_confirm' => false, 'can_cancel' => false, 'can_publish' => false, 'can_review' => false, 'reason' => null];
 
         // Not on the platform yet: everything is SocialEaz's own record.
         if ($state === 'scheduled') {
             return ['can_edit' => true, 'edit_fields' => [...self::LOCAL_EDIT_FIELDS, 'schedule_at'], 'can_delete' => true, 'can_cancel' => true] + $caps;
+        }
+        if ($state === 'awaiting_approval') {
+            // Still SocialEaz's own record. Approve/reject depend on who looks (PostController).
+            return ['can_edit' => true, 'edit_fields' => [...self::LOCAL_EDIT_FIELDS, 'schedule_at'], 'can_delete' => true, 'reason' => 'awaiting_approval'] + $caps;
         }
         if ($state === 'draft') {
             return ['can_edit' => true, 'edit_fields' => self::LOCAL_EDIT_FIELDS, 'can_delete' => true, 'can_publish' => (bool) $post->socialAccount] + $caps;

@@ -16,6 +16,9 @@ class McpListMediaTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // MCP is a plan module (EnsurePublishingApi): these tests cover the API itself, on a plan that has it.
+        $this->partialMock(\App\Services\PackageAccessService::class, fn ($mock) => $mock->shouldReceive('allows')
+            ->with(\Mockery::any(), 'publishing_api', \Mockery::any())->andReturnTrue());
         Schema::create('media_assets', function (Blueprint $table) {
             $table->id(); $table->integer('user_id');
             foreach (['type', 'url', 'thumbnail_url', 'original_name', 'mime_type', 'video_codec', 'compatible_platforms', 'disk', 'path'] as $field) {
@@ -33,6 +36,7 @@ class McpListMediaTest extends TestCase
         $user->forceFill(['id' => 123, 'is_active' => $active]);
         Sanctum::actingAs($user, $abilities);
         $access = Mockery::mock(PackageAccessService::class);
+        $access->shouldReceive('allows')->with(Mockery::any(), 'publishing_api', Mockery::any())->andReturnTrue()->byDefault(); // MCP is a plan module (EnsurePublishingApi)
         if ($allow) {
             $access->shouldReceive('authorize')->with($user, 'media', false)->andReturnNull();
         } else {

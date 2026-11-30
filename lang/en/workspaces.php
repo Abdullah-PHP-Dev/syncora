@@ -2,6 +2,7 @@
 
 // Workspace picker and "Create a workspace" (WorkspacePicker.vue).
 return [
+    'locked' => '{1} Your plan includes 1 workspace. Upgrade your plan to open this one again - nothing in it was deleted.|[2,*] Your plan includes :count workspaces. Upgrade your plan to open this one again - nothing in it was deleted.',
     'title' => 'Workspaces',
     'welcome' => 'Welcome back, :name',
     'subtitle' => 'Choose a workspace to continue. Each brand or client gets its own.',

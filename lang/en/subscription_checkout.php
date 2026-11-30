@@ -1,5 +1,7 @@
 <?php
 return [
+    'auto_renew' => 'Renew automatically',
+    'auto_renew_help' => 'Your card is saved securely by Tap and charged at the start of each :cycle period. Cancel anytime from My plan - you keep every feature until the period ends.',
     'eyebrow' => 'Your next chapter', 'heading' => 'Make it your workspace.',
     'intro' => 'Choose your billing cycle and finish setting up your subscription.', 'back' => 'Back to plans',
     'secure' => 'Secure checkout', 'loading' => 'Getting your plan ready…', 'load_error' => 'We couldn’t load this plan.', 'retry' => 'Try again',

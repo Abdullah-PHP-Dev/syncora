@@ -97,21 +97,20 @@ class SubscriptionController extends Controller
 	/**
 	 * Cancel subscription
 	 */
-	public function cancel()
+	/** Stop automatic renewal: the plan keeps every feature until its end date, then ends. */
+	public function cancel(\App\Services\SubscriptionRenewalService $renewals)
 	{
-		$user = auth()->user();
-		$seller = $user->seller ?? $user;
+		$subscription = $renewals->cancel(auth()->user());
 
-		$bundle = SellerBundle::where('seller_id', $seller->id)->first();
+		return back()->with('success', __('subscriptions.renewal.cancelled', ['date' => $subscription->end_date?->translatedFormat('j M Y')]));
+	}
 
-		if ($bundle) {
-			$bundle->update([
-				                'status' => 'cancelled',
-				                'payment_status' => 'refunded'
-			                ]);
-		}
+	/** Undo a cancellation before the end date. */
+	public function resume(\App\Services\SubscriptionRenewalService $renewals)
+	{
+		$subscription = $renewals->resume(auth()->user());
 
-		return back()->with('success', 'Subscription cancelled');
+		return back()->with('success', __('subscriptions.renewal.resumed', ['date' => $subscription->end_date?->translatedFormat('j M Y')]));
 	}
 	public function plans(Request $request): JsonResponse
 	{
@@ -289,6 +288,8 @@ class SubscriptionController extends Controller
             'coupon_code' => ['nullable', 'string', 'max:50'],
             'checkout_key' => ['required', 'uuid'],
             'expected_total' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
+            // "Renew automatically" (card only): the card is saved and charged each period until cancelled.
+            'auto_renew' => ['nullable', 'boolean'],
         ]);
         $method = $data['payment_method'];
         $gateway = in_array($method, ['tamara', 'tabby'], true) ? $method : null;
@@ -296,6 +297,7 @@ class SubscriptionController extends Controller
         $result = app(\App\Services\SubscriptionCheckoutService::class)->start(
             $request->user(), $bundle, $data['cycle'], $gateway ? 'installment' : $method,
             $gateway, $data['coupon_code'] ?? null, $data['checkout_key'], $data['expected_total'] ?? null,
+            (bool) ($data['auto_renew'] ?? false),
         );
         if (! ($result['success'] ?? false)) {
             return response()->json($result, ($result['pending'] ?? false) ? 409 : 422);

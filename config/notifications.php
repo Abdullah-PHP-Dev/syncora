@@ -105,6 +105,10 @@ return [
         'billing.trial_ending' => ['category' => 'billing', 'priority' => 1, 'mandatory' => true, 'recipients' => ['owner'], 'tone' => 'warning'],
         'billing.trial_expired' => ['category' => 'billing', 'priority' => 0, 'mandatory' => true, 'recipients' => ['owner'], 'tone' => 'critical'],
         'billing.subscription_ending' => ['category' => 'billing', 'priority' => 0, 'mandatory' => true, 'recipients' => ['owner'], 'tone' => 'warning'],
+        // Automatic renewal (SubscriptionRenewalService). Payment results reuse billing.payment_*.
+        'billing.subscription_renewing' => ['category' => 'billing', 'priority' => 1, 'mandatory' => true, 'recipients' => ['owner'], 'tone' => 'info'],
+        'billing.renewal_failed' => ['category' => 'billing', 'priority' => 0, 'mandatory' => true, 'recipients' => ['owner'], 'tone' => 'critical'],
+        'billing.subscription_cancelled' => ['category' => 'billing', 'priority' => 1, 'mandatory' => true, 'recipients' => ['owner'], 'tone' => 'info'],
         'billing.subscription_expired' => ['category' => 'billing', 'priority' => 0, 'mandatory' => true, 'recipients' => ['owner'], 'tone' => 'critical'],
 
         // ── Usage & limits ─────────────────────────────────────────────────
@@ -133,6 +137,10 @@ return [
         'publishing.post_failed_reconnect' => ['category' => 'publishing', 'priority' => 0, 'mandatory' => true, 'module' => 'publishing', 'recipients' => ['members'], 'tone' => 'action', 'group' => 5],
         'publishing.post_interrupted' => ['category' => 'publishing', 'priority' => 1, 'module' => 'publishing', 'recipients' => ['members'], 'tone' => 'warning', 'failure_safe' => true, 'group' => 5],
         'publishing.partially_published' => ['category' => 'publishing', 'priority' => 1, 'module' => 'publishing', 'recipients' => ['members'], 'tone' => 'action', 'failure_safe' => true],
+        // Post approval (PostApproval): reviewers are the owner and workspace Admins.
+        'publishing.approval_requested' => ['category' => 'publishing', 'priority' => 1, 'module' => 'publishing', 'recipients' => ['owner', 'admins'], 'tone' => 'action'],
+        'publishing.post_approved' => ['category' => 'publishing', 'priority' => 2, 'module' => 'publishing', 'recipients' => ['users'], 'tone' => 'success'],
+        'publishing.post_rejected' => ['category' => 'publishing', 'priority' => 1, 'module' => 'publishing', 'recipients' => ['users'], 'tone' => 'warning'],
         'publishing.post_published' => ['category' => 'publishing', 'priority' => 3, 'module' => 'publishing', 'recipients' => ['members'], 'email' => 'daily', 'tone' => 'success', 'section' => 'highlights'],
 
         // ── Inbox & comments (email is a safety net, never a mirror) ───────

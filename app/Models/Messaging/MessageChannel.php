@@ -32,6 +32,19 @@ class MessageChannel extends Model
 
     protected $hidden = ['verify_token'];
 
+    protected static function booted(): void
+    {
+        // Plan capacity "Inbox channels", whichever path connects the channel.
+        // A reconnect updates the existing row and never counts again.
+        static::creating(function (MessageChannel $channel) {
+            $owner = $channel->social_account_id ? \App\Models\SocialAccount::find($channel->social_account_id)?->user : null;
+            // Plans apply to sellers' own accounts (as PackageUsageService::persist), not platform staff.
+            if ($owner && $owner->hasRole('seller') && ! $owner->isTeamMember()) {
+                \App\Services\MessagingServices\InboxChannelLimits::ensureRoom($owner);
+            }
+        });
+    }
+
     public function socialAccount(): BelongsTo
     {
         return $this->belongsTo(SocialAccount::class);

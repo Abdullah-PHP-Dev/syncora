@@ -48,6 +48,7 @@ return tap(
                                'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
                                'subscription' => \App\Http\Middleware\EnsureActiveSubscription::class,
                                'package.feature' => \App\Http\Middleware\EnsurePackageFeature::class,
+                               'mcp.plan' => \App\Http\Middleware\EnsurePublishingApi::class,
                                'connected' => \App\Http\Middleware\EnsureConnectedAccount::class,
                                'crm.workspace' => \App\Http\Middleware\EnsureCrmWorkspace::class,
 	                           ]);
@@ -126,6 +127,8 @@ return tap(
             // Facebook sends no webhook for shares to people's own
             // timelines - re-read recent posts' counts (SyncPostEngagement).
             $schedule->command('posts:sync-engagement')->everyThirtyMinutes()->withoutOverlapping();
+            // Automatic renewals: hourly, one attempt per subscription per day (SubscriptionRenewalService).
+            $schedule->command('subscriptions:renew')->hourly()->withoutOverlapping();
 
             // TikTok has no comment webhook for posted videos - pull
             // comments through the "TikTok comments" connection.

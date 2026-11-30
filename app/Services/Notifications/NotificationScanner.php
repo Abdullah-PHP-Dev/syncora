@@ -27,6 +27,9 @@ class NotificationScanner
 
     public const PLAN_REMINDERS = [14, 7, 3, 1];
 
+    /** Automatic renewals: a week ahead and the day before the card is charged. */
+    public const RENEWAL_REMINDERS = [7, 1];
+
     public const EXPIRED_STAGES = [1, 4, 8]; // first day without a plan, +3 days, +7 days
 
     public function billing(): int
@@ -47,6 +50,15 @@ class NotificationScanner
                     'dates' => ['end' => $end->copy()->endOfDay()], 'params' => ['plan' => (string) $subscription->bundle_name]];
                 if ($end->gte($today)) {
                     $days = (int) $today->diffInDays($end) ?: 0;
+                    // Renewing automatically: say when the card will be charged, not that the plan ends.
+                    if (! $trial && $subscription->renewsAutomatically()) {
+                        if (in_array($days, self::RENEWAL_REMINDERS, true)) {
+                            $base['params'] += ['days' => $days, 'choice' => $days];
+                            Notify::event('billing.subscription_renewing', $base + ['dedup' => $end->toDateString().':'.$days]) && $count++;
+                        }
+
+                        return;
+                    }
                     if (in_array($days, $trial ? self::TRIAL_REMINDERS : self::PLAN_REMINDERS, true)) {
                         $base['params'] += ['days' => $days, 'choice' => $days];
                         Notify::event($trial ? 'billing.trial_ending' : 'billing.subscription_ending', $base + ['dedup' => $end->toDateString().':'.$days]) && $count++;

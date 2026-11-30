@@ -236,6 +236,8 @@
             </dl>
             <div v-if="updateUrlTemplate && activePlatform.capabilities" class="pp-manage">
               <button v-if="activePlatform.capabilities.can_edit" type="button" class="pp-btn pp-btn-ghost pp-btn-sm" @click="editTarget = activePlatform"><i class="far fa-edit"></i> {{ t('list.edit') }}</button>
+              <button v-if="activePlatform.capabilities.can_review" type="button" class="pp-btn pp-btn-ghost pp-btn-sm" :disabled="stateBusy" @click="runState(activePlatform, 'approve')"><i class="fas fa-check"></i> {{ t('list.approve') }}</button>
+              <button v-if="activePlatform.capabilities.can_review" type="button" class="pp-btn pp-btn-ghost pp-btn-sm" :disabled="stateBusy" @click="runState(activePlatform, 'reject')"><i class="fas fa-undo"></i> {{ t('list.reject') }}</button>
               <button v-if="activePlatform.capabilities.can_retry" type="button" class="pp-btn pp-btn-ghost pp-btn-sm" :disabled="stateBusy" @click="runState(activePlatform, 'retry')"><i class="fas fa-redo"></i> {{ t('list.retry') }}</button>
               <button v-if="activePlatform.capabilities.can_cancel" type="button" class="pp-btn pp-btn-ghost pp-btn-sm" :disabled="stateBusy" @click="runState(activePlatform, 'cancel')"><i class="far fa-calendar-times"></i> {{ t('list.cancel_schedule') }}</button>
               <button v-if="activePlatform.capabilities.can_publish" type="button" class="pp-btn pp-btn-ghost pp-btn-sm" :disabled="stateBusy" @click="runState(activePlatform, 'publish')"><i class="bx bx-send"></i> {{ t('list.publish_draft') }}</button>

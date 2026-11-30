@@ -41,6 +41,11 @@ class PackageUsageController extends Controller
             'name' => config('package_reference.features.'.$key.'.name_'.app()->getLocale(), $key),
             'used' => $used, 'limit' => $subscription ? $usage->limit($subscription, $key) : 0,
         ]);
+        // Unified inbox channels, counted across the organization (InboxChannelLimits).
+        $items->put('inbox_channels', [
+            'key' => 'inbox_channels', 'kind' => 'capacity', 'name' => __('package_access.page.inbox_channels'),
+            'used' => \App\Services\MessagingServices\InboxChannelLimits::used($user), 'limit' => \App\Services\MessagingServices\InboxChannelLimits::limit($user),
+        ]);
         if ($workspaces->canOwn($user)) {
             $items->put('workspaces', [
                 'key' => 'workspaces', 'kind' => 'capacity', 'name' => __('package_access.page.workspaces'),
@@ -53,6 +58,15 @@ class PackageUsageController extends Controller
             'status' => $subscription?->status,
             'started_at' => $subscription?->start_date?->toDateString(),
             'expires_at' => $subscription?->end_date?->toDateString(),
+            // Renewal (SubscriptionRenewalService): automatic on a saved card, cancelled, or manual.
+            'renewal' => [
+                'automatic' => (bool) $subscription?->renewsAutomatically(),
+                'cancelled' => (bool) $subscription?->cancelled_at,
+                'can_cancel' => $subscription && $access->active($subscription) && $subscription->status === 'active' && ! $subscription->bundle?->is_free && ! $subscription->cancelled_at,
+                'can_resume' => $subscription && $access->active($subscription) && $subscription->cancelled_at && ! empty($subscription->renewal_payment['card_id'] ?? null),
+                'card' => $subscription?->renewal_payment ? trim(($subscription->renewal_payment['brand'] ?? '').' •••• '.($subscription->renewal_payment['last4'] ?? '')) : null,
+                'failed' => (bool) ($subscription?->renewal_failed_at && $subscription->end_date?->endOfDay()->isFuture()),
+            ],
             'period_start' => $periodStart,
             // When monthly allowances reset next (never after the subscription ends).
             'period_end' => $periodStart && $period === 'monthly'

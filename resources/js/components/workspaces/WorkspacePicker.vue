@@ -49,10 +49,13 @@
           </div>
           <p v-else class="wp-empty">{{ t('no_platforms') }}</p>
           <div class="wp-card-foot">
-            <span class="wp-health" :class="w.platforms.length ? (w.attention ? 'is-warn' : 'is-ok') : 'is-muted'">
+            <span v-if="w.locked" class="wp-health is-warn">{{ tc('locked', picker.limit) }}</span>
+            <span v-else class="wp-health" :class="w.platforms.length ? (w.attention ? 'is-warn' : 'is-ok') : 'is-muted'">
               {{ !w.platforms.length ? '' : (w.attention ? tc('attention', w.attention) : t('healthy')) }}
             </span>
-            <form method="POST" :action="w.open_url">
+            <!-- Over the plan's workspace limit (after a downgrade): data kept, opening needs an upgrade. -->
+            <a v-if="w.locked" class="wp-btn wp-btn-secondary" :href="picker.upgrade_url" :title="tc('locked', picker.limit)"><i class="bx bx-lock-alt"></i> {{ t('upgrade') }}</a>
+            <form v-else method="POST" :action="w.open_url">
               <input type="hidden" name="_token" :value="csrf">
               <!-- Owners finish setup on Connections; team members can't manage connections. -->
               <input v-if="needsSetup(w)" type="hidden" name="to" value="setup">

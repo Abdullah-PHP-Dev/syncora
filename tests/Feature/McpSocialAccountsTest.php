@@ -14,6 +14,9 @@ class McpSocialAccountsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // MCP is a plan module (EnsurePublishingApi): these tests cover the API itself, on a plan that has it.
+        $this->partialMock(\App\Services\PackageAccessService::class, fn ($mock) => $mock->shouldReceive('allows')
+            ->with(\Mockery::any(), 'publishing_api', \Mockery::any())->andReturnTrue());
         Schema::create('social_accounts', function (Blueprint $t) {
             $t->id(); $t->integer('user_id'); $t->string('platform'); $t->string('name')->nullable(); $t->string('username')->nullable();
             $t->boolean('is_token_valid')->default(true); $t->boolean('has_posting_permission')->default(false);

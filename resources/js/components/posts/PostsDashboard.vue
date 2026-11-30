@@ -117,7 +117,7 @@
 
         <select class="modern-select" v-model="filters.status">
           <option value="">{{ t('toolbar.all_status') }}</option>
-          <option v-for="st in ['published', 'scheduled', 'pending', 'processing', 'draft', 'failed']" :key="st" :value="st">{{ t('status.' + st) }}</option>
+          <option v-for="st in ['published', 'scheduled', 'pending', 'processing', 'awaiting_approval', 'draft', 'failed']" :key="st" :value="st">{{ t('status.' + st) }}</option>
         </select>
 
         <select class="modern-select" v-model="filters.sort">
@@ -364,6 +364,20 @@
                         <button type="button" class="dropdown-item" :disabled="busyId === platform.post_id" @click="runState(platform, 'schedule')"><i class="far fa-clock"></i> {{ t('list.schedule_draft') }}<template v-if="post.platforms.length > 1"> · {{ platform.name }}</template></button>
                       </li>
                     </template>
+                    <template v-if="platform.capabilities && platform.capabilities.can_review">
+                      <li :key="'approve-' + platform.post_id">
+                        <button type="button" class="dropdown-item text-success" :disabled="busyId === platform.post_id" @click="runState(platform, 'approve')"><i class="fas fa-check"></i> {{ post.platforms.length > 1 ? t('list.approve_on', { platform: platform.name }) : t('list.approve') }}</button>
+                      </li>
+                      <li :key="'reject-' + platform.post_id">
+                        <button type="button" class="dropdown-item" :disabled="busyId === platform.post_id" @click="runState(platform, 'reject')"><i class="fas fa-undo"></i> {{ t('list.reject') }}<template v-if="post.platforms.length > 1"> · {{ platform.name }}</template></button>
+                      </li>
+                    </template>
+                    <li v-if="platform.state === 'awaiting_approval' && platform.approval && platform.approval.requested_by_name" :key="'requested-' + platform.post_id">
+                      <span class="dropdown-item-text small text-muted post-error-text"><i class="far fa-clock"></i> {{ t('list.requested_by', { name: platform.approval.requested_by_name }) }}</span>
+                    </li>
+                    <li v-if="platform.state === 'draft' && platform.approval && platform.approval.state === 'rejected' && platform.approval.reason" :key="'sentback-' + platform.post_id">
+                      <span class="dropdown-item-text small text-warning post-error-text"><i class="fas fa-undo"></i> {{ t('list.sent_back', { reason: platform.approval.reason }) }}</span>
+                    </li>
                     <li v-if="platform.error_message" :key="'error-' + platform.post_id">
                       <span class="dropdown-item-text small text-danger post-error-text"><i class="fas fa-exclamation-circle"></i> {{ t('list.platform_error', { platform: platform.name, reason: platform.error_message }) }}</span>
                     </li>
@@ -371,7 +385,7 @@
                       <button type="button" class="dropdown-item text-danger" @click="deleteTargets = [platform]"><i class="far fa-trash-alt"></i> {{ deleteLabel(post, platform) }}</button>
                     </li>
                   </template>
-                  <li v-if="!post.platforms.some(p => p.capabilities && (p.capabilities.can_edit || p.capabilities.can_delete || p.capabilities.can_retry || p.capabilities.can_cancel || p.capabilities.can_publish))">
+                  <li v-if="!post.platforms.some(p => p.capabilities && (p.capabilities.can_edit || p.capabilities.can_delete || p.capabilities.can_retry || p.capabilities.can_cancel || p.capabilities.can_publish || p.capabilities.can_review))">
                     <span class="dropdown-item-text small text-muted" :title="capsReason(post)"><i class="fas fa-lock"></i> {{ t('list.no_actions') }}</span>
                   </li>
                 </template>
@@ -1194,6 +1208,7 @@ export default {
           schedule_at: entry.schedule_at || null,
           published_at: entry.published_at || null,
           error_message: entry.error_message || null,
+          approval: entry.approval || null,
           title: entry.title !== undefined ? entry.title : raw.title,
           content: entry.content !== undefined ? entry.content : raw.content,
           label: (entry.account_name || meta.name) + ' · ' + meta.name

@@ -27,6 +27,7 @@ class WorkspaceController extends Controller
         $active = $request->session()->has('seller_workspace_member') ? null
             : ($this->workspaces->active($request, $user) ?? $owned->firstWhere('account_id', $user->id));
 
+        $usable = $this->workspaces->canOwn($user) ? $this->workspaces->usableIds($user) : [];
         $cards = $owned->map(fn (Workspace $w) => [
             'id' => 'w'.$w->id,
             'name' => $w->name,
@@ -39,6 +40,8 @@ class WorkspaceController extends Controller
             'open_url' => route('seller-workspaces.open', $w),
             'edit_url' => route('seller-workspaces.update', $w),
             'details' => $this->editable($w),
+            // Over the plan's workspace limit: data kept, opening needs an upgrade.
+            'locked' => ! in_array($w->id, $usable, true),
         ] + $health[$w->account_id])->concat($joined->map(fn (SellerTeamMember $m) => [
             'id' => 'm'.$m->id,
             'name' => $m->workspace_name,
@@ -67,6 +70,7 @@ class WorkspaceController extends Controller
                 'decline_url' => route('seller-workspaces.respond', [$m, 'decline']),
             ])->values(),
             'can_create' => $this->workspaces->canOwn($user),
+            'upgrade_url' => route('admin.subscription.select'),
             'limit' => $limit,
             'owned' => $owned->count(),
             'upgrade_url' => route('admin.subscription.select'),

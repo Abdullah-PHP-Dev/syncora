@@ -27,6 +27,13 @@ class McpSignInController extends Controller
             return response()->json(['message' => 'Invalid credentials.'], 401)->header('Cache-Control', 'no-store');
         }
         RateLimiter::clear($key);
+        // No token on a plan without the Publishing API: say why instead of failing every call later.
+        if (! app(\App\Services\PackageAccessService::class)->allows($user, 'publishing_api')) {
+            return response()->json([
+                'message' => __('package_access.denied', ['module' => __('Publishing API (MCP)')]),
+                'code' => 'package_feature_denied', 'feature' => 'publishing_api', 'upgrade_url' => route('admin.subscription.select'),
+            ], 403)->header('Cache-Control', 'no-store');
+        }
         $expiresAt = now()->addDays(7);
         $token = $user->createToken('syncora-mcp', ['mcp:read', 'mcp:media:write', 'mcp:posts:write'], $expiresAt)->plainTextToken;
 

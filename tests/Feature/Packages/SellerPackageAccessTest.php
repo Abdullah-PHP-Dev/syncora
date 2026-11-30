@@ -42,6 +42,20 @@ class SellerPackageAccessTest extends TestCase
         $this->withoutVite();
         $this->withoutMiddleware([LocaleSessionRedirect::class, LocaleCookieRedirect::class, LaravelLocalizationRedirectFilter::class]);
         $this->createSupportModuleTables();
+        // The usage page counts inbox channels (InboxChannelLimits).
+        if (! Schema::hasTable('message_channels')) {
+            Schema::create('message_channels', function (Blueprint $table) {
+                $table->id();
+                $table->unsignedBigInteger('social_account_id')->nullable();
+                $table->string('platform');
+                $table->string('external_id')->nullable();
+                $table->timestamps();
+            });
+        }
+        // RememberUiLocale stores the language a seller last used (users.ui_locale since 2026_11_23).
+        if (! Schema::hasColumn('users', 'ui_locale')) {
+            Schema::table('users', fn (Blueprint $table) => $table->string('ui_locale', 5)->nullable());
+        }
         foreach (['2026_08_17_233010_create_bundles_table', '2026_08_17_234708_create_subscriptions_table', '2026_08_18_000800_create_subscription_cycles_table', '2026_10_17_120000_create_package_entitlements'] as $migration) {
             (require database_path('migrations/'.$migration.'.php'))->up();
         }

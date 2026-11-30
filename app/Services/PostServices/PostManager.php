@@ -81,6 +81,13 @@ class PostManager
 
         $post->fill($data)->forceFill($native)->save();
 
+        // A Member changing an approved post that hasn't gone out yet sends it back for approval.
+        if (\App\Support\PostApproval::required() && in_array($caps['state'], ['scheduled', 'pending'], true)) {
+            \App\Support\PostApproval::submit([$post]);
+
+            return ['success' => true, 'message' => __('posts_listing.approval.sent')];
+        }
+
         return ['success' => true, 'message' => __($caps['edit_remote'] ? 'posts_listing.manage.updated_platform' : 'posts_listing.manage.updated')];
     }
 
@@ -137,24 +144,71 @@ class PostManager
             : ['success' => false, 'message' => __('posts_listing.lifecycle.changed_meanwhile')];
     }
 
-    /** Queue a draft: now, or at $at (app time, already validated as future). */
+    /**
+     * Queue a draft: now, or at $at (app time, already validated as future).
+     * A team Member on a plan with post approval sends it for approval instead.
+     */
     public function publishDraft(Post $post, ?\Carbon\Carbon $at = null): array
     {
         if (!PostCapabilities::for($post)['can_publish']) {
             return ['success' => false, 'message' => __('posts_listing.caps.account_missing')];
         }
+        $approval = \App\Support\PostApproval::required();
 
         $done = Post::whereKey($post->id)->where('status', 'draft')->update([
-            'status' => 'pending',
+            'status' => $approval ? \App\Support\PostApproval::STATUS : 'pending',
             'schedule_mode' => $at ? 1 : 0,
             'schedule_at' => $at,
             'error_message' => null,
             'updated_at' => now(),
         ]);
 
+        if ($done && $approval) {
+            \App\Support\PostApproval::submit([$post->fresh()]);
+
+            return ['success' => true, 'message' => __('posts_listing.approval.sent')];
+        }
+
         return $done
             ? ['success' => true, 'message' => __($at ? 'posts_listing.lifecycle.scheduled' : 'posts_listing.lifecycle.queued')]
             : ['success' => false, 'message' => __('posts_listing.lifecycle.changed_meanwhile')];
+    }
+
+    /**
+     * Approve a post waiting for approval: it joins the publishing queue as it
+     * was - at its scheduled time, or at once (also when that time has passed).
+     */
+    public function approve(Post $post): array
+    {
+        $meta = $post->platform_metadata ?? [];
+        $meta['approval'] = array_merge($meta['approval'] ?? [], ['state' => 'approved', 'reviewed_by' => \App\Support\PostApproval::requester()['requested_by'] ?? \Illuminate\Support\Facades\Auth::id(), 'reviewed_at' => now()->toIso8601String()]);
+
+        $done = Post::whereKey($post->id)->where('status', \App\Support\PostApproval::STATUS)->update([
+            'status' => 'pending', 'platform_metadata' => json_encode($meta), 'updated_at' => now(),
+        ]);
+        if (! $done) {
+            return ['success' => false, 'message' => __('posts_listing.lifecycle.changed_meanwhile')];
+        }
+        \App\Support\PostApproval::notifyDecision($post->fresh(), true);
+
+        return ['success' => true, 'message' => __('posts_listing.approval.approved')];
+    }
+
+    /** Send it back to the teammate as a draft, with the reviewer's note. */
+    public function reject(Post $post, ?string $reason): array
+    {
+        $meta = $post->platform_metadata ?? [];
+        $meta['approval'] = array_merge($meta['approval'] ?? [], ['state' => 'rejected', 'reason' => $reason, 'reviewed_by' => \App\Support\PostApproval::requester()['requested_by'] ?? \Illuminate\Support\Facades\Auth::id(), 'reviewed_at' => now()->toIso8601String()]);
+
+        $done = Post::whereKey($post->id)->where('status', \App\Support\PostApproval::STATUS)->update([
+            'status' => 'draft', 'platform_metadata' => json_encode($meta), 'updated_at' => now(),
+        ]);
+        if (! $done) {
+            return ['success' => false, 'message' => __('posts_listing.lifecycle.changed_meanwhile')];
+        }
+        \App\Support\PostApproval::notifyDecision($post->fresh(), false, $reason);
+
+        return ['success' => true, 'message' => __('posts_listing.approval.rejected')];
     }
 
     /**

@@ -13,6 +13,15 @@ return [
     'renew' => 'Renew current package',
     'upgrade' => 'Upgrade to this package',
     // Plan selection page (SubscriptionPlans.vue).
+    'renewal' => [
+        'account_inactive' => 'The account is suspended.',
+        'plan_unavailable' => 'This plan is no longer offered - choose a current plan.',
+        'error' => 'The payment provider could not be reached.',
+        'no_card' => 'There is no saved card to renew with. Renew from the plans page and tick "Renew automatically".',
+        'not_paid' => 'Only a running paid plan can be cancelled or resumed.',
+        'cancelled' => 'Your plan won\'t renew. You keep every feature until :date.',
+        'resumed' => 'Automatic renewal is back on. Your plan renews on :date.',
+    ],
     'page' => [
         'eyebrow' => 'Simple, flexible pricing',
         'title' => 'Choose the plan that',

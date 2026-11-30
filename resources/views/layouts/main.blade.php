@@ -56,6 +56,7 @@
 
     @stack('styles')
 
+    @include('layouts.partials.clarity')
 </head>
 
 <body>

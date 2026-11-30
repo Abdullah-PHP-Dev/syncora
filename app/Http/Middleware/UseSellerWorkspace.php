@@ -47,6 +47,11 @@ class UseSellerWorkspace
             $request->session()->forget('seller_workspace_member');
             abort(403, __('seller_team.unavailable'));
         }
+        // A client workspace over the owner's plan limit (after a downgrade) is closed to teammates too.
+        if (! app(\App\Services\WorkspaceService::class)->accountUsable((int) $member->owner_id)) {
+            $request->session()->forget('seller_workspace_member');
+            abort(403, __('seller_team.unavailable'));
+        }
         $access = app(PackageAccessService::class);
         $broadcast = $request->is('broadcasting/auth') && $request->isMethod('post')
             && preg_match('/^private-(?:inbox\.[0-9]+|conversation\.[0-9]+)$/D', (string) $request->input('channel_name'));

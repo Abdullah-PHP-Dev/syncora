@@ -263,7 +263,9 @@ Route::group(['prefix' => LaravelLocalization::setLocale(), 'middleware' => [
 			/*	Route::post('/subscription/checkout', [SubscriptionController::class, 'checkout'])
 					->name('subscription.checkout.process');*/
 				Route::post('/subscription/activate', [SubscriptionController::class, 'activate']);
-				Route::post('/subscription/cancel', [SubscriptionController::class, 'cancel']);
+				// Cancel at period end / resume (SubscriptionRenewalService). The plan keeps running until its end date.
+				Route::post('/subscription/cancel', [SubscriptionController::class, 'cancel'])->name('subscription.cancel');
+				Route::post('/subscription/resume', [SubscriptionController::class, 'resume'])->name('subscription.resume');
                 Route::resource('/profiles', ProfileController::class);
                 Route::get('/subscription/usage', \App\Http\Controllers\Admin\PackageUsageController::class)->name('subscription.usage');
                 Route::resource('seller-team', \App\Http\Controllers\Admin\SellerTeamController::class)

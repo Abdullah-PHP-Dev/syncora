@@ -48,6 +48,7 @@ return [
         'in_progress' => 'In progress',
         'draft' => 'Draft',
         'publishing' => 'Publishing',
+        'awaiting_approval' => 'Awaiting approval',
     ],
 
     'list' => [
@@ -79,6 +80,11 @@ return [
         'publish_draft' => 'Publish now',
         'schedule_draft' => 'Schedule…',
         'platform_error' => ':platform error: :reason',
+        'approve' => 'Approve',
+        'reject' => 'Send back',
+        'approve_on' => 'Approve on :platform',
+        'requested_by' => 'Sent for approval by :name',
+        'sent_back' => 'Sent back: :reason',
     ],
 
     'quick' => [
@@ -125,6 +131,7 @@ return [
         'x_edit_window' => 'X only allows editing a post within 30 minutes of posting it.',
         'x_edit_limit' => 'X allows at most 5 edits per post.',
         'x_edit_media' => 'Only text posts can be edited on X from SocialEaz - X doesn’t confirm an edit keeps the post’s media.',
+        'awaiting_approval' => 'Waiting for the owner or an Admin to approve it. It won\'t be published before.',
     ],
 
     'lifecycle' => [
@@ -136,6 +143,15 @@ return [
         'draft_saved' => 'Draft saved. Nothing has been published.',
         'changed_meanwhile' => 'This post changed in the meantime - refresh the page and try again.',
         'schedule_prompt' => 'Publish at (your local time):',
+    ],
+
+    'approval' => [
+        'sent' => 'Sent for approval. It will be published once the owner or an Admin approves it.',
+        'approved' => 'Approved - it will be published on schedule.',
+        'rejected' => 'Sent back to the teammate as a draft.',
+        'not_reviewer' => 'Only the owner or a workspace Admin can approve posts.',
+        'members_cannot_edit_live' => 'Your workspace requires approval for posts: ask the owner or an Admin to change published posts.',
+        'reject_prompt' => 'What should be changed? (sent to the teammate)',
     ],
 
     'manage' => [

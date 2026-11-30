@@ -129,6 +129,7 @@ return [
             'security.account_suspended' => 'تعليق الحساب', 'security.account_reactivated' => 'إعادة تفعيل الحساب',
             'billing.payment_succeeded' => 'إيصالات الدفع', 'billing.payment_failed' => 'مشكلات الدفع', 'billing.payment_pending' => 'دفعة قيد التأكيد',
             'billing.trial_ending' => 'قرب انتهاء الفترة التجريبية', 'billing.trial_expired' => 'انتهاء الفترة التجريبية', 'billing.subscription_ending' => 'قرب انتهاء الباقة',
+            'billing.subscription_renewing' => 'تجديد الخطة', 'billing.renewal_failed' => 'تعذّر التجديد', 'billing.subscription_cancelled' => 'إلغاء الخطة',
             'billing.subscription_expired' => 'انتهاء الباقة',
             'usage.threshold_reached' => 'استخدام ٪80 من حد', 'usage.limit_reached' => 'بلوغ الحد', 'usage.plan_limit_hit' => 'حد الباقة منع إجراءً',
             'team.invitation' => 'الدعوات', 'team.invitation_expiring' => 'قرب انتهاء الدعوة', 'team.invitation_accepted' => 'قبول الدعوة',
@@ -138,6 +139,7 @@ return [
             'connections.check_error' => 'تعذّر فحص الربط', 'connections.disconnected' => 'فصل بواسطة عضو في الفريق',
             'publishing.post_failed' => 'فشل منشور', 'publishing.post_failed_reconnect' => 'فشل منشور: إعادة الربط مطلوبة',
             'publishing.post_interrupted' => 'انقطاع النشر', 'publishing.partially_published' => 'نشر جزئي',
+            'publishing.approval_requested' => 'منشور بانتظار الموافقة', 'publishing.post_approved' => 'تمت الموافقة على المنشور', 'publishing.post_rejected' => 'أُعيد المنشور',
             'publishing.post_published' => 'نشر منشور',
             'inbox.unanswered' => 'عميل بانتظار الرد', 'inbox.buying_intent' => 'نية شراء في رسالة',
             'inbox.conversation_assigned' => 'محادثة مسندة إليّ', 'inbox.ai_reply_failed' => 'تعذّر إرسال رد آلي',
@@ -273,6 +275,24 @@ return [
             'body' => 'تنتهي باقة :plan بتاريخ :end. لا تتجدد الباقات في Socialeaz تلقائيًا، لذا يرجى التجديد قبل هذا الموعد. بعد انتهاء الباقة يتوقف نشر المنشورات المجدولة وتتوقف الردود الآلية ويفقد أعضاء الفريق صلاحية الوصول. بياناتك محفوظة.',
             'cta' => 'جدّد الآن',
         ],
+        'billing.subscription_renewing' => [
+            'title' => '{1} تتجدد خطة :plan غداً|[2,*] تتجدد خطة :plan خلال :days أيام',
+            'subject' => '{1} تتجدد خطة :plan غداً|[2,*] تتجدد خطة :plan خلال :days أيام',
+            'body' => 'سنخصم من بطاقتك المحفوظة تلقائياً في :end. لإيقاف ذلك، ألغِ من صفحة خطتي قبل هذا التاريخ.',
+            'cta' => 'إدارة الخطة',
+        ],
+        'billing.renewal_failed' => [
+            'title' => 'تعذّر تجديد خطة :plan تلقائياً',
+            'subject' => 'تعذّر تجديد خطة :plan تلقائياً',
+            'body' => ':reason جدّد قبل :end للاحتفاظ بجميع المزايا.',
+            'cta' => 'جدّد الآن',
+        ],
+        'billing.subscription_cancelled' => [
+            'title' => 'لن تتجدد خطة :plan',
+            'subject' => 'لن تتجدد خطة :plan',
+            'body' => 'تحتفظ بجميع المزايا حتى :end. غيّرت رأيك؟ استأنفها من صفحة خطتي قبل هذا التاريخ.',
+            'cta' => 'إدارة الخطة',
+        ],
         'billing.subscription_expired' => [
             'title' => 'انتهت صلاحية باقتك في Socialeaz',
             'body' => 'انتهت باقة :plan. توقفت المنشورات المجدولة والردود الآلية ووصول الفريق حتى التجديد. بياناتك محفوظة.',
@@ -392,6 +412,21 @@ return [
             'title' => 'تم نشر منشورك على :succeeded من :total قنوات',
             'body' => 'تم نشر ":excerpt" على :succeeded من :total قنوات، ولم يُنشر على :failed. أصلح هذه القنوات وأعد المحاولة.',
             'cta' => 'إصلاح الباقي',
+        ],
+        'publishing.approval_requested' => [
+            'title' => 'أرسل :requester منشوراً للموافقة',
+            'body' => 'المنشور "‎:title" بانتظار موافقتك قبل نشره.',
+            'cta' => 'مراجعة المنشور',
+        ],
+        'publishing.post_approved' => [
+            'title' => 'تمت الموافقة على منشورك',
+            'body' => 'تمت الموافقة على "‎:title" وسيُنشر في موعده.',
+            'cta' => 'عرض المنشور',
+        ],
+        'publishing.post_rejected' => [
+            'title' => 'أُعيد منشورك',
+            'body' => 'يحتاج "‎:title" إلى تعديلات قبل نشره. ملاحظة المراجع: :reason',
+            'cta' => 'تعديل المنشور',
         ],
         'publishing.post_published' => [
             'title' => 'منشورك على :platform أصبح مباشرًا',

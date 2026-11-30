@@ -38,6 +38,11 @@ class GlobalSearchController extends Controller
         $userId = Auth::id();
         $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term) . '%';
         $groups = [];
+        // Each group only for a module the plan lets the seller see (the same rule as the
+        // module's own routes, PackageAccessService). Data kept after a downgrade isn't
+        // reachable through search either. Accounts and support tickets are for every plan.
+        $access = app(\App\Services\PackageAccessService::class);
+        $can = fn (string $module) => $access->allows(Auth::user(), $module, false);
 
         $accounts = SocialAccount::where('user_id', $userId)
             ->where(fn ($q) => $q->where('name', 'like', $like)->orWhere('username', 'like', $like))
@@ -51,33 +56,39 @@ class GlobalSearchController extends Controller
                 : route('admin.posts.index', ['platform' => $a->platform]),
         ])];
 
-        $posts = Post::where('user_id', $userId)->where('content', 'like', $like)
-            ->latest('id')->limit(self::PER_GROUP)->get(['id', 'platform', 'content', 'created_at']);
-        $groups[] = ['label' => 'Posts', 'items' => $posts->map(fn ($p) => [
-            'title'    => Str::limit($p->content, 70),
-            'subtitle' => self::platformName($p->platform) . ' · ' . $p->created_at?->format('M j, Y'),
-            'icon'     => 'bx-edit-alt',
-            'url'      => route('admin.posts.preview', ['post' => $p->id, 'platform' => $p->platform ?: 'facebook']),
-        ])];
+        if ($can('publishing')) {
+            $posts = Post::where('user_id', $userId)->where('content', 'like', $like)
+                ->latest('id')->limit(self::PER_GROUP)->get(['id', 'platform', 'content', 'created_at']);
+            $groups[] = ['label' => 'Posts', 'items' => $posts->map(fn ($p) => [
+                'title'    => Str::limit($p->content, 70),
+                'subtitle' => self::platformName($p->platform) . ' · ' . $p->created_at?->format('M j, Y'),
+                'icon'     => 'bx-edit-alt',
+                'url'      => route('admin.posts.preview', ['post' => $p->id, 'platform' => $p->platform ?: 'facebook']),
+            ])];
+        }
 
-        $campaigns = AdCampaign::where('user_id', $userId)->where('name', 'like', $like)
-            ->latest('id')->limit(self::PER_GROUP)->get(['id', 'platform', 'name', 'status']);
-        $groups[] = ['label' => 'Campaigns', 'items' => $campaigns->map(fn ($c) => [
-            'title'    => $c->name,
-            'subtitle' => self::platformName($c->platform) . ($c->status ? ' · ' . ucfirst(strtolower($c->status)) : ''),
-            'icon'     => 'bx-bullseye',
-            'url'      => route('admin.ads.campaigns.edit', ['platform' => $c->platform, 'campaign' => $c->id]),
-        ])];
+        if ($can('advertising')) {
+            $campaigns = AdCampaign::where('user_id', $userId)->where('name', 'like', $like)
+                ->latest('id')->limit(self::PER_GROUP)->get(['id', 'platform', 'name', 'status']);
+            $groups[] = ['label' => 'Campaigns', 'items' => $campaigns->map(fn ($c) => [
+                'title'    => $c->name,
+                'subtitle' => self::platformName($c->platform) . ($c->status ? ' · ' . ucfirst(strtolower($c->status)) : ''),
+                'icon'     => 'bx-bullseye',
+                'url'      => route('admin.ads.campaigns.edit', ['platform' => $c->platform, 'campaign' => $c->id]),
+            ])];
+        }
 
-        $conversations = Conversation::whereIn('social_account_id', SocialAccount::where('user_id', $userId)->select('id'))
-            ->where(fn ($q) => $q->where('customer_name', 'like', $like)->orWhere('last_message_preview', 'like', $like))
-            ->latest('last_message_at')->limit(self::PER_GROUP)->get(['id', 'platform', 'customer_name', 'last_message_preview']);
-        $groups[] = ['label' => 'Conversations', 'items' => $conversations->map(fn ($c) => [
-            'title'    => $c->customer_name ?: 'Unknown',
-            'subtitle' => self::platformName($c->platform) . ($c->last_message_preview ? ' · ' . Str::limit($c->last_message_preview, 50) : ''),
-            'icon'     => 'bx-message-square-dots',
-            'url'      => route('admin.chats.dashboard', ['conversation' => $c->id]),
-        ])];
+        if ($can('inbox')) {
+            $conversations = Conversation::whereIn('social_account_id', SocialAccount::where('user_id', $userId)->select('id'))
+                ->where(fn ($q) => $q->where('customer_name', 'like', $like)->orWhere('last_message_preview', 'like', $like))
+                ->latest('last_message_at')->limit(self::PER_GROUP)->get(['id', 'platform', 'customer_name', 'last_message_preview']);
+            $groups[] = ['label' => 'Conversations', 'items' => $conversations->map(fn ($c) => [
+                'title'    => $c->customer_name ?: 'Unknown',
+                'subtitle' => self::platformName($c->platform) . ($c->last_message_preview ? ' · ' . Str::limit($c->last_message_preview, 50) : ''),
+                'icon'     => 'bx-message-square-dots',
+                'url'      => route('admin.chats.dashboard', ['conversation' => $c->id]),
+            ])];
+        }
 
         $tickets = Ticket::where('user_id', $userId)
             ->where(fn ($q) => $q->where('subject', 'like', $like)->orWhere('ticket_number', 'like', $like))

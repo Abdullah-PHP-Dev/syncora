@@ -130,6 +130,7 @@ return [
             'security.account_suspended' => 'Account suspended', 'security.account_reactivated' => 'Account reactivated',
             'billing.payment_succeeded' => 'Payment receipts', 'billing.payment_failed' => 'Payment problems', 'billing.payment_pending' => 'Payment pending',
             'billing.trial_ending' => 'Trial ending', 'billing.trial_expired' => 'Trial ended', 'billing.subscription_ending' => 'Plan ending',
+            'billing.subscription_renewing' => 'Plan renewing', 'billing.renewal_failed' => 'Renewal failed', 'billing.subscription_cancelled' => 'Plan cancelled',
             'billing.subscription_expired' => 'Plan ended',
             'usage.threshold_reached' => '80% of a limit used', 'usage.limit_reached' => 'Limit reached', 'usage.plan_limit_hit' => 'Plan limit blocked an action',
             'team.invitation' => 'Invitations', 'team.invitation_expiring' => 'Invitation expiring', 'team.invitation_accepted' => 'Invitation accepted',
@@ -139,6 +140,7 @@ return [
             'connections.check_error' => 'Connection check failed', 'connections.disconnected' => 'Disconnected by a teammate',
             'publishing.post_failed' => 'Post failed', 'publishing.post_failed_reconnect' => 'Post failed: reconnect needed',
             'publishing.post_interrupted' => 'Publishing interrupted', 'publishing.partially_published' => 'Partly published',
+            'publishing.approval_requested' => 'Post waiting for approval', 'publishing.post_approved' => 'Post approved', 'publishing.post_rejected' => 'Post sent back',
             'publishing.post_published' => 'Post published',
             'inbox.unanswered' => 'Customer waiting for a reply', 'inbox.buying_intent' => 'Buying intent in a message',
             'inbox.conversation_assigned' => 'Conversation assigned to me', 'inbox.ai_reply_failed' => 'AI reply not sent',
@@ -277,6 +279,24 @@ return [
             'body' => "Your :plan plan ends on :end. Plans on Socialeaz don't renew automatically, so please renew before then. After your plan ends, scheduled posts stop publishing, AI replies pause and team members lose access. Your data is kept safe.",
             'cta' => 'Renew now',
         ],
+        'billing.subscription_renewing' => [
+            'title' => '{1} Your :plan plan renews tomorrow|[2,*] Your :plan plan renews in :days days',
+            'subject' => '{1} Your :plan plan renews tomorrow|[2,*] Your :plan plan renews in :days days',
+            'body' => 'We\'ll charge your saved card automatically on :end. To stop it, cancel from My plan before then.',
+            'cta' => 'Manage plan',
+        ],
+        'billing.renewal_failed' => [
+            'title' => 'Your :plan plan couldn\'t renew automatically',
+            'subject' => 'Your :plan plan couldn\'t renew automatically',
+            'body' => ':reason Renew before :end to keep every feature.',
+            'cta' => 'Renew now',
+        ],
+        'billing.subscription_cancelled' => [
+            'title' => 'Your :plan plan won\'t renew',
+            'subject' => 'Your :plan plan won\'t renew',
+            'body' => 'You keep every feature until :end. Changed your mind? Resume it from My plan before then.',
+            'cta' => 'Manage plan',
+        ],
         'billing.subscription_expired' => [
             'title' => 'Your Socialeaz plan has expired',
             'body' => 'Your :plan plan has ended. Scheduled posts, AI replies and team access are paused until you renew. Your data is safe.',
@@ -403,6 +423,21 @@ return [
             'title' => 'Your post went live on :succeeded of :total channels',
             'body' => '":excerpt" was published on :succeeded of :total channels. It did not publish on :failed. Fix those channels and try them again.',
             'cta' => 'Fix the rest',
+        ],
+        'publishing.approval_requested' => [
+            'title' => ':requester sent a post for approval',
+            'body' => '":title" waits for your approval before it is published.',
+            'cta' => 'Review post',
+        ],
+        'publishing.post_approved' => [
+            'title' => 'Your post was approved',
+            'body' => '":title" is approved and will be published on schedule.',
+            'cta' => 'View post',
+        ],
+        'publishing.post_rejected' => [
+            'title' => 'Your post was sent back',
+            'body' => '":title" needs changes before it can be published. Reviewer\'s note: :reason',
+            'cta' => 'Edit post',
         ],
         'publishing.post_published' => [
             'title' => 'Your :platform post is live',

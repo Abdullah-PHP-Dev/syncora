@@ -447,6 +447,11 @@ class GoogleCampaignBuilderTest extends TestCase
         $noKeywords = $base;
         $noKeywords['ad_group']['keywords'] = [];
         $this->assertTrue($rules($noKeywords)->errors()->has('ad_group.keywords'));
+        // An empty or unknown campaign type is a validation error, never a crash
+        // (rules() read long_headlines from a limit set without it: HTTP 500).
+        foreach ([[], ['campaign_type' => 'VIDEO']] as $data) {
+            $this->assertTrue($rules($data)->errors()->has('campaign_type'));
+        }
     }
 
     public function test_lifetime_budget_becomes_a_campaign_total_budget(): void

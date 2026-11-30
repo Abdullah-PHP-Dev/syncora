@@ -20,6 +20,11 @@
             <div class="sc-choice"><input v-model="paymentMethod" :disabled="processing" type="radio" id="sc-card" value="card" name="payment-method"><label for="sc-card"><span class="sc-payment-top"><i class="bi bi-credit-card" aria-hidden="true"></i><span class="sc-radio-dot"></span></span><strong>{{ t('card') }}</strong><span class="sc-choice-help">{{ t('card_help') }}</span><img class="sc-payment-logo" :src="cardImage" alt="Visa & Mastercard"></label></div>
             <div class="sc-choice"><input v-model="paymentMethod" :disabled="processing" type="radio" id="sc-tamara" value="tamara" name="payment-method"><label for="sc-tamara"><span class="sc-payment-top"><i class="bi bi-wallet2" aria-hidden="true"></i><span class="sc-radio-dot"></span></span><strong>{{ t('tamara') }}</strong><span class="sc-choice-help">{{ t('tamara_help') }}</span><img class="sc-payment-logo sc-tamara-logo" :src="tamaraImage" :alt="t('tamara')"></label></div>
           </fieldset>
+          <!-- Automatic renewal: Tap saves the card and charges it each period until the seller cancels. -->
+          <label v-if="paymentMethod === 'card'" class="sc-auto-renew" for="sc-auto-renew">
+            <input id="sc-auto-renew" v-model="autoRenew" :disabled="processing" type="checkbox">
+            <span><strong>{{ t('auto_renew') }}</strong><small>{{ t('auto_renew_help', { cycle: t(billingCycle).toLowerCase() }) }}</small></span>
+          </label>
         </section>
         <div v-else class="sc-free-note" role="status"><i class="bi bi-check-circle" aria-hidden="true"></i><p>{{ t('free_help') }}</p></div>
 
@@ -75,6 +80,7 @@ export default {
       packageData:{},
       billingCycle:['monthly','yearly'].includes(this.cycle)?this.cycle:'monthly',
       paymentMethod:'card',
+      autoRenew:true,
       couponInput:'',
       couponCode:'',
       couponMessage:'',
@@ -279,7 +285,8 @@ export default {
         payment_method: this.paymentMethod,
         coupon_code: this.couponCode || null,
         checkout_key: this.attemptKey,
-        expected_total: this.total
+        expected_total: this.total,
+        auto_renew: this.paymentMethod === 'card' && this.autoRenew
       }, {
         headers: {
           'X-CSRF-TOKEN': this.csrfToken,
@@ -396,4 +403,8 @@ export default {
 @media(max-width:991px){.sc-layout{grid-template-columns:minmax(0,1fr)}.sc-summary{position:static}.sc-plan{flex-wrap:nowrap}.sc-plan-price{width:auto;flex-direction:column;border:0;padding:0;gap:4px;align-items:flex-end}.sc-plan-price>small{margin:0}.sc-benefits ul{grid-template-columns:repeat(2,minmax(0,1fr))}.sc-choice label{padding:20px}.sc-summary-heading{padding:23px}.sc-summary-body{padding:25px}.sc-summary-heading .sc-summary-icon{float:inline-end;margin:0}.sc-total{flex-direction:row;flex-wrap:wrap;align-items:baseline;justify-content:space-between}.sc-total>strong{font-size:32px}.sc-total>p{width:100%;text-align:end}.sc-trust{font-size:10px}.sc-coupon-input>button{min-width:90px}.sc-coupon-input input{font-size:12px}}
 @media(max-width:575px){.sc-back{margin-bottom:20px}.sc-header{gap:14px;align-items:flex-start;flex-direction:column;margin-bottom:20px}.sc-header h1{font-size:25px}.sc-header p{font-size:11px}.sc-secure-badge{padding:6px 9px;font-size:9px}.sc-layout{gap:17px}.sc-main{gap:16px}.sc-plan{flex-wrap:wrap;padding:18px}.sc-plan-mark{width:43px;height:43px;border-radius:12px;font-size:22px}.sc-plan-description h2{font-size:18px}.sc-plan-price{flex-direction:row;align-items:baseline;gap:7px;width:100%;padding-top:14px;border-top:1px solid var(--sc-line)}.sc-plan-price>small{margin-inline-start:auto}.sc-section{padding:19px 16px}.sc-section-header{gap:10px;margin-bottom:18px}.sc-section-header h2{font-size:12px}.sc-section-header p{font-size:10px}.sc-choice-grid{gap:9px}.sc-choice label{padding:13px 10px;min-height:138px}.sc-choice-top{flex-wrap:wrap;gap:6px}.sc-choice-top strong{font-size:11px}.sc-savings{font-size:7px;margin-inline-start:0}.sc-choice-price{font-size:20px;margin-top:15px}.sc-choice-price small{font-size:8px}.sc-choice-help{font-size:9px}.sc-payment-top{margin-bottom:13px}.sc-payments strong{font-size:10px}.sc-payments label{min-height:150px}.sc-benefits ul{grid-template-columns:1fr}.sc-summary-heading,.sc-summary-body{padding:21px}.sc-summary-heading p{font-size:10px;max-width:230px}.sc-total>strong{font-size:30px}.sc-summary-row{font-size:10px}.sc-summary-row>strong{font-size:10px}.sc-coupon-input input{font-size:11px}.sc-coupon-input>button{min-width:65px}.sc-inclusive-note{font-size:9px}.sc-free-note{padding:18px;font-size:11px}}
 @media(prefers-reduced-motion:reduce){.sc-page *{transition:none!important;animation:none!important}}
+.sc-auto-renew{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px 14px;border:1px solid #E5E7EB;border-radius:12px;cursor:pointer}
+.sc-auto-renew input{margin-top:3px;width:16px;height:16px;flex:none}
+.sc-auto-renew span{display:flex;flex-direction:column;gap:2px}
+.sc-auto-renew small{color:#6B7280;line-height:1.4}
 </style>

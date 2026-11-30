@@ -19,6 +19,7 @@
     <link rel="stylesheet" href="{{ asset('assets/css/home-amber.css') }}?v=studio-images-icons-3">
     @stack('styles')
     <link rel="stylesheet" href="{{ asset('assets/css/hero-illustrations.css') }}?v={{ filemtime(public_path('assets/css/hero-illustrations.css')) }}">
+    @include('layouts.partials.clarity')
 </head>
 <body class="marketing-home amber-home">
     @include('layouts.partials.google-tag-manager-noscript')

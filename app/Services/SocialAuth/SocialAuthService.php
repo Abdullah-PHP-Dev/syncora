@@ -275,6 +275,7 @@ class SocialAuthService
         $grantedScopes = GrantedScopes::fromMetaPermissions($permissionsResponse['success'] ? $permissionsResponse['data'] : null);
 
         $pagesConnected = 0;
+        $inboxSkipped = 0;
         $instagramConnected = 0;
         $adAccountsConnected = 0;
         $assetIds = [];
@@ -317,10 +318,7 @@ class SocialAuthService
             $pagesConnected++;
             $assetIds[] = $pageAccount->id;
 
-            $pageChannel = MessageChannel::updateOrCreate(
-                ['platform' => 'facebook', 'external_id' => $page['id']],
-                ['social_account_id' => $pageAccount->id]
-            );
+            $pageChannel = $this->inboxChannel($pageAccount, 'facebook', $page['id'], $inboxSkipped);
 
             // Each of these is independently failure-tolerant (internally
             // try/caught, logs and returns rather than throwing) - this
@@ -341,20 +339,23 @@ class SocialAuthService
             } catch (\Throwable $e) {
                 Log::warning('Facebook post backfill failed after unified connect.', ['account_id' => $pageAccount->id, 'error' => $e->getMessage()]);
             }
-            try {
-                $this->facebookMessengerService->syncChannelDetails($pageChannel);
-            } catch (\Throwable $e) {
-                Log::warning('Facebook channel details sync failed after unified connect.', ['channel_id' => $pageChannel->id, 'error' => $e->getMessage()]);
-            }
-            try {
-                $this->facebookMessengerService->subscribeToWebhooks($pageChannel);
-            } catch (\Throwable $e) {
-                Log::warning('Facebook channel webhook subscribe failed after unified connect.', ['channel_id' => $pageChannel->id, 'error' => $e->getMessage()]);
-            }
-            try {
-                $this->facebookMessengerService->backfillRecentConversations($pageChannel);
-            } catch (\Throwable $e) {
-                Log::warning('Facebook conversation backfill failed after unified connect.', ['channel_id' => $pageChannel->id, 'error' => $e->getMessage()]);
+            // No channel when the plan's inbox channel limit is reached: posting still works.
+            if ($pageChannel) {
+                try {
+                    $this->facebookMessengerService->syncChannelDetails($pageChannel);
+                } catch (\Throwable $e) {
+                    Log::warning('Facebook channel details sync failed after unified connect.', ['channel_id' => $pageChannel->id, 'error' => $e->getMessage()]);
+                }
+                try {
+                    $this->facebookMessengerService->subscribeToWebhooks($pageChannel);
+                } catch (\Throwable $e) {
+                    Log::warning('Facebook channel webhook subscribe failed after unified connect.', ['channel_id' => $pageChannel->id, 'error' => $e->getMessage()]);
+                }
+                try {
+                    $this->facebookMessengerService->backfillRecentConversations($pageChannel);
+                } catch (\Throwable $e) {
+                    Log::warning('Facebook conversation backfill failed after unified connect.', ['channel_id' => $pageChannel->id, 'error' => $e->getMessage()]);
+                }
             }
 
             if (!empty($page['instagram_business_account']['id'])
@@ -385,10 +386,7 @@ class SocialAuthService
                 $instagramConnected++;
                 $assetIds[] = $igAccount->id;
 
-                $igChannel = MessageChannel::updateOrCreate(
-                    ['platform' => 'instagram', 'external_id' => $ig['id']],
-                    ['social_account_id' => $igAccount->id]
-                );
+                $igChannel = $this->inboxChannel($igAccount, 'instagram', $ig['id'], $inboxSkipped);
 
                 try {
                     $this->instagramPostService->subscribeToWebhooks($igAccount);
@@ -400,20 +398,23 @@ class SocialAuthService
                 } catch (\Throwable $e) {
                     Log::warning('Instagram post backfill failed after unified connect.', ['account_id' => $igAccount->id, 'error' => $e->getMessage()]);
                 }
-                try {
-                    $this->instagramMessengerService->syncChannelDetails($igChannel);
-                } catch (\Throwable $e) {
-                    Log::warning('Instagram channel details sync failed after unified connect.', ['channel_id' => $igChannel->id, 'error' => $e->getMessage()]);
-                }
-                try {
-                    $this->instagramMessengerService->subscribeToWebhooks($igChannel);
-                } catch (\Throwable $e) {
-                    Log::warning('Instagram channel webhook subscribe failed after unified connect.', ['channel_id' => $igChannel->id, 'error' => $e->getMessage()]);
-                }
-                try {
-                    $this->instagramMessengerService->backfillRecentConversations($igChannel);
-                } catch (\Throwable $e) {
-                    Log::warning('Instagram conversation backfill failed after unified connect.', ['channel_id' => $igChannel->id, 'error' => $e->getMessage()]);
+                // No channel when the plan's inbox channel limit is reached: posting still works.
+                if ($igChannel) {
+                    try {
+                        $this->instagramMessengerService->syncChannelDetails($igChannel);
+                    } catch (\Throwable $e) {
+                        Log::warning('Instagram channel details sync failed after unified connect.', ['channel_id' => $igChannel->id, 'error' => $e->getMessage()]);
+                    }
+                    try {
+                        $this->instagramMessengerService->subscribeToWebhooks($igChannel);
+                    } catch (\Throwable $e) {
+                        Log::warning('Instagram channel webhook subscribe failed after unified connect.', ['channel_id' => $igChannel->id, 'error' => $e->getMessage()]);
+                    }
+                    try {
+                        $this->instagramMessengerService->backfillRecentConversations($igChannel);
+                    } catch (\Throwable $e) {
+                        Log::warning('Instagram conversation backfill failed after unified connect.', ['channel_id' => $igChannel->id, 'error' => $e->getMessage()]);
+                    }
                 }
             }
         }
@@ -493,7 +494,8 @@ class SocialAuthService
 
         return redirect()->route($this->returnRoute())->with(
             'success',
-            trim("Connected {$pagesConnected} Facebook Page(s), {$instagramConnected} Instagram account(s), and {$adAccountsConnected} ad account(s). " . MetaAdAccounts::skippedSummary($skippedAdAccounts))
+            trim("Connected {$pagesConnected} Facebook Page(s), {$instagramConnected} Instagram account(s), and {$adAccountsConnected} ad account(s). " . MetaAdAccounts::skippedSummary($skippedAdAccounts)
+                . ($inboxSkipped ? ' ' . trans_choice('package_access.inbox_channels_skipped', $inboxSkipped, ['count' => $inboxSkipped]) : ''))
         );
     }
 
@@ -842,6 +844,24 @@ class SocialAuthService
         $refused = array_filter(explode(',', (string) adminSetting(self::linkedinRefusedKey())));
 
         return array_values(array_diff(array_filter($scopes), $refused));
+    }
+
+    /**
+     * A connected Page's inbox channel, or null when the plan's "Inbox
+     * channels" capacity is full (InboxChannelLimits). The account stays
+     * connected for posting; its inbox flag is cleared so nothing counts on
+     * it receiving messages, and the caller tells the seller.
+     */
+    private function inboxChannel(SocialAccount $account, string $platform, string $externalId, int &$skipped): ?MessageChannel
+    {
+        try {
+            return MessageChannel::updateOrCreate(['platform' => $platform, 'external_id' => $externalId], ['social_account_id' => $account->id]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $skipped++;
+            $account->forceFill(['has_messaging_permission' => false])->save();
+
+            return null;
+        }
     }
 
     private function redirectLinkedin(string $state)

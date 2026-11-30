@@ -277,7 +277,8 @@ class PostController extends Controller
         $calendarStatusKey = fn ($status) => match (strtolower((string) $status)) {
             'completed', 'published' => 'published',
             'failed' => 'failed',
-            'draft' => 'draft',
+            // Not going out until approved: shown with drafts, never as scheduled.
+            'draft', \App\Support\PostApproval::STATUS => 'draft',
             default => 'scheduled',
         };
 
@@ -1526,7 +1527,7 @@ class PostController extends Controller
                         }
     
                         if (!$response['success']) {
-                            DB::rollback();
+                            // The exception thrown below rolls DB::transaction() back.
                             // Every error says which platform and account it
                             // came from - the composer lists them that way.
                             if (isset($response['errors']) && is_array($response['errors'])) {
@@ -1554,11 +1555,15 @@ class PostController extends Controller
                     if (!empty($validated['save_as_draft'])) {
                         Post::where('group_id', $validated['group_id'])->where('user_id', $userId)
                             ->update(['status' => 'draft', 'schedule_mode' => 0, 'updated_at' => now()]);
+                    } elseif (\App\Support\PostApproval::required()) {
+                        // A team Member's post waits for the owner or an Admin.
+                        \App\Support\PostApproval::submit(Post::where('group_id', $validated['group_id'])->where('user_id', $userId)->get());
                     }
                 });
+                // DB::transaction() commits on its own. An extra commit/rollback
+                // here unbalanced the transaction level and committed any
+                // surrounding transaction (MCP publishing, tests) early.
 
-                DB::commit();
-    
             } catch (\Throwable $e) {
 
                 // Was previously silent - a failed post-create returned
@@ -1599,7 +1604,8 @@ class PostController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => !empty($validated['save_as_draft']) ? __('posts_listing.lifecycle.draft_saved') : 'Posts published successfully!',
+            'message' => !empty($validated['save_as_draft']) ? __('posts_listing.lifecycle.draft_saved')
+                : (\App\Support\PostApproval::required() ? __('posts_listing.approval.sent') : 'Posts published successfully!'),
             'results' => $results,
             'redirect_url' => route('admin.posts.dashboard')
         ]);
@@ -1795,9 +1801,17 @@ class PostController extends Controller
             ], 422);
         }
 
-        $category = PostCategory::firstOrCreate(
-            ['user_id' => $userId, 'name' => 'Quick Posts']
-        );
+        // Quick posts file under "Quick Posts". When the plan's category allowance is
+        // already used (Free Trial: 1), use one of the seller's own categories
+        // instead - a quick post never fails over a category it didn't ask for.
+        try {
+            $category = PostCategory::firstOrCreate(['user_id' => $userId, 'name' => 'Quick Posts']);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $category = PostCategory::where('user_id', $userId)->orderBy('id')->first();
+            if (! $category) {
+                throw $e;
+            }
+        }
 
         $data = [
             'title' => $this->postTitle($validated['title'] ?? null, $validated['content'] ?? ''),
@@ -1833,57 +1847,66 @@ class PostController extends Controller
 
         $results = [];
         $errors = [];
+        // A team Member's post waits for approval (PostApproval). Created and put in
+        // the approval queue in one transaction, so the publisher never sees it pending.
+        $approval = \App\Support\PostApproval::required();
 
-        foreach ($validated['platforms'] as $platform) {
+        $create = function () use ($validated, $userId, $data, $approval, &$results, &$errors) {
+            foreach ($validated['platforms'] as $platform) {
 
-            // has_posting_permission excludes ad-account-only rows (eg. a
-            // Facebook act_... Ad Account, a Google Ads customer) - those
-            // share this same platform+user but can't receive a content
-            // post, so without this filter quickStore() would try to
-            // publish to them too.
-            $pages = SocialAccount::where(['user_id' => $userId, 'platform' => $platform])
-                ->usableFor('posting')
-                ->get();
+                // has_posting_permission excludes ad-account-only rows (eg. a
+                // Facebook act_... Ad Account, a Google Ads customer) - those
+                // share this same platform+user but can't receive a content
+                // post, so without this filter quickStore() would try to
+                // publish to them too.
+                $pages = SocialAccount::where(['user_id' => $userId, 'platform' => $platform])
+                    ->usableFor('posting')
+                    ->get();
 
-            if ($pages->isEmpty()) {
-                $errors[] = ['platform' => $platform, 'message' => 'No connected ' . (\App\Support\PlatformTextLimits::LIMITS[$platform]['label'] ?? ucfirst($platform)) . ' account - connect one in Connections first.'];
-                continue;
-            }
-
-            switch ($platform) {
-                case 'facebook':
-                    $response = $this->metaService->store($data, $pages);
-                    break;
-                case 'instagram':
-                    $response = $this->instagramService->store($data, $pages);
-                    break;
-                case 'youtube':
-                    $response = $this->youtubeService->store($data, $pages);
-                    break;
-                case 'x':
-                    $response = $this->xService->store($data, $pages);
-                    break;
-                case 'linkedin':
-                    $response = $this->linkedinService->store($data, $pages);
-                    break;
-                case 'tiktok':
-                    $response = $this->tiktokService->store($data, $pages);
-                    break;
-            }
-
-            if (!$response['success']) {
-                if (isset($response['errors']) && is_array($response['errors'])) {
-                    foreach ($response['errors'] as $error) {
-                        $errors[] = ['platform' => $platform, 'account' => $error['page_name'] ?? null] + (array) $error;
-                    }
-                } else {
-                    $errors[] = ['platform' => $platform, 'message' => $response['message'] ?? 'The platform rejected the post without saying why.'];
+                if ($pages->isEmpty()) {
+                    $errors[] = ['platform' => $platform, 'message' => 'No connected ' . (\App\Support\PlatformTextLimits::LIMITS[$platform]['label'] ?? ucfirst($platform)) . ' account - connect one in Connections first.'];
+                    continue;
                 }
-                continue;
-            }
 
-            $results[$platform] = $response['data'] ?? $response['results'] ?? [];
-        }
+                switch ($platform) {
+                    case 'facebook':
+                        $response = $this->metaService->store($data, $pages);
+                        break;
+                    case 'instagram':
+                        $response = $this->instagramService->store($data, $pages);
+                        break;
+                    case 'youtube':
+                        $response = $this->youtubeService->store($data, $pages);
+                        break;
+                    case 'x':
+                        $response = $this->xService->store($data, $pages);
+                        break;
+                    case 'linkedin':
+                        $response = $this->linkedinService->store($data, $pages);
+                        break;
+                    case 'tiktok':
+                        $response = $this->tiktokService->store($data, $pages);
+                        break;
+                }
+
+                if (!$response['success']) {
+                    if (isset($response['errors']) && is_array($response['errors'])) {
+                        foreach ($response['errors'] as $error) {
+                            $errors[] = ['platform' => $platform, 'account' => $error['page_name'] ?? null] + (array) $error;
+                        }
+                    } else {
+                        $errors[] = ['platform' => $platform, 'message' => $response['message'] ?? 'The platform rejected the post without saying why.'];
+                    }
+                    continue;
+                }
+
+                $results[$platform] = $response['data'] ?? $response['results'] ?? [];
+            }
+            if ($approval && $results !== []) {
+                \App\Support\PostApproval::submit(Post::where('group_id', $data['group_id'])->where('user_id', $userId)->get());
+            }
+        };
+        $approval ? DB::transaction($create) : $create();
 
         if (empty($results)) {
             return response()->json([
@@ -1894,7 +1917,8 @@ class PostController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => $scheduleMode ? 'Post scheduled successfully!' : 'Post published successfully!',
+            'message' => $approval ? __('posts_listing.approval.sent') : ($scheduleMode ? 'Post scheduled successfully!' : 'Post published successfully!'),
+            'awaiting_approval' => $approval,
             'results' => $results,
             'errors' => $errors,
         ]);
@@ -1952,6 +1976,10 @@ class PostController extends Controller
         if (!$caps['can_edit']) {
             return response()->json(['success' => false, 'message' => __('posts_listing.caps.' . ($caps['reason'] ?? 'platform_read_only'))], 422);
         }
+        // With post approval, a Member's change to a live post would skip the reviewer.
+        if ($caps['state'] === 'published' && \App\Support\PostApproval::required()) {
+            return response()->json(['success' => false, 'message' => __('posts_listing.approval.members_cannot_edit_live')], 403);
+        }
 
         $fields = $caps['edit_fields'];
         $validated = $request->validate(array_intersect_key([
@@ -1992,13 +2020,23 @@ class PostController extends Controller
         }
 
         $input = $request->validate([
-            'action' => ['required', 'in:retry,cancel,publish'],
+            'action' => ['required', 'in:retry,cancel,publish,approve,reject'],
             'confirmed' => ['sometimes', 'boolean'],
+            'reason' => ['nullable', 'string', 'max:500'],
             'schedule_at' => ['nullable', 'date'],
             'timezone' => ['nullable', 'timezone:all'],
         ]);
 
         $manager = app(PostManager::class);
+        // Approving is the owner's or a workspace Admin's call, on a plan with post approval.
+        if (in_array($input['action'], ['approve', 'reject'], true)) {
+            if (! \App\Support\PostApproval::canReview()) {
+                return response()->json(['success' => false, 'message' => __('posts_listing.approval.not_reviewer')], 403);
+            }
+            $result = $input['action'] === 'approve' ? $manager->approve($post) : $manager->reject($post, $input['reason'] ?? null);
+
+            return response()->json($result + ['post' => $this->managedPost($post->fresh(['socialAccount', 'media']))], $result['success'] ? 200 : 422);
+        }
         $at = null;
         if ($input['action'] === 'publish' && !empty($input['schedule_at'])) {
             $at = self::toAppTime($input['schedule_at'], $input['timezone'] ?? null);
@@ -2079,8 +2117,18 @@ class PostController extends Controller
             'published_at' => PostCapabilities::state($post) === 'published' ? ($post->published_at ?? ($post->schedule_mode ? $post->schedule_at : null) ?? $post->created_at)?->toIso8601String() : null,
             // The platform's own reason, shown on failed destinations.
             'error_message' => PostCapabilities::state($post) === 'failed' ? $post->error_message : null,
-            'capabilities' => PostCapabilities::for($post),
+            'capabilities' => $this->viewerCapabilities($post),
+            'approval' => $post->platform_metadata['approval'] ?? null,
         ];
+    }
+
+    /** PostCapabilities plus what depends on who is looking: reviewing a post awaiting approval. */
+    private function viewerCapabilities(Post $post): array
+    {
+        $caps = PostCapabilities::for($post);
+        $caps['can_review'] = $caps['state'] === 'awaiting_approval' && \App\Support\PostApproval::canReview();
+
+        return $caps;
     }
 
     /** What the listing and preview need to manage one platform post. */
@@ -2096,7 +2144,8 @@ class PostController extends Controller
             'schedule_at' => $post->schedule_mode ? $post->schedule_at?->toIso8601String() : null,
             'post_url' => $post->post_url,
             'error_message' => PostCapabilities::state($post) === 'failed' ? $post->error_message : null,
-            'capabilities' => PostCapabilities::for($post),
+            'capabilities' => $this->viewerCapabilities($post),
+            'approval' => $post->platform_metadata['approval'] ?? null,
         ];
     }
 

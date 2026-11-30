@@ -21,6 +21,7 @@
     {{-- One bundle for the layout's stylesheets (see resources/css/marketing.css). --}}
     @vite(['resources/css/marketing.css', 'resources/js/apps.js'])
     @stack('styles')
+    @include('layouts.partials.clarity')
 </head>
 <body class="marketing-home">
     @include('layouts.partials.google-tag-manager-noscript')
