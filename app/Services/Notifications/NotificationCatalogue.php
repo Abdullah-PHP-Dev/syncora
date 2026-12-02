@@ -31,7 +31,10 @@ class NotificationCatalogue
             'priority' => $priority,
             'mandatory' => $mandatory,
             'in_app' => true,
-            'email' => $priority <= 2 ? 'immediate' : 'daily',
+            // Every email goes out when it happens; a person can choose the daily/weekly summary instead.
+            'email' => 'immediate',
+            // Also listed in the 8am daily summary (in addition to the immediate email).
+            'summary' => false,
             'recipients' => ['owner'],
             'module' => config('notifications.categories.'.($raw['category'] ?? '').'.module'),
             'include_actor' => false,

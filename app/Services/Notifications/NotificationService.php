@@ -96,7 +96,8 @@ class NotificationService
             return;
         }
         $when = now()->addMinutes((int) $config['delay']);
-        if ($user && $cadence === 'immediate' && $config['priority'] >= 2 && $this->throttled($user)) {
+        // Post results are each something the person did: never held back by the hourly cap.
+        if ($user && $cadence === 'immediate' && $config['priority'] >= 2 && $config['category'] !== 'publishing' && $this->throttled($user)) {
             $cadence = 'daily';
         }
         if ($user && $cadence === 'immediate' && $config['priority'] > 0 && ($quietEnds = RecipientContext::quietUntil($user, $workspace))) {
@@ -114,6 +115,12 @@ class NotificationService
             }
 
             return;
+        }
+        if ($user && $config['summary']) {
+            // Sent now and recapped in the next daily summary.
+            DB::table('notification_digest_items')->insertOrIgnore([
+                'user_id' => $user->id, 'workspace_id' => $workspace, 'cadence' => 'daily', 'notification_event_id' => $event->id, 'created_at' => now(),
+            ]);
         }
         $groupKey = $config['group'] ? $event->event.':'.$workspace : null;
         if ($groupKey) {

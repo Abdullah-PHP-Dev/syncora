@@ -41,6 +41,9 @@ class NotificationHooks
         // Connections and publishing (any writer of the status)
         \App\Models\SocialConnection::updated($safe(fn ($c) => $c->wasChanged('status') ? ConnectionNotifications::statusChanged($c, $c->getOriginal('status')) : null));
         \App\Models\Post::updated($safe(fn ($post) => $post->wasChanged('status') ? PublishingNotifications::statusChanged($post) : null));
+        \App\Models\Post::created($safe(fn ($post) => PublishingNotifications::scheduled($post)));
+        // A draft or failed post put (back) on the schedule; an approval has its own "approved" email.
+        \App\Models\Post::updated($safe(fn ($post) => $post->wasChanged('status') && in_array($post->getOriginal('status'), ['draft', 'failed'], true) ? PublishingNotifications::scheduled($post) : null));
 
         // Billing (server-verified transaction state only)
         \App\Models\WalletTransaction::updated($safe(fn ($tx) => BillingNotifications::transactionUpdated($tx)));

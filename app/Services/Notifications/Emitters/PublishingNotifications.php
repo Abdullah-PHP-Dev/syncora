@@ -59,6 +59,28 @@ class PublishingNotifications
         in_array($post->status, self::SUCCESS, true) ? self::published($post, Support::platform($post->platform), (string) $post->id) : self::failed($post);
     }
 
+    /**
+     * A post saved to go out later (new, or a draft now scheduled). A multi-platform post is one
+     * email: raised after the request, by which time every channel of the group exists.
+     */
+    public static function scheduled(Post $post): void
+    {
+        if (! $post->user_id || ! in_array($post->status, ['pending', 'scheduled'], true) || ! $post->schedule_mode
+            || ! $post->schedule_at || ! $post->schedule_at->isFuture()) {
+            return;
+        }
+        $platforms = $post->group_id
+            ? Post::where('user_id', $post->user_id)->where('group_id', $post->group_id)->pluck('platform')->map(fn ($p) => Support::platform($p))->unique()->implode(', ')
+            : Support::platform($post->platform);
+        Notify::later('publishing.post_scheduled', [
+            'workspace' => $post->user_id, 'subject' => $post, 'actor' => Support::actorId(),
+            'params' => ['platform' => $platforms ?: Support::platform($post->platform), 'excerpt' => Support::excerpt($post->content)],
+            'dates' => ['when' => $post->schedule_at],
+            'url' => Support::url('admin.posts.index'), 'require_subject' => true,
+            'dedup' => ($post->group_id ? 'group:'.$post->group_id : (string) $post->id).':'.$post->schedule_at->timestamp,
+        ]);
+    }
+
     private static function published(Post $post, string $platforms, string $dedup): void
     {
         Notify::event('publishing.post_published', [

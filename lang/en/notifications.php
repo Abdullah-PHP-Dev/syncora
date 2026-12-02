@@ -141,10 +141,10 @@ return [
             'publishing.post_failed' => 'Post failed', 'publishing.post_failed_reconnect' => 'Post failed: reconnect needed',
             'publishing.post_interrupted' => 'Publishing interrupted', 'publishing.partially_published' => 'Partly published',
             'publishing.approval_requested' => 'Post waiting for approval', 'publishing.post_approved' => 'Post approved', 'publishing.post_rejected' => 'Post sent back',
-            'publishing.post_published' => 'Post published',
+            'publishing.post_published' => 'Post published', 'publishing.post_scheduled' => 'Post scheduled',
             'inbox.unanswered' => 'Customer waiting for a reply', 'inbox.buying_intent' => 'Buying intent in a message',
             'inbox.conversation_assigned' => 'Conversation assigned to me', 'inbox.ai_reply_failed' => 'AI reply not sent',
-            'comments.buying_intent' => 'Buying intent in a comment',
+            'comments.buying_intent' => 'Buying intent in a comment', 'comments.new_comment' => 'New comment', 'inbox.new_message' => 'New message',
             'crm.lead_assigned' => 'Lead assigned to me', 'crm.lead_unassigned' => 'New lead without an owner', 'crm.deal_assigned' => 'Deal assigned to me',
             'crm.deal_won' => 'Deal won', 'crm.deal_lost' => 'Deal lost', 'crm.task_reminder' => 'Task reminders',
             'crm.automation_notify' => 'Automation messages', 'crm.automation_failed' => 'Automation failed',
@@ -439,6 +439,13 @@ return [
             'body' => '":title" needs changes before it can be published. Reviewer\'s note: :reason',
             'cta' => 'Edit post',
         ],
+        'publishing.post_scheduled' => [
+            'title' => 'Your :platform post is scheduled',
+            'subject' => 'Your post is scheduled for :when',
+            'body' => '":excerpt" will be published on :when.',
+            'cta' => 'View scheduled posts',
+            'group_title' => ':count posts are scheduled',
+        ],
         'publishing.post_published' => [
             'title' => 'Your :platform post is live',
             'body' => '":excerpt"',
@@ -457,6 +464,12 @@ return [
             'group_body' => 'These conversations have no reply yet.',
             'group_cta' => 'Open inbox',
         ],
+        'inbox.new_message' => [
+            'title' => 'New :channel message from :customer',
+            'body' => ':customer: ":excerpt"',
+            'cta' => 'Reply',
+            'group_title' => ':count new messages in your inbox',
+        ],
         'inbox.buying_intent' => [
             'title' => 'A customer on :channel is asking to buy',
             'body' => ':customer: ":excerpt"',
@@ -473,6 +486,12 @@ return [
             'body' => 'An automatic reply to :customer could not be delivered. Please reply manually.',
             'cta' => 'Reply manually',
             'group_title' => ':count AI replies could not be sent',
+        ],
+        'comments.new_comment' => [
+            'title' => 'New comment on :platform from :author',
+            'body' => ':author: ":excerpt"',
+            'cta' => 'Reply',
+            'group_title' => ':count new comments on your posts',
         ],
         'comments.buying_intent' => [
             'title' => 'A comment on :platform shows buying intent',

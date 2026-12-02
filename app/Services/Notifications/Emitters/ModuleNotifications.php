@@ -34,13 +34,30 @@ class ModuleNotifications
         ]);
     }
 
+    /** Older than this when stored = a history import, not something that just arrived. */
+    public const FRESH_HOURS = 24;
+
     public static function messageCreated(Message $message): void
     {
-        if ($message->direction !== 'inbound' || ! BuyingIntent::detect($message->body)) {
+        if ($message->direction !== 'inbound') {
             return;
         }
         $conversation = Conversation::find($message->conversation_id);
         if (! $conversation) {
+            return;
+        }
+        if (! BuyingIntent::detect($message->body)) {
+            // Every new customer message (the buying-intent email below covers those that ask to buy).
+            if (($message->sent_at ?? now())->lt(now()->subHours(self::FRESH_HOURS))) {
+                return;
+            }
+            Notify::event('inbox.new_message', [
+                'workspace' => self::workspaceOf($conversation->social_account_id), 'subject' => $message,
+                'users' => array_filter([$conversation->assigned_user_id]),
+                'params' => ['customer' => $conversation->customer_name ?: '—', 'channel' => Support::platform($conversation->platform), 'excerpt' => Support::excerpt($message->body, 120)],
+                'url' => Support::url('admin.chats.dashboard', ['conversation' => $conversation->id]), 'dedup' => 'new',
+            ]);
+
             return;
         }
         Notify::event('inbox.buying_intent', [
@@ -70,7 +87,20 @@ class ModuleNotifications
 
     public static function commentCreated(PostComment $comment): void
     {
-        if ($comment->sender_type === 'support' || ! $comment->user_id || ! BuyingIntent::detect($comment->content)) {
+        if ($comment->sender_type === 'support' || ! $comment->user_id) {
+            return;
+        }
+        if (! BuyingIntent::detect($comment->content)) {
+            // Every new comment from someone else (a synced history import is not news).
+            if (($comment->posted_at ?? now())->lt(now()->subHours(self::FRESH_HOURS))) {
+                return;
+            }
+            Notify::event('comments.new_comment', [
+                'workspace' => $comment->user_id, 'subject' => $comment,
+                'params' => ['author' => $comment->user_name ?: '—', 'platform' => Support::platform($comment->platform), 'excerpt' => Support::excerpt($comment->content, 120)],
+                'url' => Support::url('admin.comments.dashboard'), 'dedup' => 'new',
+            ]);
+
             return;
         }
         Notify::event('comments.buying_intent', [

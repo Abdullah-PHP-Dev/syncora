@@ -141,13 +141,16 @@ return [
         'publishing.approval_requested' => ['category' => 'publishing', 'priority' => 1, 'module' => 'publishing', 'recipients' => ['owner', 'admins'], 'tone' => 'action'],
         'publishing.post_approved' => ['category' => 'publishing', 'priority' => 2, 'module' => 'publishing', 'recipients' => ['users'], 'tone' => 'success'],
         'publishing.post_rejected' => ['category' => 'publishing', 'priority' => 1, 'module' => 'publishing', 'recipients' => ['users'], 'tone' => 'warning'],
-        'publishing.post_published' => ['category' => 'publishing', 'priority' => 3, 'module' => 'publishing', 'recipients' => ['members'], 'email' => 'daily', 'tone' => 'success', 'section' => 'highlights'],
+        'publishing.post_scheduled' => ['category' => 'publishing', 'priority' => 2, 'module' => 'publishing', 'recipients' => ['members'], 'include_actor' => true, 'tone' => 'info', 'section' => 'highlights'],
+        'publishing.post_published' => ['category' => 'publishing', 'priority' => 3, 'module' => 'publishing', 'recipients' => ['members'], 'summary' => true, 'tone' => 'success', 'section' => 'highlights'],
 
         // ── Inbox & comments (email is a safety net, never a mirror) ───────
         'inbox.unanswered' => ['category' => 'inbox', 'priority' => 1, 'module' => 'inbox', 'recipients' => ['users', 'members'], 'fallback' => true, 'tone' => 'action', 'group' => 30],
         'inbox.buying_intent' => ['category' => 'inbox', 'priority' => 1, 'module' => 'inbox', 'recipients' => ['users', 'members'], 'fallback' => true, 'tone' => 'action', 'group' => 10],
+        'inbox.new_message' => ['category' => 'inbox', 'priority' => 2, 'module' => 'inbox', 'recipients' => ['users', 'members'], 'fallback' => true, 'tone' => 'info', 'section' => 'highlights', 'group' => 10],
         'inbox.conversation_assigned' => ['category' => 'inbox', 'priority' => 2, 'module' => 'inbox', 'recipients' => ['users'], 'tone' => 'info'],
         'inbox.ai_reply_failed' => ['category' => 'inbox', 'priority' => 1, 'module' => 'inbox', 'recipients' => ['admins'], 'tone' => 'action', 'group' => 60],
+        'comments.new_comment' => ['category' => 'comments', 'priority' => 2, 'module' => 'comments', 'recipients' => ['members'], 'tone' => 'info', 'section' => 'highlights', 'group' => 10],
         'comments.buying_intent' => ['category' => 'comments', 'priority' => 1, 'module' => 'comments', 'recipients' => ['members'], 'tone' => 'action', 'group' => 60],
 
         // ── CRM (aliases of the former CrmNotifier events) ─────────────────
@@ -155,7 +158,7 @@ return [
         'crm.lead_unassigned' => ['category' => 'crm', 'priority' => 1, 'module' => 'crm', 'recipients' => ['users'], 'tone' => 'action', 'group' => 10],
         'crm.deal_assigned' => ['category' => 'crm', 'priority' => 2, 'module' => 'crm', 'recipients' => ['users'], 'tone' => 'info'],
         'crm.deal_won' => ['category' => 'crm', 'priority' => 2, 'module' => 'crm', 'recipients' => ['users'], 'tone' => 'success', 'section' => 'highlights'],
-        'crm.deal_lost' => ['category' => 'crm', 'priority' => 3, 'module' => 'crm', 'recipients' => ['users'], 'email' => 'daily', 'tone' => 'info', 'section' => 'highlights'],
+        'crm.deal_lost' => ['category' => 'crm', 'priority' => 3, 'module' => 'crm', 'recipients' => ['users'], 'summary' => true, 'tone' => 'info', 'section' => 'highlights'],
         'crm.task_reminder' => ['category' => 'crm', 'priority' => 1, 'module' => 'crm', 'recipients' => ['users'], 'tone' => 'action'],
         'crm.automation_notify' => ['category' => 'crm', 'priority' => 2, 'module' => 'crm', 'recipients' => ['users'], 'tone' => 'info'],
         'crm.automation_failed' => ['category' => 'ai', 'priority' => 2, 'module' => 'crm', 'recipients' => ['admins'], 'tone' => 'warning', 'group' => 60],

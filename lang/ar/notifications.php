@@ -140,10 +140,10 @@ return [
             'publishing.post_failed' => 'فشل منشور', 'publishing.post_failed_reconnect' => 'فشل منشور: إعادة الربط مطلوبة',
             'publishing.post_interrupted' => 'انقطاع النشر', 'publishing.partially_published' => 'نشر جزئي',
             'publishing.approval_requested' => 'منشور بانتظار الموافقة', 'publishing.post_approved' => 'تمت الموافقة على المنشور', 'publishing.post_rejected' => 'أُعيد المنشور',
-            'publishing.post_published' => 'نشر منشور',
+            'publishing.post_published' => 'نشر منشور', 'publishing.post_scheduled' => 'جدولة منشور',
             'inbox.unanswered' => 'عميل بانتظار الرد', 'inbox.buying_intent' => 'نية شراء في رسالة',
             'inbox.conversation_assigned' => 'محادثة مسندة إليّ', 'inbox.ai_reply_failed' => 'تعذّر إرسال رد آلي',
-            'comments.buying_intent' => 'نية شراء في تعليق',
+            'comments.buying_intent' => 'نية شراء في تعليق', 'comments.new_comment' => 'تعليق جديد', 'inbox.new_message' => 'رسالة جديدة',
             'crm.lead_assigned' => 'عميل محتمل مسند إليّ', 'crm.lead_unassigned' => 'عميل محتمل بلا مسؤول', 'crm.deal_assigned' => 'صفقة مسندة إليّ',
             'crm.deal_won' => 'كسب صفقة', 'crm.deal_lost' => 'خسارة صفقة', 'crm.task_reminder' => 'تذكير المهام',
             'crm.automation_notify' => 'رسائل الأتمتة', 'crm.automation_failed' => 'فشل الأتمتة',
@@ -428,6 +428,13 @@ return [
             'body' => 'يحتاج "‎:title" إلى تعديلات قبل نشره. ملاحظة المراجع: :reason',
             'cta' => 'تعديل المنشور',
         ],
+        'publishing.post_scheduled' => [
+            'title' => 'تمت جدولة منشورك على :platform',
+            'subject' => 'تمت جدولة منشورك في :when',
+            'body' => 'سيُنشر ":excerpt" في :when.',
+            'cta' => 'عرض المنشورات المجدولة',
+            'group_title' => '{2} تمت جدولة منشورين|[3,10] تمت جدولة :count منشورات|[11,*] تمت جدولة :count منشورًا',
+        ],
         'publishing.post_published' => [
             'title' => 'منشورك على :platform أصبح مباشرًا',
             'body' => '":excerpt"',
@@ -445,6 +452,12 @@ return [
             'group_body' => 'لا يوجد رد على هذه المحادثات بعد.',
             'group_cta' => 'فتح صندوق الرسائل',
         ],
+        'inbox.new_message' => [
+            'title' => 'رسالة جديدة على :channel من :customer',
+            'body' => ':customer: ":excerpt"',
+            'cta' => 'الرد',
+            'group_title' => '{2} رسالتان جديدتان في صندوق الوارد|[3,10] :count رسائل جديدة في صندوق الوارد|[11,*] :count رسالة جديدة في صندوق الوارد',
+        ],
         'inbox.buying_intent' => [
             'title' => 'عميل على :channel يستفسر عن الشراء',
             'body' => ':customer: ":excerpt"',
@@ -461,6 +474,12 @@ return [
             'body' => 'تعذّر إيصال رد آلي إلى :customer. يرجى الرد يدويًا.',
             'cta' => 'الرد يدويًا',
             'group_title' => 'تعذّر إرسال :count ردود آلية',
+        ],
+        'comments.new_comment' => [
+            'title' => 'تعليق جديد على :platform من :author',
+            'body' => ':author: ":excerpt"',
+            'cta' => 'الرد',
+            'group_title' => '{2} تعليقان جديدان على منشوراتك|[3,10] :count تعليقات جديدة على منشوراتك|[11,*] :count تعليقًا جديدًا على منشوراتك',
         ],
         'comments.buying_intent' => [
             'title' => 'تعليق على :platform يُظهر نية شراء',

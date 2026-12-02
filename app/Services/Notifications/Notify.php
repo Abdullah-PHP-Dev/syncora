@@ -51,6 +51,12 @@ class Notify
         $pending = self::$deferred;
         self::$deferred = [];
         foreach ($pending as [$event, $options]) {
+            // Raised for a record whose save was rolled back: nothing happened, nothing to say.
+            $subject = $options['subject'] ?? null;
+            if (! empty($options['require_subject']) && $subject instanceof \Illuminate\Database\Eloquent\Model && ! $subject->newQuery()->whereKey($subject->getKey())->exists()) {
+                continue;
+            }
+            unset($options['require_subject']);
             self::event($event, $options);
         }
     }

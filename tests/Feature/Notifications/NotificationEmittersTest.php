@@ -3,6 +3,7 @@
 namespace Tests\Feature\Notifications;
 
 use App\Mail\PlatformNotificationMail;
+use App\Models\Notifications\NotificationDelivery;
 use App\Models\Notifications\NotificationEvent;
 use App\Models\Notifications\UserNotification;
 use App\Models\Post;
@@ -13,6 +14,7 @@ use App\Services\Notifications\Emitters\UsageNotifications;
 use App\Services\Notifications\NotificationScanner;
 use App\Services\Notifications\Notify;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Tests\Feature\Notifications\Concerns\CreatesNotificationTables;
 use Tests\TestCase;
 
@@ -55,6 +57,272 @@ class NotificationEmittersTest extends TestCase
         $this->assertSame(['publishing.partially_published'], $this->events());
         $event = NotificationEvent::firstOrFail();
         $this->assertSame(['succeeded' => 2, 'total' => 3, 'failed' => 'Facebook'], array_intersect_key($event->payload['params'], array_flip(['succeeded', 'total', 'failed'])));
+    }
+
+    private const PUBLISHERS = [
+        'facebook' => \App\Services\PostServices\MetaPostService::class, 'instagram' => \App\Services\PostServices\InstagramPostService::class,
+        'google' => \App\Services\PostServices\GooglePostService::class, 'tiktok' => \App\Services\PostServices\TiktokPostService::class,
+        'youtube' => \App\Services\PostServices\YoutubePostService::class, 'x' => \App\Services\PostServices\XPostService::class,
+        'linkedin' => \App\Services\PostServices\LinkedInPostService::class, 'whatsapp' => \App\Services\PostServices\WhatsAppPostService::class,
+        'threads' => \App\Services\PostServices\ThreadsPostService::class, 'pinterest' => \App\Services\PostServices\PinterestPostService::class,
+    ];
+
+    /** Every platform's publisher faked the way the real ones finish: they save the post as completed (or failed). */
+    private function fakePublishers(array $failing = []): void
+    {
+        foreach (['social_accounts' => fn ($t) => [$t->unsignedBigInteger('user_id')->nullable(), $t->string('platform')->nullable(), $t->string('name')->nullable()],
+            'post_media' => fn ($t) => [$t->unsignedBigInteger('post_id')->nullable(), $t->string('media_url')->nullable(), $t->string('media_type')->nullable()]] as $table => $columns) {
+            if (! Schema::hasTable($table)) {
+                Schema::create($table, function ($t) use ($columns) {
+                    $t->id();
+                    $columns($t);
+                    $t->timestamps();
+                });
+            }
+        }
+        foreach (self::PUBLISHERS as $platform => $class) {
+            $mock = \Mockery::mock($class);
+            $mock->shouldReceive('publishPost')->andReturnUsing(function (Post $post) use ($platform, $failing) {
+                if (in_array($platform, $failing, true)) {
+                    $post->forceFill(['status' => 'failed', 'error_message' => 'The platform refused it'])->save();
+
+                    return ['success' => false, 'message' => 'The platform refused it'];
+                }
+                $post->forceFill(['status' => 'completed', 'post_id' => $platform.'-123'])->save();
+
+                return ['success' => true];
+            });
+            $this->app->instance($class, $mock);
+        }
+    }
+
+    private function emailsTo(string $email): int
+    {
+        return Mail::sent(PlatformNotificationMail::class, fn ($m) => $m->hasTo($email))->count()
+            + Mail::sent(\App\Mail\BrandedPlatformMail::class, fn ($m) => $m->hasTo($email))->count();
+    }
+
+    public function test_every_platform_published_by_the_scheduler_emails_the_owner_at_once_and_in_the_daily_summary(): void
+    {
+        $this->travelTo(now('Asia/Riyadh')->setTime(14, 0)->utc());
+        $this->owner->forceFill(['timezone' => 'Asia/Riyadh'])->save();
+        $this->fakePublishers();
+        foreach (array_keys(self::PUBLISHERS) as $platform) {
+            $this->makePost(['platform' => $platform, 'status' => 'pending', 'schedule_mode' => 0]);
+        }
+
+        $this->artisan('social:publish-posts')->assertSuccessful();
+
+        // One "published" notification per post, in the owner's bell, for all ten platforms.
+        $this->assertSame(array_fill(0, 10, 'publishing.post_published'), $this->events());
+        $this->assertSame(10, UserNotification::where('user_id', $this->owner->id)->where('event', 'publishing.post_published')->count());
+        // One email per published post, right away (never capped by the hourly limit)...
+        $this->assertSame(10, Mail::sent(PlatformNotificationMail::class, fn ($m) => $m->hasTo('rawda@example.com'))->count());
+        $this->assertSame(10, NotificationDelivery::where('user_id', $this->owner->id)->where('channel', 'email')->where('status', 'sent')->count());
+
+        // ...and the 08:00 summary the next morning (owner's time zone) recaps them in one email.
+        $this->travelTo(now('Asia/Riyadh')->addDay()->setTime(8, 5)->utc());
+        $this->artisan('notifications:digests')->assertSuccessful();
+        $this->assertSame(1, Mail::sent(\App\Mail\BrandedPlatformMail::class, fn ($m) => $m->hasTo('rawda@example.com'))->count(), 'one summary email');
+    }
+
+    public function test_a_published_post_waits_for_the_summary_only_when_the_owner_chose_daily(): void
+    {
+        $this->travelTo(now('Asia/Riyadh')->setTime(14, 0)->utc());
+        $this->owner->forceFill(['timezone' => 'Asia/Riyadh'])->save();
+        app(\App\Services\Notifications\PreferenceResolver::class)->save($this->owner, $this->owner->id, 'event', 'publishing.post_published', true, 'daily');
+        $this->fakePublishers(failing: ['instagram']);
+        $this->makePost(['platform' => 'facebook', 'status' => 'pending', 'schedule_mode' => 0]);
+        $this->makePost(['platform' => 'instagram', 'status' => 'pending', 'schedule_mode' => 0]);
+
+        $this->artisan('social:publish-posts')->assertSuccessful();
+        $this->travel(6)->minutes(); // failures wait a short grouping window
+        $this->artisan('notifications:send-due')->assertSuccessful();
+
+        $this->assertSame(['publishing.post_published', 'publishing.post_failed'], $this->events());
+        $this->assertSame(1, $this->emailsTo('rawda@example.com')); // the failure; the success waits for 08:00
+    }
+
+    /** As the admin "Publish" button stores it (EmailTemplates::publish): the default design with a custom subject. */
+    private function adminTemplate(string $key, string $subject, string $locale = 'en'): void
+    {
+        $content = app(\App\Services\PlatformEmails\TemplateRegistry::class)->defaults($key, $locale);
+        $content['subject'] = $subject;
+        \Illuminate\Support\Facades\DB::table('platform_email_templates')->insert(['key' => $key, 'locale' => $locale, 'content' => json_encode($content),
+            'version' => 1, 'published_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+        \Illuminate\Support\Facades\Cache::forget('platform_email_templates_published');
+    }
+
+    private function subjectsTo(string $email): array
+    {
+        return Mail::sent(PlatformNotificationMail::class, fn ($m) => $m->hasTo($email))->map(fn ($m) => $m->envelope()->subject)->values()->all();
+    }
+
+    public function test_admin_templates_are_used_for_post_emails_sent_one_by_one(): void
+    {
+        $this->travelTo(now('Asia/Riyadh')->setTime(14, 0)->utc());
+        $this->owner->forceFill(['timezone' => 'Asia/Riyadh'])->save();
+        $this->adminTemplate('publishing.post_failed', 'ADMIN: your post failed');
+        $this->adminTemplate('publishing.post_published', 'ADMIN: your post is live');
+        $this->fakePublishers(failing: ['instagram']);
+        $this->makePost(['platform' => 'instagram', 'status' => 'pending', 'schedule_mode' => 0]);
+
+        $this->artisan('social:publish-posts')->assertSuccessful();
+        $this->travel(6)->minutes();
+        $this->artisan('notifications:send-due')->assertSuccessful();
+        $this->assertSame(['ADMIN: your post failed'], $this->subjectsTo('rawda@example.com'));
+
+        $this->makePost(['platform' => 'linkedin', 'status' => 'pending', 'schedule_mode' => 0]);
+        $this->artisan('social:publish-posts')->assertSuccessful();
+        $this->assertContains('ADMIN: your post is live', $this->subjectsTo('rawda@example.com'));
+    }
+
+    public function test_a_template_applies_only_to_the_language_it_was_written_in(): void
+    {
+        $this->owner->forceFill(['locale' => 'ar', 'timezone' => 'Asia/Riyadh'])->save();
+        $this->travelTo(now('Asia/Riyadh')->setTime(14, 0)->utc());
+        $this->adminTemplate('publishing.post_failed', 'ADMIN: your post failed', 'en'); // English only
+        $this->fakePublishers(failing: ['instagram']);
+        $this->makePost(['platform' => 'instagram', 'status' => 'pending', 'schedule_mode' => 0]);
+
+        $this->artisan('social:publish-posts')->assertSuccessful();
+        $this->travel(6)->minutes();
+        $this->artisan('notifications:send-due')->assertSuccessful();
+
+        $subjects = $this->subjectsTo('rawda@example.com');
+        $this->assertCount(1, $subjects);
+        $this->assertNotSame('ADMIN: your post failed', $subjects[0]); // Arabic reader: built-in Arabic wording
+    }
+
+    private function schedulePost(array $attributes = []): Post
+    {
+        // Saved through Eloquent (the hooks under test); plan allowances are tested on their own.
+        $this->app->instance(\App\Services\PackageUsageService::class, new class(app(\App\Services\PackageAccessService::class)) extends \App\Services\PackageUsageService
+        {
+            public function persist(\Illuminate\Database\Eloquent\Model $model, \Closure $save): mixed
+            {
+                return $save();
+            }
+        });
+
+        return Post::forceCreate($attributes + ['user_id' => $this->owner->id, 'platform' => 'facebook', 'content' => 'Spring offer',
+            'status' => 'pending', 'schedule_mode' => 1, 'schedule_at' => now()->addDays(2)]);
+    }
+
+    public function test_scheduling_a_post_emails_the_person_once_per_multi_platform_post(): void
+    {
+        $this->actingAs($this->owner);
+        $this->schedulePost(['group_id' => 'g9', 'platform' => 'facebook']);
+        $this->schedulePost(['group_id' => 'g9', 'platform' => 'instagram']);
+        $this->schedulePost(['group_id' => 'g9', 'platform' => 'linkedin']);
+        $this->schedulePost(['schedule_mode' => 0, 'schedule_at' => null]); // "publish now": not scheduled
+        Notify::flush(); // end of the request
+
+        $this->assertSame(['publishing.post_scheduled'], $this->events());
+        $this->assertSame('Facebook, Instagram, LinkedIn', NotificationEvent::sole()->payload['params']['platform']);
+        // The person who scheduled it is told (immediately), not only their teammates.
+        $this->assertSame(1, Mail::sent(PlatformNotificationMail::class, fn ($m) => $m->hasTo('rawda@example.com'))->count());
+    }
+
+    public function test_a_draft_put_on_the_schedule_is_announced_but_a_rolled_back_post_is_not(): void
+    {
+        $draft = $this->makePost(['platform' => 'x', 'status' => 'draft', 'schedule_mode' => 1, 'schedule_at' => now()->addDay()]);
+        try {
+            \Illuminate\Support\Facades\DB::transaction(function () {
+                $this->schedulePost(['platform' => 'tiktok']);
+                throw new \RuntimeException('plan limit reached');
+            });
+        } catch (\RuntimeException) {
+        }
+        Notify::flush();
+        $this->assertSame([], $this->events());
+
+        $draft->update(['status' => 'pending']);
+        Notify::flush();
+        $this->assertSame(['publishing.post_scheduled'], $this->events());
+    }
+
+    private function inboxTables(): void
+    {
+        Schema::create('post_comments', function ($t) {
+            $t->id();
+            foreach (['platform', 'comment_id', 'sender_type', 'user_name', 'status'] as $c) {
+                $t->string($c)->nullable();
+            }
+            foreach (['user_id', 'social_account_id', 'post_id'] as $c) {
+                $t->unsignedBigInteger($c)->nullable();
+            }
+            $t->text('content')->nullable();
+            $t->timestamp('posted_at')->nullable();
+            $t->timestamp('imported_at')->nullable();
+            $t->timestamps();
+        });
+        if (! Schema::hasTable('social_accounts')) {
+            Schema::create('social_accounts', function ($t) {
+                $t->id();
+                $t->unsignedBigInteger('user_id')->nullable();
+                $t->string('platform')->nullable();
+                $t->timestamps();
+            });
+        }
+        Schema::create('conversations', function ($t) {
+            $t->id();
+            $t->unsignedBigInteger('social_account_id');
+            $t->unsignedBigInteger('assigned_user_id')->nullable();
+            $t->string('platform')->nullable();
+            $t->string('customer_name')->nullable();
+            $t->timestamps();
+        });
+        Schema::create('messages', function ($t) {
+            $t->id();
+            $t->unsignedBigInteger('conversation_id');
+            foreach (['direction', 'sender_type', 'type', 'status'] as $c) {
+                $t->string($c)->nullable();
+            }
+            $t->text('body')->nullable();
+            $t->timestamp('sent_at')->nullable();
+            $t->timestamps();
+        });
+    }
+
+    public function test_new_comments_and_messages_are_emailed_but_not_imports_or_our_own_replies(): void
+    {
+        $this->inboxTables();
+        $comment = fn (array $a) => \App\Models\PostComment::forceCreate($a + ['user_id' => $this->owner->id, 'platform' => 'instagram', 'user_name' => 'Lina', 'sender_type' => 'customer']);
+        $comment(['comment_id' => 'c1', 'content' => 'Love this!']);
+        $comment(['comment_id' => 'c2', 'content' => 'What is the price?']);              // buying intent: that email instead
+        $comment(['comment_id' => 'c3', 'content' => 'Thanks Lina', 'sender_type' => 'support']); // our reply
+        $comment(['comment_id' => 'c4', 'content' => 'Old one', 'posted_at' => now()->subDays(30)]); // history import
+
+        $account = \Illuminate\Support\Facades\DB::table('social_accounts')->insertGetId(['user_id' => $this->owner->id, 'platform' => 'facebook']);
+        $conversation = \App\Models\Messaging\Conversation::forceCreate(['social_account_id' => $account, 'platform' => 'facebook', 'customer_name' => 'Omar K']);
+        $message = fn (array $a) => \App\Models\Messaging\Message::forceCreate($a + ['conversation_id' => $conversation->id, 'direction' => 'inbound', 'type' => 'text', 'sent_at' => now()]);
+        $message(['body' => 'Hello, are you open today?']);
+        $message(['body' => 'Sure, we are', 'direction' => 'outbound']);
+        $message(['body' => 'Old message', 'sent_at' => now()->subDays(30)]);
+
+        $this->assertSame(['comments.new_comment', 'comments.buying_intent', 'inbox.new_message'], $this->events());
+        $new = NotificationEvent::where('event', 'comments.new_comment')->sole();
+        $this->assertSame(['author' => 'Lina', 'platform' => 'Instagram'], array_intersect_key($new->payload['params'], array_flip(['author', 'platform'])));
+
+        // New comments/messages fold into one email per 10 minutes (buying intent: per hour), so a busy page is not a flood.
+        $this->travel(61)->minutes();
+        $this->artisan('notifications:send-due')->assertSuccessful();
+        $sent = Mail::sent(PlatformNotificationMail::class, fn ($m) => $m->hasTo('rawda@example.com'))->count();
+        $this->assertSame(3, $sent);
+    }
+
+    public function test_admins_can_edit_templates_for_the_new_events(): void
+    {
+        $registry = app(\App\Services\PlatformEmails\TemplateRegistry::class);
+        foreach (['publishing.post_scheduled', 'comments.new_comment', 'inbox.new_message'] as $key) {
+            $this->assertTrue($registry->exists($key));
+            foreach (['en', 'ar'] as $locale) {
+                $this->assertNotSame('', $registry->label($key, $locale));
+                $this->assertNotEmpty($registry->defaults($key, $locale)['subject'] ?? null, "$key $locale");
+            }
+        }
+        $this->assertContains('when', $registry->variables('publishing.post_scheduled'));
     }
 
     public function test_an_interrupted_post_is_never_called_failed(): void
