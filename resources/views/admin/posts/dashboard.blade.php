@@ -72,7 +72,7 @@
 
     // Strings for the JS-rendered post view modal.
     $cvmText = collect([
-        'load_failed', 'you', 'reply', 'likes', 'comments', 'shares', 'views', 'impressions', 'reach', 'view_on',
+        'load_failed', 'you', 'reply', 'likes', 'comments', 'shares', 'views', 'impressions', 'reach', 'clicks', 'saves', 'sync_note', 'view_on',
         'no_comments', 'no_comments_hint', 'cancel', 'write_comment', 'send', 'platforms_count', 'post',
         'scheduled_for', 'published_on', 'created_on', 'text_only', 'no_caption', 'replying_to', 'send_failed',
     ])->mapWithKeys(fn ($key) => [$key => __('admin.dashboard_page.cvm_'.$key)]);
@@ -1137,7 +1137,8 @@
 .cvm-account-id span { color: #8a92a3; font-size: .74rem; }
 .cvm-error { display: flex; gap: .5rem; align-items: flex-start; background: #fdecec; color: #b42318; border-radius: 12px; padding: .65rem .8rem; font-size: .78rem; margin-bottom: 1rem; }
 .cvm-error i { font-size: 1rem; margin-top: 1px; }
-.cvm-stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: .4rem; margin-bottom: .9rem; }
+.cvm-note { display: flex; gap: .5rem; align-items: flex-start; background: #fff8e6; color: #8a5a00; border-radius: 12px; padding: .65rem .8rem; font-size: .78rem; margin-bottom: 1rem; }
+.cvm-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; margin-bottom: .9rem; }
 .cvm-stat { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: .55rem .25rem; border-radius: 12px; background: color-mix(in srgb, var(--pf) 7%, #fff); }
 .cvm-stat i { color: var(--pf); font-size: 1rem; }
 .cvm-stat strong { color: #161b2b; font-size: .88rem; }
@@ -2157,7 +2158,9 @@
                 ['bx-share', pl.stats.shares, cvmText.shares],
                 ['bx-show', pl.stats.views, cvmText.views],
                 ['bx-trending-up', pl.stats.impressions, cvmText.impressions],
-                ['bx-broadcast', pl.stats.reach, cvmText.reach]
+                ['bx-broadcast', pl.stats.reach, cvmText.reach],
+                ['bx-pointer', pl.stats.clicks, cvmText.clicks],
+                ['bx-bookmark', pl.stats.saves, cvmText.saves]
             ];
 
             return '<div class="cvm-pane' + (index === 0 ? '' : ' d-none') + '" data-cvm-pane="' + index + '" style="' + pfVars(pl.platform) + '">' +
@@ -2172,6 +2175,7 @@
                 '</div>' +
                 (pl.status === 'failed' && pl.error_message
                     ? '<div class="cvm-error"><i class="bx bx-error-circle"></i><span>' + escapeHtml(pl.error_message) + '</span></div>' : '') +
+                (pl.sync_note ? '<div class="cvm-note"><i class="bx bx-info-circle"></i><span>' + escapeHtml(cvmText.sync_note) + ' ' + escapeHtml(pl.sync_note) + '</span></div>' : '') +
                 '<div class="cvm-stats">' + stats.map(function (s) {
                     return '<div class="cvm-stat"><i class="bx ' + s[0] + '"></i><strong>' + cvmNumber(s[1]) + '</strong><span>' + s[2] + '</span></div>';
                 }).join('') + '</div>' +
@@ -2228,9 +2232,9 @@
                 : '<div class="cvm-media cvm-media-none"><i class="bx bx-text"></i><span>' + cvmText.text_only + '</span></div>';
 
             var totals = platforms.reduce(function (t, pl) {
-                t.likes += pl.stats.likes; t.comments += pl.stats.comments; t.shares += pl.stats.shares; t.reach += pl.stats.reach;
+                ['likes', 'comments', 'shares', 'views', 'impressions', 'reach', 'clicks', 'saves'].forEach(function (k) { t[k] += pl.stats[k] || 0; });
                 return t;
-            }, { likes: 0, comments: 0, shares: 0, reach: 0 });
+            }, { likes: 0, comments: 0, shares: 0, views: 0, impressions: 0, reach: 0, clicks: 0, saves: 0 });
 
             var tabsHtml = platforms.length > 1
                 ? '<div class="cvm-tabs" role="tablist">' + platforms.map(function (pl, i) {
@@ -2257,6 +2261,10 @@
                             '<div><strong>' + cvmNumber(totals.comments) + '</strong><span>' + cvmText.comments + '</span></div>' +
                             '<div><strong>' + cvmNumber(totals.shares) + '</strong><span>' + cvmText.shares + '</span></div>' +
                             '<div><strong>' + cvmNumber(totals.reach) + '</strong><span>' + cvmText.reach + '</span></div>' +
+                            '<div><strong>' + cvmNumber(totals.views) + '</strong><span>' + cvmText.views + '</span></div>' +
+                            '<div><strong>' + cvmNumber(totals.impressions) + '</strong><span>' + cvmText.impressions + '</span></div>' +
+                            '<div><strong>' + cvmNumber(totals.clicks) + '</strong><span>' + cvmText.clicks + '</span></div>' +
+                            '<div><strong>' + cvmNumber(totals.saves) + '</strong><span>' + cvmText.saves + '</span></div>' +
                         '</div>' +
                     '</div>' +
                     '<div class="cvm-right">' + tabsHtml + platforms.map(cvmPlatformPaneHtml).join('') + '</div>' +

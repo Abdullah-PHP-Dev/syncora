@@ -213,6 +213,22 @@ class LinkedInEngagementTest extends TestCase
         $response->assertOk()->assertViewHas('post', fn ($post) => collect($post['engagement']['comments'])->pluck('content')->all() === ['Congrats!']);
     }
 
+    public function test_the_calendar_popup_refreshes_and_shows_the_same_figures_as_the_preview(): void
+    {
+        $this->actingAs($this->user);
+        $this->withoutMiddleware([\Mcamara\LaravelLocalization\Middleware\LocaleSessionRedirect::class, \Mcamara\LaravelLocalization\Middleware\LocaleCookieRedirect::class, \Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRedirectFilter::class]);
+        $this->fakeLinkedIn();
+
+        // Opened from the dashboard calendar before the preview page was ever visited.
+        $pane = $this->getJson(route('admin.posts.quick-view', $this->post->id))->assertOk()->json('post.platforms.0');
+
+        $post = $this->post->fresh();
+        $this->assertSame(['likes' => $post->likes, 'comments' => $post->comments, 'shares' => $post->shares, 'views' => (int) $post->views,
+            'impressions' => $post->impressions, 'reach' => $post->reach, 'clicks' => $post->clicks, 'saves' => (int) $post->saves], $pane['stats']);
+        $this->assertSame(1500, $pane['stats']['impressions']); // read from LinkedIn on open, not a stale 0
+        $this->assertSame(['Congrats!'], collect($pane['comments'])->pluck('content')->all());
+    }
+
     public function test_comments_are_read_even_when_the_summary_is_refused(): void
     {
         // Production, post 295: partnerApiSocialActions.GET refused, statistics allowed.

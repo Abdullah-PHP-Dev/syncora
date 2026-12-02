@@ -2226,7 +2226,13 @@ class PostController extends Controller
                 $q->where('group_id', $groupKey)->orWhere('id', $groupKey);
             })
             ->get();
-        $members->each(fn ($m) => $this->refreshInstagramCommentsIfNeeded($m));
+        // The same refresh as the preview page, so both show the same (current) figures.
+        $members->each(function ($m) {
+            $this->refreshFacebookEngagementIfNeeded($m);
+            $this->refreshInstagramCommentsIfNeeded($m);
+            $this->refreshThreadsRepliesIfNeeded($m);
+            $this->refreshTiktokCommentsIfNeeded($m);
+        });
 
         $primary = $members->firstWhere('id', $anchor->id) ?? $members->first();
 
@@ -2261,7 +2267,12 @@ class PostController extends Controller
                         'views'       => (int) $m->views,
                         'impressions' => (int) $m->impressions,
                         'reach'       => (int) $m->reach,
+                        'clicks'      => (int) $m->clicks,
+                        'saves'       => (int) $m->saves,
                     ],
+                    // As on the preview page: why some counts couldn't be read (so a 0 isn't taken as "no engagement").
+                    'sync_note' => ($errors = array_filter((array) ($m->platform_metadata['engagement_errors'] ?? [])))
+                        ? \Illuminate\Support\Str::limit(implode(' ', $errors), 300) : null,
                 ])->values(),
                 'edit_url'      => route('admin.posts.show', $primary->id),
                 'reply_url'     => route('admin.posts.comments.reply', '__COMMENT__'),
