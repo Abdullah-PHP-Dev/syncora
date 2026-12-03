@@ -3,25 +3,14 @@
 @include('admin.platform-engagement._head')
 
 @section('content')
-<div class="account-page" v-pre>
-    @include('admin.platform-engagement._nav', ['title' => __('engagement.nav.overview'), 'intro' => __('engagement.intro')])
+<div class="account-page pen-page" v-pre>
+    @include('admin.platform-engagement._nav', ['title' => __('engagement.nav.overview'), 'intro' => __('engagement.intro'), 'action' => [route('admin.platform-engagement.campaigns.create'), __('engagement.campaigns.new')]])
 
-    <div class="pe-create-bar">
-        <a class="btn btn-primary" href="{{ route('admin.platform-engagement.campaigns.create') }}"><i class="bx bx-plus" aria-hidden="true"></i> {{ __('engagement.campaigns.new') }}</a>
-    </div>
-
-    <div class="pe-stats pen-stats">
-        @foreach($stats as $label => $value)
-            <div class="account-card pe-stat"><b>{{ number_format($value) }}</b><span>{{ __('engagement.overview.'.$label) }}</span></div>
-        @endforeach
-    </div>
-    <h2 class="pee-h2">{{ __('engagement.analytics.last_30_days') }}</h2>
-    @include('admin.platform-engagement._analytics')
-    <p class="pee-hint">{{ __('engagement.overview.sent_hint', ['mailer' => $mailer]) }}</p>
+    @include('admin.platform-engagement._analytics', ['lead' => collect($stats)->mapWithKeys(fn ($v, $k) => ['engagement.overview.'.$k => $v])->all(), 'period' => __('engagement.analytics.last_30_days'), 'sendingNote' => __('engagement.overview.sent_hint', ['mailer' => $mailer])])
 
     <div class="pen-two">
         <section class="account-card account-section">
-            <h2 class="pee-h2">{{ __('engagement.overview.upcoming') }}</h2>
+            <h2 class="pee-h2"><i class="bx bx-calendar" aria-hidden="true"></i>{{ __('engagement.overview.upcoming') }}</h2>
             @forelse($upcoming as $c)
                 <a class="pen-row" href="{{ route('admin.platform-engagement.campaigns.show', $c) }}">
                     <span><b>{{ $c->name }}</b><small>{{ $c->category?->name() }} · {{ $schedule->describe($c->schedule ?? [], app()->getLocale()) }}</small></span>
@@ -32,7 +21,7 @@
             @endforelse
         </section>
         <section class="account-card account-section">
-            <h2 class="pee-h2">{{ __('engagement.overview.recent') }}</h2>
+            <h2 class="pee-h2"><i class="bx bx-history" aria-hidden="true"></i>{{ __('engagement.overview.recent') }}</h2>
             @forelse($recent as $e)
                 <a class="pen-row" href="{{ route('admin.platform-engagement.executions.show', $e) }}">
                     <span><b>{{ $e->campaign?->name ?? '—' }}</b><small>{{ __('engagement.triggers.'.$e->trigger) }} · {{ $e->created_at->diffForHumans() }}</small></span>

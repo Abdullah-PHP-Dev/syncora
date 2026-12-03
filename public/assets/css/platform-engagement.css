@@ -1,45 +1,165 @@
-/* Platform Engagement admin (builds on platform-emails.css / profile.css) */
-.pen-stats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
-.pen-na b{color:#9aa0b4}
-.pen-two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
-.pen-row{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #f1f2f8;color:inherit;text-decoration:none}
+/* Platform Engagement admin. Builds on profile.css (account-*) and platform-emails.css (pe-*).
+   Everything is scoped to .pen-page so the shared Platform Emails pages are untouched. */
+
+.pen-page{--pen-ink:var(--theme-ink,#09072d);--pen-muted:var(--theme-muted,#626498);--pen-line:var(--theme-border,#edf0fa);--pen-accent:var(--theme-purple,#004cff);--pen-soft:var(--theme-soft,#f3eeff);--pen-bg:#fafbff;font-size:13px}
+
+/* The theme sets h2 { line-height: 3.5rem }: headings here are compact. */
+.pen-page :is(h1,h2,h3){line-height:1.3}
+.pen-page .pe-badge{line-height:1.4;padding:3px 10px}
+
+/* ── Header + tabs ─────────────────────────────────────────── */
+.pen-header{margin-bottom:22px}
+.pen-header-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px 24px;flex-wrap:wrap;margin-bottom:18px}
+.pen-header-text{min-width:0;flex:1 1 420px}
+.pen-header h1{font-size:26px;font-weight:750;letter-spacing:-.6px;margin:0;color:var(--pen-ink);line-height:1.2;overflow-wrap:anywhere}
+.pen-header p{color:var(--pen-muted);font-size:13px;line-height:1.65;margin:8px 0 0;max-width:780px}
+.pen-header-action{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;border-radius:10px;padding:9px 16px;font-weight:600;font-size:13px}
+.pen-header-action .bx{font-size:18px}
+.pen-tabs{display:flex;gap:2px;border-bottom:1px solid var(--pen-line);overflow-x:auto;scrollbar-width:none}
+.pen-tabs::-webkit-scrollbar{display:none}
+.pen-tabs a{display:inline-flex;align-items:center;gap:6px;padding:10px 14px;margin-bottom:-1px;border-bottom:2px solid transparent;color:var(--pen-muted);font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap;transition:color .15s,border-color .15s}
+.pen-tabs a .bx{font-size:16px;opacity:.75}
+.pen-tabs a:hover{color:var(--pen-ink)}
+.pen-tabs a.active{color:var(--pen-accent);border-bottom-color:var(--pen-accent)}
+.pen-tabs a.active .bx{opacity:1}
+.pen-alert{border-radius:12px;font-size:13px;margin-bottom:16px}
+
+/* ── Cards, headings, hints ────────────────────────────────── */
+.pen-page>.account-card,.pen-page>section.account-card,.pen-page form>.account-card,.pen-page .pen-form>div>.account-card{margin-bottom:16px}
+.pen-page .account-section{padding:22px 24px}
+.pen-page .pee-h2{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:var(--pen-ink);margin:0 0 14px;letter-spacing:-.1px}
+.pen-page .pee-h2 .bx{font-size:18px;color:var(--pen-accent)}
+.pen-page h2.pee-h2.mt-3,.pen-page h2.pee-h2.mt-4{margin-top:24px!important;padding-top:20px;border-top:1px solid var(--pen-line)}
+.pen-page .pee-h3{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--pen-muted);margin:0 0 8px}
+.pen-page .pee-hint{color:var(--pen-muted);font-size:12px;line-height:1.6;font-weight:400}
+.pen-page p.pee-hint{margin:8px 0 16px}
+.pen-page small.pee-hint{display:block;margin-top:6px}
+.pen-page .pee-section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--pen-line)}
+.pen-page .pee-section-head h2{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;margin:0}
+.pen-page .pe-empty{padding:28px 16px;font-size:13px;border:1px dashed var(--pen-line);border-radius:12px;background:var(--pen-bg)}
+.pen-page .account-card>.pe-empty{border:0;border-radius:0}
+
+/* ── Controls ──────────────────────────────────────────────── */
+.pen-page .form-control,.pen-page .form-select{height:42px;border-radius:10px;border-color:#e5e6f0;font-size:13px;color:var(--pen-ink);background-color:#fff}
+.pen-page textarea.form-control{height:auto;min-height:72px}
+.pen-page .form-control:focus,.pen-page .form-select:focus{border-color:var(--pen-accent);box-shadow:0 0 0 3px #004cff14}
+.pen-page .account-field label,.pen-page .pen-legend{font-size:12px;font-weight:600;color:var(--pen-ink);margin-bottom:7px}
+.pen-page input[type=checkbox],.pen-page input[type=radio]{accent-color:var(--pen-accent);width:15px;height:15px;flex-shrink:0}
+.pen-page .btn{border-radius:10px;font-weight:600;font-size:13px}
+.pen-page .btn-sm{font-size:12.5px;padding:6px 12px;border-radius:9px}
+.pen-page .btn-light{background:#fff;border:1px solid #e3e5ef;color:var(--pen-ink)}
+.pen-page .btn-light:hover{background:var(--pen-bg);border-color:#d3d6e4}
+.pen-page .btn-light.text-danger:hover{background:#FEF2F2;border-color:#FECACA}
+.pen-page .btn:disabled{opacity:.5}
+
+/* ── KPI cards (analytics) ─────────────────────────────────── */
+.pen-metrics{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-bottom:8px}
+.pen-kpis{display:flex;flex-direction:column}
+.pen-kpis-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:16px 20px 2px}
+.pen-kpis-head h2{font-size:14px;font-weight:700;margin:0;color:var(--pen-ink)}
+.pen-kpis-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.pen-kpi{padding:12px 20px 18px;position:relative;min-width:0}
+.pen-kpi+.pen-kpi::before{content:"";position:absolute;inset-inline-start:0;top:16px;bottom:18px;border-inline-start:1px solid var(--pen-line)}
+.pen-kpi b{display:block;font-size:24px;font-weight:750;letter-spacing:-.5px;line-height:1.2;color:var(--pen-ink)}
+.pen-kpi span{display:block;font-size:12px;color:var(--pen-muted);margin-top:2px}
+.pen-kpi small{display:block;font-size:11px;color:var(--pen-muted);margin-top:2px;opacity:.85}
+.pen-kpi.lead b{color:var(--pen-accent)}
+.pen-kpi.is-ok b{color:#15803D}
+.pen-kpi.is-bad b{color:#B91C1C}
+.pen-kpi .pen-na,.pen-na{color:#C3C6D6;font-weight:600}
+.pen-kpis-foot{margin:auto 0 0;padding:10px 20px;border-top:1px solid var(--pen-line);background:var(--pen-bg);font-size:12px;line-height:1.55;color:var(--pen-muted)}
+.pen-pill{display:inline-flex;align-items:center;font-size:11px;font-weight:600;border-radius:999px;padding:3px 10px;background:#F1F2F8;color:var(--pen-muted);white-space:nowrap}
+.pen-pill.ok{background:#DCFCE7;color:#166534}
+
+/* ── Lists and tables ──────────────────────────────────────── */
+.pen-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:8px}
+.pen-two>.account-card{margin-bottom:0}
+.pen-row{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:11px 10px;margin:0 -10px;border-radius:10px;border-top:1px solid #f1f2f8;color:inherit;text-decoration:none}
 .pen-row:first-of-type{border-top:0}
-.pen-row small{display:block;color:var(--theme-muted,#626498);font-size:11.5px}
+a.pen-row:hover{background:var(--pen-bg);color:inherit}
+.pen-row b{font-weight:650}
+.pen-row small{display:block;color:var(--pen-muted);font-size:11.5px;margin-top:1px}
 .pen-row time{text-align:end;white-space:nowrap;font-weight:600;font-size:13px}
-.pen-form{display:grid;grid-template-columns:220px 1fr;gap:18px}
-.pen-steps{position:sticky;top:80px;align-self:start;display:flex;flex-direction:column;gap:4px}
-.pen-steps a{padding:8px 12px;border-radius:9px;color:var(--theme-muted,#626498);text-decoration:none;font-size:13px;font-weight:600}
-.pen-steps a:hover{background:var(--theme-soft,#f3eeff)}
-.pen-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.pen-grid .full{grid-column:1/-1}
-.pen-days{display:flex;flex-wrap:wrap;gap:6px}
-.pen-days label{display:inline-flex;gap:6px;align-items:center;border:1px solid #e5e6f0;border-radius:9px;padding:6px 10px;font-size:13px;cursor:pointer}
-.pen-estimate{background:#f8f9fc;border:1px solid #eef0f5;border-radius:12px;padding:14px;font-size:13px}
-.pen-estimate b{font-size:20px}
-.pen-actions{display:flex;flex-wrap:wrap;gap:8px}
+.pen-page .pe-filters{align-items:center;background:#fff}
+.pen-page .pe-filters input,.pen-page .pe-filters select{height:38px}
+.pen-page .pe-table th{white-space:nowrap}
+.pen-page .pe-table tbody tr{transition:background .12s}
+.pen-page .pe-table tbody tr:hover{background:var(--pen-bg)}
+.pen-page .pe-table td{padding:13px 16px}
+.pen-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.pen-chip{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;border-radius:6px;padding:2px 7px;background:#EEF2FF;color:#3730A3;white-space:nowrap}
+.pen-chip .bx{font-size:13px}
+.pen-chip.ai{background:#F5F3FF;color:#6D28D9}
+
+/* ── Detail (key / value) ──────────────────────────────────── */
+.pen-kv{display:grid;grid-template-columns:200px minmax(0,1fr);margin:0;font-size:13px}
+.pen-kv dt,.pen-kv dd{padding:10px 0;border-top:1px solid #f3f4f9;margin:0}
+.pen-kv dt:first-of-type,.pen-kv dt:first-of-type+dd{border-top:0}
+.pen-kv dt{color:var(--pen-muted);font-weight:600;padding-inline-end:16px}
+.pen-kv dd{color:var(--pen-ink);overflow-wrap:anywhere}
+.pen-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .pen-actions form{display:inline}
-.pen-kv{display:grid;grid-template-columns:180px 1fr;gap:8px 14px;font-size:13px}
-.pen-kv dt{color:var(--theme-muted,#626498);font-weight:600}
-.pen-kv dd{margin:0}
-.pen-warn{background:#FEF3C7;color:#92400E;border-radius:10px;padding:10px 14px;font-size:13px;margin-bottom:12px}
+
+/* ── Campaign / segment forms ──────────────────────────────── */
+.pen-form{display:grid;grid-template-columns:200px minmax(0,1fr);gap:24px;align-items:start}
+.pen-steps{position:sticky;top:88px;display:flex;flex-direction:column;gap:2px;padding:6px;border:1px solid var(--pen-line);border-radius:14px;background:#fff}
+.pen-steps a{padding:8px 12px;border-radius:9px;color:var(--pen-muted);text-decoration:none;font-size:13px;font-weight:600}
+.pen-steps a:hover{background:var(--pen-soft);color:var(--pen-accent)}
+.pen-form .account-section>.pee-h2{padding-bottom:14px;margin-bottom:18px;border-bottom:1px solid var(--pen-line)}
+.pen-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px}
+.pen-grid .full,.pen-page .account-field.full{grid-column:1/-1}
+.pen-page .account-field+.account-field,.pen-page .account-field+fieldset{margin-top:0}
+.pen-page section>.account-field+.account-field,.pen-page section>.account-field+fieldset,.pen-page section>fieldset+.account-field{margin-top:16px}
+.pen-days,.pen-checks{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0}
+.pen-days label,.pen-checks label{display:inline-flex;gap:7px;align-items:center;border:1px solid #e5e6f0;border-radius:9px;padding:6px 11px;font-size:12.5px;font-weight:500;cursor:pointer;background:#fff;margin:0;transition:border-color .12s,background .12s}
+.pen-days label:hover,.pen-checks label:hover{border-color:#c9cdf0}
+.pen-days label:has(input:checked),.pen-checks label:has(input:checked){border-color:var(--pen-accent);background:#F5F8FF;color:var(--pen-accent)}
+.pen-page fieldset{border:0;padding:0;margin:0;min-width:0}
+.pen-legend{display:block;float:none;width:auto}
 .pen-inline{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.pen-inline .form-control,.pen-inline .form-select{width:auto}
-@media (max-width:991px){.pen-two,.pen-form,.pen-grid{grid-template-columns:1fr}.pen-steps{position:static;flex-direction:row;flex-wrap:wrap}.pen-kv{grid-template-columns:1fr}}
-
-/* Phase 2: business reports */
-.pen-checks{display:flex;flex-wrap:wrap;gap:6px 18px;margin:4px 0}
-.pen-legend{font-size:13px;font-weight:600;margin-bottom:4px}
-.pen-figures{display:flex!important;flex-wrap:wrap;gap:4px 12px;margin-top:4px}
+.pen-inline .form-control,.pen-inline .form-select{width:auto;min-width:0}
+.pen-inline input[type=email]{min-width:240px}
+label.pen-inline{font-size:13px;font-weight:600;cursor:pointer}
+.pen-estimate{background:var(--pen-bg);border:1px solid var(--pen-line);border-radius:12px;padding:14px 16px;font-size:13px}
+.pen-estimate b{font-size:20px;font-weight:750}
+.pen-note{background:#EEF2FF;color:#3730A3;border-radius:10px;padding:10px 14px;font-size:12.5px;line-height:1.6;margin-bottom:12px}
+.pen-warn{background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;border-radius:12px;padding:12px 16px;font-size:13px;line-height:1.6;margin-bottom:16px}
 .pen-warn-text{color:#92400E!important;font-weight:600}
-.pen-summary{cursor:pointer;margin:0}
+.pen-figures{display:flex!important;flex-wrap:wrap;gap:4px 12px;margin-top:4px}
+.pen-page .pen-summary{cursor:pointer;margin:0;list-style:none;justify-content:space-between}
+.pen-page .pen-summary::-webkit-details-marker{display:none}
+.pen-page .pen-summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--pen-muted);border-bottom:2px solid var(--pen-muted);transform:rotate(45deg);margin-inline:8px 4px;transition:transform .15s}
+.pen-page details[open]>.pen-summary{margin-bottom:14px}
+.pen-page details[open]>.pen-summary::after{transform:rotate(225deg)}
 
-/* Phase 3: segments and analytics */
-.pen-note{background:#EEF2FF;color:#3730A3;border-radius:10px;padding:10px 14px;font-size:13px;margin-bottom:12px}
-.pen-rule{display:grid;grid-template-columns:minmax(160px,1.2fr) minmax(130px,1fr) minmax(160px,1.6fr) auto;gap:8px;align-items:center;margin-bottom:8px}
+/* Sticky save bar at the end of a form */
+.pen-page .pee-actions{position:sticky;bottom:12px;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px 12px 20px;margin:4px 0 0;box-shadow:0 10px 30px #09072d14}
+.pen-page .pee-state{font-size:12px;color:var(--pen-muted)}
+.pen-page .pee-buttons{display:flex;gap:8px;flex-wrap:wrap}
+.pen-page .pee-buttons .btn{min-width:96px}
+
+/* Segment rule builder */
+.pen-rule{display:grid;grid-template-columns:minmax(160px,1.2fr) minmax(130px,1fr) minmax(160px,1.6fr) auto;gap:8px;align-items:center;margin-bottom:8px;padding:8px;border:1px solid var(--pen-line);border-radius:12px;background:var(--pen-bg)}
 .pen-rule [data-pen-value]{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-@media (max-width:720px){.pen-rule{grid-template-columns:1fr}}
-.pen-rate small{display:block;color:var(--theme-muted,#626498);font-size:11.5px;font-weight:400}
-.pen-na{color:var(--theme-muted,#626498);font-weight:400}
+.pen-rate small{display:block;color:var(--pen-muted);font-size:11.5px;font-weight:400}
 .pen-tags{display:flex;flex-wrap:wrap;gap:4px}
 .pen-tag{font-size:11px;border-radius:6px;padding:1px 6px;background:#F1F2F8}
 .pen-tag.ok{background:#DCFCE7;color:#166534}.pen-tag.bad{background:#FEE2E2;color:#991B1B}
+
+/* ── Responsive ────────────────────────────────────────────── */
+@media (max-width:991px){
+    .pen-two,.pen-form,.pen-grid{grid-template-columns:minmax(0,1fr)}
+    .pen-steps{position:static;flex-direction:row;overflow-x:auto;padding:4px}
+    .pen-steps a{white-space:nowrap}
+    .pen-kv{grid-template-columns:minmax(0,1fr)}
+    .pen-kv dt{padding-bottom:0}.pen-kv dd{border-top:0;padding-top:4px}
+}
+@media (max-width:720px){
+    .pen-rule{grid-template-columns:minmax(0,1fr)}
+    .pen-header h1{font-size:22px}
+    .pen-header-action{width:100%;justify-content:center}
+    .pen-page .account-section{padding:18px 16px}
+    .pen-kpis-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .pen-kpi:nth-child(odd)::before{display:none}
+    .pen-inline input[type=email]{min-width:0;flex:1 1 100%}
+}

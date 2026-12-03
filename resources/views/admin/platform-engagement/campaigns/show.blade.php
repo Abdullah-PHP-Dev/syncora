@@ -3,14 +3,12 @@
 @include('admin.platform-engagement._head')
 
 @section('content')
-<div class="account-page" v-pre>
+<div class="account-page pen-page" v-pre>
     @include('admin.platform-engagement._nav', ['title' => $campaign->name, 'intro' => $campaign->description])
 
     @if($readiness && in_array($campaign->status, ['draft', 'paused', 'active']))
         <div class="pen-warn"><b>{{ __('engagement.campaigns.not_ready') }}</b>@foreach($readiness as $problem)<div>• {{ $problem }}</div>@endforeach</div>
     @endif
-
-    @include('admin.platform-engagement._analytics')
 
     <section class="account-card account-section">
         <div class="pee-section-head">
@@ -59,8 +57,10 @@
         </dl>
     </section>
 
+    @include('admin.platform-engagement._analytics')
+
     <section class="account-card account-section">
-        <h2 class="pee-h2">{{ __('engagement.actions.send_test') }}</h2>
+        <h2 class="pee-h2"><i class="bx bx-send" aria-hidden="true"></i>{{ __('engagement.actions.send_test') }}</h2>
         <form method="POST" action="{{ route('admin.platform-engagement.campaigns.test', $campaign) }}" class="pen-inline">@csrf
             <input class="form-control" type="email" name="email" required value="{{ auth()->user()->email }}" dir="ltr">
             <select class="form-select" name="locale">@foreach(config('engagement.locales') as $l)<option value="{{ $l }}">{{ __('platform_emails.languages.'.$l) }}</option>@endforeach</select>
@@ -70,7 +70,7 @@
     </section>
 
     <section class="account-card">
-        <div class="account-section pb-0"><h2 class="pee-h2">{{ __('engagement.nav.executions') }}</h2></div>
+        <div class="account-section pb-0"><h2 class="pee-h2"><i class="bx bx-history" aria-hidden="true"></i>{{ __('engagement.nav.executions') }}</h2></div>
         @include('admin.platform-engagement.executions._table', ['executions' => $executions, 'showCampaign' => false])
     </section>
 </div>

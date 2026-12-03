@@ -87,7 +87,7 @@ return [
     'schedule' => [
         'types' => ['weekly' => 'Weekly', 'monthly' => 'Monthly', 'once' => 'Once', 'interval' => 'Every N days / weeks'],
         'units' => ['days' => 'days', 'weeks' => 'weeks'],
-        'weekly_on' => 'Weekly on :days at :time', 'monthly_on' => 'Monthly on the :day at :time', 'once_at' => 'Once on :at', 'every' => 'Every :n :unit at :time',
+        'daily_at' => 'Every day at :time', 'weekdays_at' => 'Sunday to Thursday at :time', 'weekly_on' => 'Weekly on :days at :time', 'monthly_on' => 'Monthly on the :day at :time', 'once_at' => 'Once on :at', 'every' => 'Every :n :unit at :time',
         'first_day' => 'first day', 'last_day' => 'last day', 'day_n' => 'day :n',
     ],
     'days' => [0 => 'Sunday', 1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday'],
@@ -214,6 +214,7 @@ return [
         'permissions' => ['all' => 'Every recipient', 'recipient' => 'The recipient (signed for them)', 'owner' => 'Account owners - their own accounts only'],
     ],
     'analytics' => [
+        'sending_title' => 'Sending', 'inbox_title' => 'Inbox engagement', 'tracked' => 'Provider events', 'not_reported' => 'Not reported by the mail server',
         'last_30_days' => 'Last 30 days',
         'sent' => 'Sent', 'waiting' => 'Waiting to send', 'failed' => 'Failed', 'skipped' => 'Skipped',
         'delivered' => 'Delivered', 'bounced' => 'Bounced', 'opened' => 'Opened', 'clicked' => 'Clicked', 'complained' => 'Spam complaints', 'unsubscribed' => 'Unsubscribed',
@@ -261,7 +262,8 @@ return [
         'unsubscribed_title' => 'You are unsubscribed', 'unsubscribed_body' => 'You won\'t receive ":category" emails anymore.', 'manage_all' => 'Manage all email preferences',
         'link_expired_title' => 'This link isn\'t valid', 'link_expired_body' => 'The link is incomplete or has been changed. Use the link from a recent email.',
     ],
-    'triggers' => [
+    'lifecycle_triggers' => [
+        'chip_inactive' => 'Inactive :days+ days', 'chip_upgrade' => 'Upgrade · free plan',
         'none' => 'None (everyone in the audience, every run)', 'inactive' => 'Inactive for N days', 'upgrade' => 'Upgrade recommendation (active free plan)',
         'describe_inactive' => 'inactive for :days days (reached within the last :window days)', 'describe_upgrade' => 'active on a free plan, signed up :after_days+ days ago',
     ],

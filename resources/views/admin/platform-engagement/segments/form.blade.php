@@ -3,7 +3,7 @@
 @include('admin.platform-engagement._head')
 
 @section('content')
-<div class="account-page" v-pre>
+<div class="account-page pen-page" v-pre>
     @include('admin.platform-engagement._nav', ['title' => $segment->exists ? $segment->name : __('engagement.segments.new'), 'intro' => __('engagement.segments.intro')])
 
     @isset($count)
@@ -54,17 +54,18 @@
     $labels = ['ops' => __('engagement.segments.ops'), 'choices' => __('engagement.segments.choices'), 'days' => __('engagement.segments.days'), 'count' => __('engagement.segments.count_unit')];
 @endphp
 <script>
+// The layout mounts Vue on #app, which re-creates this markup after inline scripts run: so nothing
+// is cached here - events are delegated from document and elements are looked up when used.
 (() => {
-    const form = document.querySelector('[data-pen-segment]');
-    if (!form) return;
+    if (!document.querySelector('[data-pen-segment]')) return;
     const fields = @json($fields);
     const bundles = @json($bundles);
     const t = @json($labels);
-    const box = form.querySelector('[data-pen-rules]');
+    const box = () => document.querySelector('[data-pen-segment] [data-pen-rules]');
     const el = (tag, attrs = {}, text = '') => { const e = document.createElement(tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); if (text) e.textContent = text; return e; };
 
     function render(row, keep) {
-        const i = [...box.children].indexOf(row);
+        const i = [...box().children].indexOf(row);
         const field = row.querySelector('[data-pen-field]');
         const op = row.querySelector('[data-pen-op]');
         const holder = row.querySelector('[data-pen-value]');
@@ -87,21 +88,25 @@
             holder.append(el('input', { class: 'form-control', type: 'number', min: 0, max: def.type === 'days' ? 3650 : 100000, required: 'required', name: `conditions[${i}][value]`, value: current === '' ? '' : current }), el('small', {}, ' ' + (def.type === 'days' ? t.days : t.count)));
         }
     }
-    const renumber = () => [...box.children].forEach((row) => render(row, true));
-    box.addEventListener('change', (e) => { if (e.target.matches('[data-pen-field]')) render(e.target.closest('[data-pen-rule]'), false); });
-    box.addEventListener('click', (e) => {
-        if (!e.target.matches('[data-pen-remove]')) return;
-        if (box.children.length > 1) { e.target.closest('[data-pen-rule]').remove(); } else { const f = box.querySelector('[data-pen-field]'); f.value = ''; render(f.closest('[data-pen-rule]'), false); }
-        [...box.children].forEach((row) => { const holder = row.querySelector('[data-pen-value]'); const v = holder.querySelector('input:checked, select, input'); row.querySelector('[data-pen-op]').dataset.current = row.querySelector('[data-pen-op]').value; holder.dataset.current = JSON.stringify(v ? (v.type === 'checkbox' ? [...holder.querySelectorAll('input:checked')].map((x) => x.value) : v.value) : ''); });
+    const renumber = () => [...box().children].forEach((row) => render(row, true));
+    document.addEventListener('change', (e) => { if (e.target.matches('[data-pen-segment] [data-pen-field]')) render(e.target.closest('[data-pen-rule]'), false); });
+    document.addEventListener('click', (e) => {
+        if (!e.target.matches('[data-pen-segment] [data-pen-remove]')) return;
+        const rows = box();
+        if (rows.children.length > 1) { e.target.closest('[data-pen-rule]').remove(); } else { const f = rows.querySelector('[data-pen-field]'); f.value = ''; render(f.closest('[data-pen-rule]'), false); }
+        [...rows.children].forEach((row) => { const holder = row.querySelector('[data-pen-value]'); const v = holder.querySelector('input:checked, select, input'); row.querySelector('[data-pen-op]').dataset.current = row.querySelector('[data-pen-op]').value; holder.dataset.current = JSON.stringify(v ? (v.type === 'checkbox' ? [...holder.querySelectorAll('input:checked')].map((x) => x.value) : v.value) : ''); });
         renumber();
     });
-    form.querySelector('[data-pen-add]').addEventListener('click', () => {
-        if (box.children.length >= {{ \App\Services\PlatformEngagement\SegmentRules::MAX_CONDITIONS }}) return;
-        const row = box.firstElementChild.cloneNode(true);
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('[data-pen-segment] [data-pen-add]')) return;
+        const rows = box();
+        if (rows.children.length >= {{ \App\Services\PlatformEngagement\SegmentRules::MAX_CONDITIONS }}) return;
+        const row = rows.firstElementChild.cloneNode(true);
         row.querySelector('[data-pen-field]').value = ''; row.querySelector('[data-pen-op]').dataset.current = ''; row.querySelector('[data-pen-value]').dataset.current = '""';
-        box.append(row); render(row, false);
+        rows.append(row); render(row, false);
     });
-    renumber();
+    // After Vue has mounted (deferred module scripts run before DOMContentLoaded), so selected values stick.
+    document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', renumber) : renumber();
 })();
 </script>
 @endpush

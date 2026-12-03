@@ -3,7 +3,7 @@
 @include('admin.platform-engagement._head')
 
 @section('content')
-<div class="account-page" v-pre>
+<div class="account-page pen-page" v-pre>
     @include('admin.platform-engagement._nav', ['title' => __('engagement.nav.templates'), 'intro' => __('engagement.templates.intro')])
 
     <section class="account-card account-section">

@@ -3,12 +3,9 @@
 @include('admin.platform-engagement._head')
 
 @section('content')
-<div class="account-page" v-pre>
-    @include('admin.platform-engagement._nav', ['title' => __('engagement.nav.segments'), 'intro' => __('engagement.segments.intro')])
+<div class="account-page pen-page" v-pre>
+    @include('admin.platform-engagement._nav', ['title' => __('engagement.nav.segments'), 'intro' => __('engagement.segments.intro'), 'action' => [route('admin.platform-engagement.segments.create'), __('engagement.segments.new')]])
 
-    <div class="pe-create-bar">
-        <a class="btn btn-primary" href="{{ route('admin.platform-engagement.segments.create') }}"><i class="bx bx-plus" aria-hidden="true"></i> {{ __('engagement.segments.new') }}</a>
-    </div>
 
     <section class="account-card">
         @if($segments->isEmpty())<div class="pe-empty">{{ __('engagement.segments.empty') }}</div>@else

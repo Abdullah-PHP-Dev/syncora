@@ -10,7 +10,7 @@
 @endphp
 
 @section('content')
-<div class="account-page" v-pre>
+<div class="account-page pen-page" v-pre>
     @include('admin.platform-engagement._nav', ['title' => $campaign->exists ? __('engagement.campaigns.edit', ['name' => $campaign->name]) : __('engagement.campaigns.new')])
 
     <form method="POST" action="{{ $campaign->exists ? route('admin.platform-engagement.campaigns.update', $campaign) : route('admin.platform-engagement.campaigns.store') }}" id="pen-campaign" class="pen-form">
@@ -95,8 +95,8 @@
                     {{-- Lifecycle trigger: only people who just entered the stage, once per episode. --}}
                     <div class="account-field"><label for="f-trigger">{{ __('engagement.form.trigger') }}</label>
                         <select id="f-trigger" class="form-select" name="trigger[type]" data-pen-trigger>
-                            <option value="none">{{ __('engagement.triggers.none') }}</option>
-                            @foreach(\App\Services\PlatformEngagement\LifecycleTriggers::TYPES as $t)<option value="{{ $t }}" @selected(($tr['type'] ?? '') === $t)>{{ __('engagement.triggers.'.$t) }}</option>@endforeach
+                            <option value="none">{{ __('engagement.lifecycle_triggers.none') }}</option>
+                            @foreach(\App\Services\PlatformEngagement\LifecycleTriggers::TYPES as $t)<option value="{{ $t }}" @selected(($tr['type'] ?? '') === $t)>{{ __('engagement.lifecycle_triggers.'.$t) }}</option>@endforeach
                         </select></div>
                     <div class="account-field" data-pen-show="trigger-inactive"><label for="f-tr-days">{{ __('engagement.form.trigger_days') }}</label>
                         <input id="f-tr-days" class="form-control" type="number" min="1" max="365" name="trigger[days]" value="{{ $tr['days'] ?? 7 }}"></div>
@@ -206,42 +206,49 @@
 
 @push('scripts')
 <script>
+// The layout mounts Vue on #app, which re-creates this markup after inline scripts run: so nothing
+// is cached here - events are delegated from document and elements are looked up when used.
 (function () {
-    var form = document.getElementById('pen-campaign');
-    if (!form) return;
+    function form() { return document.getElementById('pen-campaign'); }
+    if (!form()) return;
     function toggle() {
-        var type = form.querySelector('[data-pen-type]').value, plan = form.querySelector('[data-pen-plan]').value,
-            trigger = 'trigger-' + form.querySelector('[data-pen-trigger]').value;
-        form.querySelectorAll('[data-pen-show]').forEach(function (el) {
+        var f = form();
+        var type = f.querySelector('[data-pen-type]').value, plan = f.querySelector('[data-pen-plan]').value,
+            trigger = 'trigger-' + f.querySelector('[data-pen-trigger]').value;
+        f.querySelectorAll('[data-pen-show]').forEach(function (el) {
             var keys = el.getAttribute('data-pen-show').split(' ');
             el.style.display = (keys.indexOf(type) !== -1 || keys.indexOf(plan) !== -1 || keys.indexOf(trigger) !== -1) ? '' : 'none';
         });
     }
     var timer;
     function estimate(withAudience) {
-        var data = new FormData(form);
+        var data = new FormData(form());
         data.delete('_method');
-        var out = form.querySelector('[data-pen-estimate-out]'), upcoming = form.querySelector('[data-pen-upcoming]');
-        if (withAudience) out.textContent = @json(__('engagement.form.counting'));
+        var out = function () { return form().querySelector('[data-pen-estimate-out]'); }, upcomingEl = function () { return form().querySelector('[data-pen-upcoming]'); };
+        if (withAudience) out().textContent = @json(__('engagement.form.counting'));
         fetch(@json(route('admin.platform-engagement.campaigns.estimate')), { method: 'POST', body: data, headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
             .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
             .then(function (res) {
-                if (!res.ok) { var msg = res.j.errors ? Object.values(res.j.errors).flat().join(' ') : (res.j.message || 'Error'); upcoming.textContent = msg; if (withAudience) out.textContent = msg; return; }
+                var upcoming = upcomingEl(), box = out();
+                if (!res.ok) { var msg = res.j.errors ? Object.values(res.j.errors).flat().join(' ') : (res.j.message || 'Error'); upcoming.textContent = msg; if (withAudience) box.textContent = msg; return; }
                 upcoming.innerHTML = '';
                 res.j.upcoming.forEach(function (u) { var d = document.createElement('div'); d.textContent = u; upcoming.appendChild(d); });
                 if (!res.j.upcoming.length) upcoming.textContent = @json(__('engagement.errors.no_future_run'));
                 if (withAudience) {
-                    out.innerHTML = '';
+                    box.innerHTML = '';
                     var b = document.createElement('div'); b.innerHTML = '<b></b> ' + @json(__('engagement.form.will_receive'));
-                    b.querySelector('b').textContent = res.j.eligible; out.appendChild(b);
-                    Object.keys(res.j.excluded).forEach(function (k) { var d = document.createElement('div'); d.className = 'pee-hint'; d.textContent = k + ': ' + res.j.excluded[k]; out.appendChild(d); });
+                    b.querySelector('b').textContent = res.j.eligible; box.appendChild(b);
+                    Object.keys(res.j.excluded).forEach(function (k) { var d = document.createElement('div'); d.className = 'pee-hint'; d.textContent = k + ': ' + res.j.excluded[k]; box.appendChild(d); });
                 }
-            }).catch(function () { if (withAudience) out.textContent = 'Error'; });
+            }).catch(function () { if (withAudience) out().textContent = 'Error'; });
     }
-    form.addEventListener('change', function () { toggle(); clearTimeout(timer); timer = setTimeout(function () { estimate(false); }, 400); });
-    form.querySelector('[data-pen-estimate-btn]').addEventListener('click', function () { estimate(true); });
-    toggle();
-    estimate(false);
+    document.addEventListener('change', function (e) {
+        if (!e.target.closest('#pen-campaign')) return;
+        toggle(); clearTimeout(timer); timer = setTimeout(function () { estimate(false); }, 400);
+    });
+    document.addEventListener('click', function (e) { if (e.target.closest('#pen-campaign [data-pen-estimate-btn]')) estimate(true); });
+    function init() { toggle(); estimate(false); }
+    document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', init) : init();
 })();
 </script>
 @endpush

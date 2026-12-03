@@ -3,7 +3,7 @@
 @include('admin.platform-engagement._head')
 
 @section('content')
-<div class="account-page" v-pre>
+<div class="account-page pen-page" v-pre>
     @include('admin.platform-engagement._nav', ['title' => __('engagement.nav.settings')])
 
     @unless($dedicated)<div class="pen-warn">{{ __('engagement.settings.shared_mailer', ['mailer' => $mailer]) }}</div>@endunless

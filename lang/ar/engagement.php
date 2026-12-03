@@ -87,7 +87,7 @@ return [
     'schedule' => [
         'types' => ['weekly' => 'أسبوعيًا', 'monthly' => 'شهريًا', 'once' => 'مرة واحدة', 'interval' => 'كل عدد من الأيام / الأسابيع'],
         'units' => ['days' => 'أيام', 'weeks' => 'أسابيع'],
-        'weekly_on' => 'أسبوعيًا يوم :days الساعة :time', 'monthly_on' => 'شهريًا في :day الساعة :time', 'once_at' => 'مرة واحدة في :at', 'every' => 'كل :n :unit الساعة :time',
+        'daily_at' => 'كل يوم الساعة :time', 'weekdays_at' => 'من الأحد إلى الخميس الساعة :time', 'weekly_on' => 'أسبوعيًا يوم :days الساعة :time', 'monthly_on' => 'شهريًا في :day الساعة :time', 'once_at' => 'مرة واحدة في :at', 'every' => 'كل :n :unit الساعة :time',
         'first_day' => 'أول يوم', 'last_day' => 'آخر يوم', 'day_n' => 'اليوم :n',
     ],
     'days' => [0 => 'الأحد', 1 => 'الاثنين', 2 => 'الثلاثاء', 3 => 'الأربعاء', 4 => 'الخميس', 5 => 'الجمعة', 6 => 'السبت'],
@@ -214,6 +214,7 @@ return [
         'permissions' => ['all' => 'كل مستلم', 'recipient' => 'المستلم (موقّع له)', 'owner' => 'أصحاب الحسابات - حساباتهم فقط'],
     ],
     'analytics' => [
+        'sending_title' => 'الإرسال', 'inbox_title' => 'التفاعل في صندوق الوارد', 'tracked' => 'أحداث مزوّد البريد', 'not_reported' => 'لا يبلّغ عنها خادم البريد',
         'last_30_days' => 'آخر 30 يومًا',
         'sent' => 'المرسلة', 'waiting' => 'بانتظار الإرسال', 'failed' => 'الفاشلة', 'skipped' => 'المتجاوزة',
         'delivered' => 'المسلّمة', 'bounced' => 'المرتدة', 'opened' => 'المفتوحة', 'clicked' => 'النقرات', 'complained' => 'بلاغات الإزعاج', 'unsubscribed' => 'إلغاء الاشتراك',
@@ -261,7 +262,8 @@ return [
         'unsubscribed_title' => 'تم إلغاء اشتراكك', 'unsubscribed_body' => 'لن تستلم رسائل ":category" بعد الآن.', 'manage_all' => 'إدارة كل تفضيلات البريد',
         'link_expired_title' => 'هذا الرابط غير صالح', 'link_expired_body' => 'الرابط غير مكتمل أو تم تعديله. استخدم الرابط من رسالة حديثة.',
     ],
-    'triggers' => [
+    'lifecycle_triggers' => [
+        'chip_inactive' => 'غير نشط :days+ يوم', 'chip_upgrade' => 'ترقية · باقة مجانية',
         'none' => 'بدون (كل الجمهور في كل تشغيل)', 'inactive' => 'غير نشط لمدة N يوم', 'upgrade' => 'توصية بالترقية (باقة مجانية نشطة)',
         'describe_inactive' => 'غير نشط منذ :days يومًا (وصل لذلك خلال آخر :window أيام)', 'describe_upgrade' => 'نشط على باقة مجانية ومسجّل منذ :after_days يومًا أو أكثر',
     ],

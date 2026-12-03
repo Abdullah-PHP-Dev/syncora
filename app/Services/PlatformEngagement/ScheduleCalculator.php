@@ -148,7 +148,11 @@ class ScheduleCalculator
         $days = trans('engagement.days', [], $locale);
 
         return match ($schedule['type'] ?? null) {
-            'weekly' => trans('engagement.schedule.weekly_on', ['days' => implode(', ', array_map(fn ($d) => $days[$d] ?? $d, $schedule['days'] ?? [])), 'time' => $schedule['time'] ?? ''], $locale),
+            'weekly' => match (true) {
+                count(array_unique(array_map('intval', $schedule['days'] ?? []))) === 7 => trans('engagement.schedule.daily_at', ['time' => $schedule['time'] ?? ''], $locale),
+                ($w = array_map('intval', $schedule['days'] ?? [])) && ! array_diff($w, [0, 1, 2, 3, 4]) && count(array_unique($w)) === 5 => trans('engagement.schedule.weekdays_at', ['days' => implode(', ', array_map(fn ($d) => $days[$d] ?? $d, [0, 1, 2, 3, 4])), 'time' => $schedule['time'] ?? ''], $locale),
+                default => trans('engagement.schedule.weekly_on', ['days' => implode(', ', array_map(fn ($d) => $days[$d] ?? $d, $schedule['days'] ?? [])), 'time' => $schedule['time'] ?? ''], $locale),
+            },
             'monthly' => trans('engagement.schedule.monthly_on', ['day' => match ($schedule['day'] ?? null) {
                 'first' => trans('engagement.schedule.first_day', [], $locale), 'last' => trans('engagement.schedule.last_day', [], $locale),
                 default => trans('engagement.schedule.day_n', ['n' => $schedule['day'] ?? ''], $locale),

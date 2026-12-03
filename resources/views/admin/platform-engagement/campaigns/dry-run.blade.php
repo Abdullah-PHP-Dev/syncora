@@ -3,7 +3,7 @@
 @include('admin.platform-engagement._head')
 
 @section('content')
-<div class="account-page" v-pre>
+<div class="account-page pen-page" v-pre>
     @include('admin.platform-engagement._nav', ['title' => __('engagement.dry_run.title').': '.$campaign->name, 'intro' => __('engagement.dry_run.intro')])
 
     @if($report['readiness'])
@@ -19,7 +19,7 @@
         </form>
         <p class="pee-hint">{{ __('engagement.dry_run.at_hint') }}</p>
         @if($report['run_key'])<p class="pee-hint">{{ __('engagement.dry_run.run_key') }}: <code>{{ $report['run_key'] }}</code></p>@endif
-        @if($report['trigger'])<p class="pee-hint">{{ __('engagement.dry_run.trigger', ['trigger' => __('engagement.triggers.describe_'.$report['trigger']['type'], $report['trigger'])]) }}</p>@endif
+        @if($report['trigger'])<p class="pee-hint">{{ __('engagement.dry_run.trigger', ['trigger' => __('engagement.lifecycle_triggers.describe_'.$report['trigger']['type'], $report['trigger'])]) }}</p>@endif
         @if($report['ai'])
             <div class="{{ $report['ai']['enabled'] ? 'pee-hint' : 'pen-warn' }}">
                 @if($report['ai']['enabled'])

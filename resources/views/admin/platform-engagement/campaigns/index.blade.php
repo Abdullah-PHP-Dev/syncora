@@ -3,12 +3,9 @@
 @include('admin.platform-engagement._head')
 
 @section('content')
-<div class="account-page" v-pre>
-    @include('admin.platform-engagement._nav', ['title' => __('engagement.nav.campaigns')])
+<div class="account-page pen-page" v-pre>
+    @include('admin.platform-engagement._nav', ['title' => __('engagement.nav.campaigns'), 'action' => [route('admin.platform-engagement.campaigns.create'), __('engagement.campaigns.new')]])
 
-    <div class="pe-create-bar">
-        <a class="btn btn-primary" href="{{ route('admin.platform-engagement.campaigns.create') }}"><i class="bx bx-plus" aria-hidden="true"></i> {{ __('engagement.campaigns.new') }}</a>
-    </div>
 
     <section class="account-card">
         <form class="pe-filters" method="GET">
@@ -37,7 +34,11 @@
             <tbody>
             @foreach($campaigns as $c)
                 <tr>
-                    <td><a class="pe-name" href="{{ route('admin.platform-engagement.campaigns.show', $c) }}">{{ $c->name }}</a></td>
+                    <td><a class="pe-name" href="{{ route('admin.platform-engagement.campaigns.show', $c) }}">{{ $c->name }}</a>
+                        @if(\App\Services\PlatformEngagement\LifecycleTriggers::isTriggered($c) || $c->ai_recommendation)<span class="pen-chips">
+                            @if(\App\Services\PlatformEngagement\LifecycleTriggers::isTriggered($c))<span class="pen-chip"><i class="bx bx-revision" aria-hidden="true"></i>{{ __('engagement.lifecycle_triggers.chip_'.$c->trigger['type'], $c->trigger) }}</span>@endif
+                            @if($c->ai_recommendation)<span class="pen-chip ai"><i class="bx bx-bot" aria-hidden="true"></i>AI</span>@endif
+                        </span>@endif</td>
                     <td>{{ $c->category?->name() }}</td>
                     <td>{{ __('engagement.audience.plans.'.($c->audience['plan'] ?? 'all')) }}<small>{{ __('engagement.recipient_modes.'.$c->recipient_mode) }}</small></td>
                     <td>{{ $schedule->describe($c->schedule ?? [], app()->getLocale()) }}<small>{{ $c->timezone }}</small></td>

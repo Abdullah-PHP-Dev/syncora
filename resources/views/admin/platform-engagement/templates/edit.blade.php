@@ -17,7 +17,7 @@
         'log' => __('platform_emails.actions_log'),
     ];
 @endphp
-<div class="account-page">
+<div class="account-page pen-page">
     <div v-pre>@include('admin.platform-engagement._nav', ['title' => $template->name, 'intro' => __('engagement.templates.edit_intro')])
         <form method="POST" action="{{ route('admin.platform-engagement.templates.update', $template) }}" class="pen-inline mb-3">@csrf @method('PUT')
             <input class="form-control" name="name" value="{{ $template->name }}" maxlength="150" required aria-label="{{ __('engagement.templates.name') }}">
