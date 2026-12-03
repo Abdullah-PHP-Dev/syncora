@@ -80,6 +80,11 @@
                         <div class="mb-3">
                             <label class="form-label">{{ __('admin.api.value') }}<span class="error-message">*</span></label>
                             <input type="text" id="value" name="value" class="form-control"  value="">
+                            <datalist id="card-gateways">
+                                @foreach (\App\Services\Payments\Gateways\CardGatewayManager::GATEWAYS as $gateway)
+                                    <option value="{{ $gateway }}"></option>
+                                @endforeach
+                            </datalist>
                             <p class="error-message error-value"></p>
                         </div>
                         <button type="submit" class="btn btn-primary w-100">
@@ -119,4 +124,17 @@
     </script>
 
     <script src="{{ asset('assets/js/admin/api.js') }}"></script>
+    <script>
+        function updateGatewayOptions() {
+            const value = document.getElementById('value');
+            if (document.getElementById('key').value === 'current_payment_gateway') {
+                value.setAttribute('list', 'card-gateways');
+            } else {
+                value.removeAttribute('list');
+            }
+        }
+
+        document.getElementById('key').addEventListener('input', updateGatewayOptions);
+        document.getElementById('apiModal').addEventListener('shown.bs.modal', updateGatewayOptions);
+    </script>
 @endpush

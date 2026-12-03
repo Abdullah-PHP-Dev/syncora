@@ -63,6 +63,24 @@ return [
 		    'public_key'  => env('TAP_PUBLIC_KEY'),
 		    'merchant_id' => env('TAP_MERCHANT_ID'),
 	    ],
+        'paymob' => [
+            'base_url' => env('PAYMOB_BASE_URL', 'https://ksa.paymob.com'),
+            'mode' => env('PAYMOB_MODE', 'test'),
+            'test' => [
+                'public_key' => env('PAYMOB_PUBLIC_KEY'),
+                'secret_key' => env('PAYMOB_SECRET_KEY'),
+                'hmac_secret' => env('PAYMOB_HMAC_SECRET'),
+                'integration_ids' => env('PAYMOB_INTEGRATION_IDS'),
+                'api_key' => env('PAYMOB_API_KEY'),
+            ],
+            'live' => [
+                'public_key' => env('PAYMOB_LIVE_PUBLIC_KEY'),
+                'secret_key' => env('PAYMOB_LIVE_SECRET_KEY'),
+                'hmac_secret' => env('PAYMOB_LIVE_HMAC_SECRET'),
+                'integration_ids' => env('PAYMOB_LIVE_INTEGRATION_IDS'),
+                'api_key' => env('PAYMOB_LIVE_API_KEY'),
+            ],
+        ],
         'clickpay' => [
 	        'base_url' => env('CLICKPAY_BASE_URL', 'https://secure.clickpay.com.sa'),
 	        'secret_key'  => env('CLICKPAY_TOKEN'),
