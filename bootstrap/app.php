@@ -71,12 +71,15 @@ return tap(
             // New sign-ups confirm their email before using the app (before the workspace swap: checks the real person).
             $middleware->appendToGroup('web', \App\Http\Middleware\EnsureEmailIsVerified::class);
             $middleware->appendToGroup('web', \App\Http\Middleware\UseSellerWorkspace::class);
+            $middleware->appendToGroup('web', \App\Http\Middleware\TrackLastActive::class);
 
             $middleware->validateCsrfTokens(except: [
                 'callback/payment',
                 'email/unsubscribe/*',
                 // RFC 8058 one-click unsubscribe (mail providers POST without a CSRF token; the URL is signed).
                 'n/unsubscribe',
+                // Platform Engagement one-click unsubscribe (signed URL, RFC 8058).
+                'engagement/unsubscribe/*',
             ]);
         })
         ->withSchedule(function (Schedule $schedule) {
@@ -110,6 +113,9 @@ return tap(
             $schedule->command('notifications:send-due')->everyMinute()->withoutOverlapping(10)->onOneServer();
             $schedule->command('notifications:scan')->everyTenMinutes()->withoutOverlapping(30)->onOneServer();
             $schedule->command('notifications:digests')->hourlyAt(2)->withoutOverlapping(30)->onOneServer();
+            // Platform Engagement campaigns (config/engagement.php): starts due runs once per period,
+            // sends at the configured rate. Duplicates are stopped by unique keys, so overlaps are harmless.
+            $schedule->command('engagement:run')->everyMinute()->withoutOverlapping(10)->onOneServer();
             $schedule->command('notifications:prune')->dailyAt('03:40')->withoutOverlapping(60)->onOneServer();
 
             // Google Suite: warm GA4 / Search Console reports per workspace

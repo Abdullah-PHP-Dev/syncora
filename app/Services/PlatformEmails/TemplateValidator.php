@@ -22,6 +22,21 @@ class TemplateValidator
 
     public function validate(string $key, array $input): array
     {
+        $content = $this->clean($input, $this->registry->variables($key));
+
+        if ($missing = self::missingRequired($key, $content)) {
+            throw ValidationException::withMessages(['variables' => __('platform_emails.required_variables', ['names' => implode(', ', $missing)])]);
+        }
+
+        return $content;
+    }
+
+    /**
+     * Validate and normalise content that may use only the $allowed variables. Shared with
+     * Platform Engagement templates, which have their own variable list.
+     */
+    public function clean(array $input, array $allowed): array
+    {
         $url = ['nullable', 'string', 'max:500', 'regex:'.self::URL_PATTERN];
         Validator::make($input, [
             'subject' => ['required', 'string', 'max:200'],
@@ -65,15 +80,10 @@ class TemplateValidator
             'footer' => $plain($input['footer'] ?? ''),
         ];
 
-        $allowed = $this->registry->variables($key);
         preg_match_all('/\{\{\s*([^}]*?)\s*\}\}/', json_encode($content, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $m);
         $unknown = array_values(array_diff(array_unique($m[1]), $allowed));
         if ($unknown !== []) {
             throw ValidationException::withMessages(['variables' => __('platform_emails.unknown_variables', ['names' => implode(', ', $unknown)])]);
-        }
-
-        if ($missing = self::missingRequired($key, $content)) {
-            throw ValidationException::withMessages(['variables' => __('platform_emails.required_variables', ['names' => implode(', ', $missing)])]);
         }
 
         return $content;

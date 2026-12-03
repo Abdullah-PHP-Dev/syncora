@@ -64,6 +64,7 @@ class User extends Authenticatable implements MustVerifyEmail, HasLocalePreferen
             'is_active' => 'boolean',
             'notification_settings' => 'array',
             'marketing_opt_in_at' => 'datetime',
+            'last_active_at' => 'datetime',
 		];
 	}
 

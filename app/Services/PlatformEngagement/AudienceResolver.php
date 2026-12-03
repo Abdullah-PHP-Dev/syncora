@@ -1,0 +1,202 @@
+<?php
+
+namespace App\Services\PlatformEngagement;
+
+use App\Models\Notifications\EmailSuppression;
+use App\Models\PlatformEngagement\EngagementCampaign;
+use App\Models\PlatformEngagement\EngagementCategory;
+use App\Models\Subscription;
+use App\Models\User;
+use App\Services\PackageAccessService;
+use Carbon\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+
+/**
+ * Who a campaign reaches, resolved when it runs (never a stored list).
+ *
+ * People only: account owners (sellers - never the users rows that stand for workspaces,
+ * never staff) and, if the campaign asks, their accepted team members. Segments are a
+ * whitelist (plan, activity); there is no free-form query. Everyone in the segment who may
+ * not be emailed is reported with a reason, so the dry run can show it.
+ */
+class AudienceResolver
+{
+    public const PLANS = ['all', 'paid', 'free', 'trial', 'plans', 'no_active_plan'];
+
+    public const STAFF_ROLES = ['admin', 'customer_support', 'developer'];
+
+    public function __construct(private PreferenceService $preferences, private PackageAccessService $access) {}
+
+    public function normalize(array $input): array
+    {
+        $data = Validator::make($input, [
+            'plan' => ['required', Rule::in(self::PLANS)],
+            'bundle_ids' => ['required_if:plan,plans', 'array'],
+            'bundle_ids.*' => ['integer'],
+            'active_within_days' => ['nullable', 'integer', 'between:1,365'],
+            'inactive_for_days' => ['nullable', 'integer', 'between:1,365'],
+        ])->validate();
+
+        return array_filter([
+            'plan' => $data['plan'],
+            'bundle_ids' => $data['plan'] === 'plans' ? array_values(array_map('intval', $data['bundle_ids'] ?? [])) : null,
+            'active_within_days' => isset($data['active_within_days']) ? (int) $data['active_within_days'] : null,
+            'inactive_for_days' => isset($data['inactive_for_days']) ? (int) $data['inactive_for_days'] : null,
+        ], fn ($v) => $v !== null);
+    }
+
+    /**
+     * Calls $fn(User $person, ?string $reason) for everyone in the segment, in chunks. $reason is
+     * null when the person may be emailed, otherwise why not.
+     */
+    public function each(EngagementCampaign $campaign, callable $fn): void
+    {
+        $category = $campaign->category;
+        $seen = [];
+        $this->owners()->chunkById(max(50, (int) EngagementSettings::get('batch_size')), function (Collection $owners) use ($campaign, $category, $fn, &$seen) {
+            $members = $campaign->recipient_mode === 'owners_and_team' ? $this->teamMembers($owners->pluck('id')->all()) : collect();
+            foreach ($this->evaluate($owners, $members, $campaign, $category) as [$person, $reason]) {
+                $email = mb_strtolower(trim((string) $person->email));
+                if (isset($seen['u'.$person->id]) || ($email !== '' && isset($seen['e'.$email]))) {
+                    continue; // one email per person and per address
+                }
+                $seen['u'.$person->id] = $seen['e'.$email] = true;
+                $fn($person, $reason);
+            }
+        });
+    }
+
+    /** Counts for the editor and the "Run now" confirmation. */
+    public function estimate(EngagementCampaign $campaign, int $samples = 0): array
+    {
+        $eligible = 0;
+        $excluded = [];
+        $list = [];
+        $this->each($campaign, function (User $person, ?string $reason) use (&$eligible, &$excluded, &$list, $samples) {
+            $reason ? $excluded[$reason] = ($excluded[$reason] ?? 0) + 1 : $eligible++;
+            if (count($list) < $samples) {
+                $list[] = ['id' => $person->id, 'name' => $person->name, 'email' => $person->email, 'locale' => $this->locale($person), 'reason' => $reason];
+            }
+        });
+        arsort($excluded);
+
+        return ['eligible' => $eligible, 'excluded' => $excluded, 'excluded_total' => array_sum($excluded), 'samples' => $list];
+    }
+
+    /** Re-checked right before sending: consent, suppression and account state may have changed since the run started. */
+    public function reasonFor(User $person, EngagementCampaign $campaign): ?string
+    {
+        $category = $campaign->category;
+        $choice = $this->preferences->choices([$person->id], $category)->get($person->id);
+
+        return $this->eligibility($person, $category, $choice, EmailSuppression::blocks($person->email));
+    }
+
+    public function locale(User $person): string
+    {
+        $locale = $person->locale ?: $person->ui_locale;
+
+        return in_array($locale, config('engagement.locales'), true) ? $locale : '';
+    }
+
+    private function owners()
+    {
+        return User::query()->whereNull('workspace_owner_id')
+            ->whereHas('roles', fn ($q) => $q->where('name', 'seller'))
+            ->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', self::STAFF_ROLES));
+    }
+
+    /** @return Collection<int, array{0: User, 1: int}> accepted members with their owner's id */
+    private function teamMembers(array $ownerIds): Collection
+    {
+        if (! Schema::hasTable('seller_team_members')) {
+            return collect();
+        }
+        $rows = DB::table('seller_team_members')->whereIn('owner_id', $ownerIds)->whereNotNull('accepted_at')->whereNotNull('user_id')->get(['owner_id', 'user_id']);
+        $people = User::whereIn('id', $rows->pluck('user_id'))->whereNull('workspace_owner_id')
+            ->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', self::STAFF_ROLES))->get()->keyBy('id');
+
+        return $rows->filter(fn ($r) => $people->has($r->user_id))->map(fn ($r) => [$people[$r->user_id], (int) $r->owner_id])->values();
+    }
+
+    /** @return array<int, array{0: User, 1: ?string}> */
+    private function evaluate(Collection $owners, Collection $members, EngagementCampaign $campaign, EngagementCategory $category): array
+    {
+        $audience = $campaign->audience ?: ['plan' => 'all'];
+        $subscriptions = Subscription::with('bundle')->whereIn('user_id', $owners->pluck('id'))->orderByDesc('id')->get()->unique('user_id')->keyBy('user_id');
+        $people = $owners->map(fn (User $u) => [$u, $u->id])->concat($members);
+        $ids = $people->map(fn ($p) => $p[0]->id)->unique()->all();
+        $activity = $this->activity($people->map(fn ($p) => $p[0]));
+        $choices = $this->preferences->choices($ids, $category);
+        $suppressed = EmailSuppression::whereIn('email', $people->map(fn ($p) => mb_strtolower(trim((string) $p[0]->email)))->filter()->all())->pluck('email')->flip();
+
+        $out = [];
+        foreach ($people as [$person, $ownerId]) {
+            if (! $this->inPlan($audience, $subscriptions->get($ownerId)) || ! $this->inActivity($audience, $activity[$person->id] ?? null)) {
+                continue; // outside the segment: not part of this audience at all
+            }
+            $out[] = [$person, $this->eligibility($person, $category, $choices->get($person->id), $suppressed->has(mb_strtolower(trim((string) $person->email))))];
+        }
+
+        return $out;
+    }
+
+    private function eligibility(User $person, EngagementCategory $category, ?bool $choice, bool $suppressed): ?string
+    {
+        return match (true) {
+            $person->is_active === false => 'account_inactive',
+            ! filter_var((string) $person->email, FILTER_VALIDATE_EMAIL) => 'invalid_email',
+            ! $person->email_verified_at && $person->created_at && $person->created_at->gte(Carbon::parse(config('engagement.verification_since'))) => 'unverified',
+            $suppressed => 'suppressed',
+            ! $category->is_active => 'category_inactive',
+            default => $this->preferences->blockReason($person, $category, $choice),
+        };
+    }
+
+    private function inPlan(array $audience, ?Subscription $subscription): bool
+    {
+        $active = $this->access->active($subscription);
+        $free = (bool) $subscription?->bundle?->is_free;
+
+        return match ($audience['plan'] ?? 'all') {
+            'paid' => $active && $subscription->status === 'active' && ! $free,
+            'free' => $active && $free,
+            'trial' => $active && $subscription->status === 'trial',
+            'plans' => $active && in_array((int) $subscription->bundle_id, $audience['bundle_ids'] ?? [], true),
+            'no_active_plan' => ! $active,
+            default => true,
+        };
+    }
+
+    /** Unknown activity (never signed in since tracking began) is in neither activity segment. */
+    private function inActivity(array $audience, ?Carbon $lastActive): bool
+    {
+        if (! empty($audience['active_within_days']) && (! $lastActive || $lastActive->lt(now()->subDays($audience['active_within_days'])))) {
+            return false;
+        }
+        if (! empty($audience['inactive_for_days']) && (! $lastActive || $lastActive->gte(now()->subDays($audience['inactive_for_days'])))) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /** @return array<int, Carbon|null> the latest of last_active_at and the last sign-in */
+    private function activity(Collection $people): array
+    {
+        $logins = Schema::hasTable('user_login_devices')
+            ? DB::table('user_login_devices')->whereIn('user_id', $people->pluck('id'))->groupBy('user_id')->selectRaw('user_id, MAX(last_seen_at) as seen')->pluck('seen', 'user_id')
+            : collect();
+        $hasColumn = Schema::hasColumn('users', 'last_active_at');
+
+        return $people->mapWithKeys(function (User $u) use ($logins, $hasColumn) {
+            $dates = array_filter([$hasColumn ? $u->last_active_at : null, $logins[$u->id] ?? null]);
+
+            return [$u->id => $dates ? collect($dates)->map(fn ($d) => Carbon::parse($d))->max() : null];
+        })->all();
+    }
+}

@@ -96,6 +96,7 @@
             ['admin.faqs.index', 'overview.sidebar_faqs', 'bx-book-open'],
             ['admin.apis.index', 'overview.integrations', 'bx-plug'],
             ['admin.platform-emails.index', 'platform_emails.title', 'bx-envelope'],
+            ['admin.platform-engagement.overview', 'engagement.title', 'bx-rocket'],
         ] : []),
     ] : [
         'overview.navigation' => [
@@ -317,7 +318,8 @@
                             || ($destination === 'dashboard' && request()->routeIs('dashboard.overview'))
                             || ($destination === 'plans.index' && request()->routeIs('plans.*'))
                             || ($destination === 'coupons.index' && request()->routeIs('coupons.*'))
-                            || ($destination === 'package-features.index' && request()->routeIs('package-features.*'));
+                            || ($destination === 'package-features.index' && request()->routeIs('package-features.*'))
+                            || ($destination === 'admin.platform-engagement.overview' && request()->routeIs('admin.platform-engagement.*'));
                         $submenu = $children[$destination] ?? [];
                         $submenuOpen = ($destination === 'admin.ads.dashboard' && request()->routeIs('admin.ads.*'))
                             || ($destination === 'admin.posts.dashboard' && request()->routeIs('admin.posts.*'))

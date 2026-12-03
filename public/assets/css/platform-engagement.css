@@ -1,0 +1,27 @@
+/* Platform Engagement admin (builds on platform-emails.css / profile.css) */
+.pen-stats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.pen-na b{color:#9aa0b4}
+.pen-two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.pen-row{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #f1f2f8;color:inherit;text-decoration:none}
+.pen-row:first-of-type{border-top:0}
+.pen-row small{display:block;color:var(--theme-muted,#626498);font-size:11.5px}
+.pen-row time{text-align:end;white-space:nowrap;font-weight:600;font-size:13px}
+.pen-form{display:grid;grid-template-columns:220px 1fr;gap:18px}
+.pen-steps{position:sticky;top:80px;align-self:start;display:flex;flex-direction:column;gap:4px}
+.pen-steps a{padding:8px 12px;border-radius:9px;color:var(--theme-muted,#626498);text-decoration:none;font-size:13px;font-weight:600}
+.pen-steps a:hover{background:var(--theme-soft,#f3eeff)}
+.pen-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.pen-grid .full{grid-column:1/-1}
+.pen-days{display:flex;flex-wrap:wrap;gap:6px}
+.pen-days label{display:inline-flex;gap:6px;align-items:center;border:1px solid #e5e6f0;border-radius:9px;padding:6px 10px;font-size:13px;cursor:pointer}
+.pen-estimate{background:#f8f9fc;border:1px solid #eef0f5;border-radius:12px;padding:14px;font-size:13px}
+.pen-estimate b{font-size:20px}
+.pen-actions{display:flex;flex-wrap:wrap;gap:8px}
+.pen-actions form{display:inline}
+.pen-kv{display:grid;grid-template-columns:180px 1fr;gap:8px 14px;font-size:13px}
+.pen-kv dt{color:var(--theme-muted,#626498);font-weight:600}
+.pen-kv dd{margin:0}
+.pen-warn{background:#FEF3C7;color:#92400E;border-radius:10px;padding:10px 14px;font-size:13px;margin-bottom:12px}
+.pen-inline{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pen-inline .form-control,.pen-inline .form-select{width:auto}
+@media (max-width:991px){.pen-two,.pen-form,.pen-grid{grid-template-columns:1fr}.pen-steps{position:static;flex-direction:row;flex-wrap:wrap}.pen-kv{grid-template-columns:1fr}}
