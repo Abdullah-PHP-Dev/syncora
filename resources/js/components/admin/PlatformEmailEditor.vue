@@ -13,11 +13,11 @@
         <span v-if="hasDraft" class="pe-badge draft">{{ labels.badges.draft }}</span>
       </div>
       <div class="pee-bar-right">
-        <label v-if="!config.locked" class="pee-switch">
+        <label v-if="!config.locked && !config.hide_switch" class="pee-switch">
           <input type="checkbox" :checked="active" :disabled="busy" @change="toggle($event.target.checked)">
           <span>{{ active ? labels.editor.status_active : labels.editor.status_disabled }}</span>
         </label>
-        <span v-else class="pe-badge lock" :title="labels.editor.locked_hint">{{ labels.badges.locked }}</span>
+        <span v-else-if="config.locked" class="pe-badge lock" :title="labels.editor.locked_hint">{{ labels.badges.locked }}</span>
       </div>
     </div>
 
@@ -61,6 +61,19 @@
                 <button type="button" :disabled="i === content.blocks.length - 1" :title="labels.actions.down" :aria-label="labels.actions.down" @click="move(i, 1)"><i class="bx bx-down-arrow-alt"></i></button>
                 <button type="button" :title="labels.actions.remove" :aria-label="labels.actions.remove" @click="content.blocks.splice(i, 1)"><i class="bx bx-trash"></i></button>
               </span>
+            </div>
+
+            <!-- Platform Engagement only: show this block only when a variable meets a condition. -->
+            <div v-if="config.conditions && block.show_if" class="pee-cond">
+              <span>{{ labels.editor.show_if }}</span>
+              <select class="form-select form-select-sm" v-model="block.show_if.var">
+                <option value="">{{ labels.editor.always }}</option>
+                <option v-for="c in config.conditions" :key="c" :value="c">{{ c }}</option>
+              </select>
+              <select v-if="block.show_if.var" class="form-select form-select-sm" v-model="block.show_if.op">
+                <option v-for="op in ['filled', 'empty', 'gt', 'eq']" :key="op" :value="op">{{ labels.editor.ops[op] }}</option>
+              </select>
+              <input v-if="block.show_if.var && (block.show_if.op === 'gt' || block.show_if.op === 'eq')" class="form-control form-control-sm" v-model="block.show_if.value" dir="ltr">
             </div>
 
             <textarea v-if="block.type === 'text'" class="form-control" rows="4" v-model="block.text" @focus="focus(block, 'text', $event)" dir="auto"></textarea>
@@ -192,8 +205,12 @@ const props = defineProps({
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const normalise = (c) => ({
   subject: '', preheader: '', heading: '', cta_text: '', cta_url: '', secondary_text: '', secondary_url: '', footer: '',
-  ...c, blocks: (c.blocks || []).map((b) => (b.type === 'card' ? { ...b, rows: b.rows || [] } : { ...b })),
+  ...c, blocks: (c.blocks || []).map((b) => withCondition(b.type === 'card' ? { ...b, rows: b.rows || [] } : { ...b })),
 });
+// Engagement templates: every block carries a (possibly empty) condition so it is reactive.
+function withCondition(block) {
+  return props.config.conditions ? { ...block, show_if: { var: '', op: 'filled', value: '', ...(block.show_if || {}) } } : block;
+}
 
 const content = reactive(normalise(clone(props.config.content)));
 const dir = props.config.locale === 'ar' ? 'rtl' : 'ltr';
@@ -247,7 +264,7 @@ function addBlock() {
   if (!type) return;
   const blank = { text: { text: '' }, heading: { text: '' }, button: { label: '', url: '{{ action_url }}' }, card: { rows: [{ label: '', value: '' }] },
     image: { url: '', alt: '', width: 600 }, html: { html: '' }, code: { text: '{{ verification_otp }}' } }[type] || {};
-  content.blocks.push({ type, ...blank });
+  content.blocks.push(withCondition({ type, ...blank }));
   newBlock.value = '';
 }
 

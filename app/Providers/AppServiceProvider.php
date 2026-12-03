@@ -29,6 +29,11 @@ class AppServiceProvider extends ServiceProvider
         // shares one per user, so live previews while typing used up the test-send allowance).
         \Illuminate\Support\Facades\RateLimiter::for('platform-email-preview', fn ($request) => \Illuminate\Cache\RateLimiting\Limit::perMinute(120)->by('pe-preview:'.$request->user()?->id));
         \Illuminate\Support\Facades\RateLimiter::for('platform-email-test', fn ($request) => \Illuminate\Cache\RateLimiting\Limit::perMinute(10)->by('pe-test:'.$request->user()?->id));
+        // Platform Engagement: the platform administrator only (never customer_support, sellers or workspace owners).
+        \Illuminate\Support\Facades\Gate::define('manage-platform-engagement', fn ($user) => $user->hasRole('admin'));
+        \Illuminate\Support\Facades\RateLimiter::for('engagement-test', fn ($request) => \Illuminate\Cache\RateLimiting\Limit::perMinute(10)->by('eng-test:'.$request->user()?->id));
+        \Illuminate\Support\Facades\RateLimiter::for('engagement-public', fn ($request) => \Illuminate\Cache\RateLimiting\Limit::perMinute(30)->by('eng-public:'.$request->ip()));
+        \Illuminate\Support\Facades\RateLimiter::for('engagement-webhook', fn ($request) => \Illuminate\Cache\RateLimiting\Limit::perMinute(600)->by('eng-webhook:'.$request->ip()));
 
         // CRM: link new Inbox conversations from known handles (see the class).
         \App\Models\Messaging\Conversation::created(fn ($conversation) => app(\App\Services\Crm\LinkNewConversation::class)($conversation));

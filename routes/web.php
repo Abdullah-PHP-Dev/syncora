@@ -55,6 +55,15 @@ Route::match(['get', 'post'], '/n/unsubscribe', [\App\Http\Controllers\Notificat
 Route::get('/n/manage', [\App\Http\Controllers\NotificationLinkController::class, 'manage'])
     ->withoutMiddleware([\App\Http\Middleware\UseSellerWorkspace::class])->name('notifications.manage');
 
+// Platform Engagement email links (signed, no sign-in, outside the locale prefix). The unsubscribe POST is
+// RFC 8058 one-click (CSRF-exempt in bootstrap/app.php). Transactional emails are never affected.
+Route::middleware('throttle:engagement-public')->withoutMiddleware([\App\Http\Middleware\UseSellerWorkspace::class])->group(function () {
+    Route::get('/engagement/preferences/{user}', [\App\Http\Controllers\EngagementPreferenceController::class, 'show'])->whereNumber('user')->name('engagement.preferences');
+    Route::post('/engagement/preferences/{user}', [\App\Http\Controllers\EngagementPreferenceController::class, 'save'])->whereNumber('user')->name('engagement.preferences.save');
+    Route::match(['get', 'post'], '/engagement/unsubscribe/{user}/{category}', [\App\Http\Controllers\EngagementPreferenceController::class, 'unsubscribe'])
+        ->whereNumber('user')->where('category', '[a-z][a-z0-9_]*')->name('engagement.unsubscribe');
+});
+
 // All providers use the same unlocalized URL, including browser POST returns.
 Route::match(['get', 'post'], '/callback/payment', \App\Http\Controllers\Payments\PaymentCallbackController::class)
     ->withoutMiddleware([\App\Http\Middleware\UseSellerWorkspace::class])
@@ -343,6 +352,62 @@ Route::group(['prefix' => LaravelLocalization::setLocale(), 'middleware' => [
 					Route::post('{key}/{locale}/test', 'test')->middleware('throttle:platform-email-test')->name('test');
 					Route::get('{key}/{locale}/versions', 'versions')->name('versions');
 					Route::post('{key}/{locale}/versions/{version}/restore', 'restore')->whereNumber('version')->name('restore');
+				});
+
+				// PLATFORM ENGAGEMENT - Socialeaz's own scheduled emails to its subscribers (weekly growth,
+				// monthly kickoff, announcements). Platform administrator only: role:admin plus the
+				// manage-platform-engagement gate. Separate from transactional emails and customers' Email Marketing.
+				Route::prefix('platform-engagement')->name('platform-engagement.')->middleware('can:manage-platform-engagement')->group(function () {
+					$E = 'App\\Http\\Controllers\\Admin\\PlatformEngagement\\';
+					Route::get('/', $E.'OverviewController')->name('overview');
+
+					Route::get('campaigns', [$E.'CampaignController', 'index'])->name('campaigns.index');
+					Route::get('campaigns/create', [$E.'CampaignController', 'create'])->name('campaigns.create');
+					Route::post('campaigns', [$E.'CampaignController', 'store'])->name('campaigns.store');
+					Route::post('campaigns/estimate', [$E.'CampaignController', 'estimate'])->middleware('throttle:60,1')->name('campaigns.estimate');
+					Route::get('campaigns/{campaign}', [$E.'CampaignController', 'show'])->whereNumber('campaign')->name('campaigns.show');
+					Route::get('campaigns/{campaign}/edit', [$E.'CampaignController', 'edit'])->whereNumber('campaign')->name('campaigns.edit');
+					Route::put('campaigns/{campaign}', [$E.'CampaignController', 'update'])->whereNumber('campaign')->name('campaigns.update');
+					Route::delete('campaigns/{campaign}', [$E.'CampaignController', 'destroy'])->whereNumber('campaign')->name('campaigns.destroy');
+					foreach (['activate', 'pause', 'archive', 'duplicate'] as $action) {
+						Route::post('campaigns/{campaign}/'.$action, [$E.'CampaignController', $action])->whereNumber('campaign')->name('campaigns.'.$action);
+					}
+					Route::post('campaigns/{campaign}/run-now', [$E.'CampaignController', 'runNow'])->whereNumber('campaign')->name('campaigns.run-now');
+					Route::get('campaigns/{campaign}/dry-run', [$E.'CampaignController', 'dryRun'])->whereNumber('campaign')->middleware('throttle:20,1')->name('campaigns.dry-run');
+					Route::post('campaigns/{campaign}/test', [$E.'CampaignController', 'test'])->whereNumber('campaign')->middleware('throttle:engagement-test')->name('campaigns.test');
+
+					Route::get('templates', [$E.'TemplateController', 'index'])->name('templates.index');
+					Route::post('templates', [$E.'TemplateController', 'store'])->name('templates.store');
+					Route::put('templates/{template}', [$E.'TemplateController', 'update'])->whereNumber('template')->name('templates.update');
+					Route::post('templates/{template}/copy', [$E.'TemplateController', 'copy'])->whereNumber('template')->name('templates.copy');
+					Route::delete('templates/{template}', [$E.'TemplateController', 'destroy'])->whereNumber('template')->name('templates.destroy');
+					Route::get('templates/{template}/{locale}', [$E.'TemplateController', 'edit'])->whereNumber('template')->where('locale', 'en|ar')->name('templates.edit');
+					Route::post('templates/{template}/{locale}/draft', [$E.'TemplateController', 'saveDraft'])->whereNumber('template')->where('locale', 'en|ar')->name('templates.draft');
+					Route::post('templates/{template}/{locale}/publish', [$E.'TemplateController', 'publish'])->whereNumber('template')->where('locale', 'en|ar')->name('templates.publish');
+					Route::post('templates/{template}/{locale}/discard', [$E.'TemplateController', 'discard'])->whereNumber('template')->where('locale', 'en|ar')->name('templates.discard');
+					Route::post('templates/{template}/{locale}/duplicate', [$E.'TemplateController', 'duplicate'])->whereNumber('template')->where('locale', 'en|ar')->name('templates.duplicate');
+					Route::post('templates/{template}/{locale}/preview', [$E.'TemplateController', 'preview'])->whereNumber('template')->where('locale', 'en|ar')->middleware('throttle:platform-email-preview')->name('templates.preview');
+					Route::post('templates/{template}/{locale}/test', [$E.'TemplateController', 'test'])->whereNumber('template')->where('locale', 'en|ar')->middleware('throttle:engagement-test')->name('templates.test');
+					Route::get('templates/{template}/{locale}/versions', [$E.'TemplateController', 'versions'])->whereNumber('template')->where('locale', 'en|ar')->name('templates.versions');
+					Route::post('templates/{template}/{locale}/versions/{version}/restore', [$E.'TemplateController', 'restore'])->whereNumber(['template', 'version'])->where('locale', 'en|ar')->name('templates.restore');
+
+					Route::get('audience', [$E.'AudienceController', 'index'])->name('audience');
+					Route::get('segments', [$E.'SegmentController', 'index'])->name('segments.index');
+					Route::get('segments/create', [$E.'SegmentController', 'create'])->name('segments.create');
+					Route::post('segments', [$E.'SegmentController', 'store'])->name('segments.store');
+					Route::get('segments/{segment}/edit', [$E.'SegmentController', 'edit'])->whereNumber('segment')->name('segments.edit');
+					Route::put('segments/{segment}', [$E.'SegmentController', 'update'])->whereNumber('segment')->name('segments.update');
+					Route::delete('segments/{segment}', [$E.'SegmentController', 'destroy'])->whereNumber('segment')->name('segments.destroy');
+					Route::post('audience/categories', [$E.'AudienceController', 'storeCategory'])->name('categories.store');
+					Route::put('audience/categories/{category}', [$E.'AudienceController', 'updateCategory'])->whereNumber('category')->name('categories.update');
+					Route::post('audience/suppressions', [$E.'AudienceController', 'suppress'])->name('suppressions.store');
+					Route::delete('audience/suppressions', [$E.'AudienceController', 'unsuppress'])->name('suppressions.destroy');
+
+					Route::get('executions', [$E.'ExecutionController', 'index'])->name('executions.index');
+					Route::get('executions/{execution}', [$E.'ExecutionController', 'show'])->whereNumber('execution')->name('executions.show');
+
+					Route::get('settings', [$E.'SettingsController', 'show'])->name('settings');
+					Route::put('settings', [$E.'SettingsController', 'update'])->name('settings.update');
 				});
 			});
 

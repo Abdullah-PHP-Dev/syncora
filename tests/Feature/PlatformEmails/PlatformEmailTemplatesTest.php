@@ -85,7 +85,7 @@ class PlatformEmailTemplatesTest extends TestCase
     public function test_every_built_in_default_is_a_valid_template_in_both_languages(): void
     {
         $registry = app(TemplateRegistry::class);
-        $this->assertCount(68, $registry->all()); // +1: support.new_signup (team alert); +3: post approval; +3: renewal (renewing, failed, cancelled)
+        $this->assertCount(71, $registry->all()); // +1: support.new_signup (team alert); +3: post approval; +3: renewal (renewing, failed, cancelled); +3: post scheduled, new comment, new message
         foreach (array_keys($registry->all()) as $key) {
             foreach (TemplateRegistry::LOCALES as $locale) {
                 $content = app(TemplateValidator::class)->validate($key, $registry->defaults($key, $locale));

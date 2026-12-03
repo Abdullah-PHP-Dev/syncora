@@ -35,3 +35,7 @@
 .pe-note{font-size:12px;color:var(--theme-muted,#626498);background:#f8f9fc;border-radius:10px;padding:10px 12px;margin:0}
 .pe-choice[hidden]{display:none}
 .pe-step h2{display:flex;align-items:center}.pe-step-num{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;line-height:1}
+
+/* Platform Engagement: "show this block only if…" row */
+.pee-cond { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: 0 0 .5rem; font-size: .78rem; color: #6B7385; }
+.pee-cond .form-select, .pee-cond .form-control { width: auto; min-width: 120px; }

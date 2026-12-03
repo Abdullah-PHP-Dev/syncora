@@ -42,6 +42,7 @@
                     $links[] = ['plans.index', 'Subscription plans', 'bx-crown', 'plans.*'];
                     $links[] = ['admin.apis.index', 'API Integrations', 'bx-code-alt', 'admin.apis.*'];
                     $links[] = ['admin.platform-emails.index', __('platform_emails.title'), 'bx-envelope', 'admin.platform-emails.*'];
+                    $links[] = ['admin.platform-engagement.overview', __('engagement.title'), 'bx-rocket', 'admin.platform-engagement.*'];
                 }
             @endphp
             @foreach($links as [$route, $label, $icon, $match])

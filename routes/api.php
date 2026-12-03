@@ -178,6 +178,11 @@ Route::get('/user', function (Request $request) {
     // one) - see SendGridWebhookController/SendGridWebhookService for how
     // the right subaccount is identified without a URL segment.
     Route::post('/webhooks/sendgrid/events', [\App\Http\Controllers\Api\EmailMarketing\SendGridWebhookController::class, 'receive'])->name('email_marketing.sendgrid.receive');
+
+    // Platform Engagement (Socialeaz's own emails to subscribers): a separate SendGrid stream with its
+    // own signing key - never the customers' Email Marketing webhook above. Off unless configured.
+    Route::post('/webhooks/engagement/sendgrid', [\App\Http\Controllers\Api\PlatformEngagement\EngagementWebhookController::class, 'sendgrid'])
+        ->middleware('throttle:engagement-webhook')->name('engagement.webhooks.sendgrid');
 // });
 
 // CRM lead capture for website forms / form tools (token = workspace secret; see CRM settings).
