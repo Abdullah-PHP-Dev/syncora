@@ -61,6 +61,11 @@ callback tests. Verified duplicate fulfillment protection, ignored forged status
 amount/currency/reference mismatches, normal CSRF-exempt POST delivery, early
 notification retry, provider outage recovery, and Tamara authorise/capture.
 No member remained silent.
+2026-12-03: all 33 shared callback tests passed against the same Tap, ClickPay
+and Tamara mocks after adding Paymob. The Paymob suite uses Laravel HTTP fakes and
+exercises the real checkout and callback code, including signed sale and capture
+events, validation mismatches, declines and retry attempts. KSA sandbox callback
+delivery and method-specific payloads still require a merchant test checkout.
 <!-- end:observations -->
 
 ## What didn't work

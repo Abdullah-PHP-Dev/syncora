@@ -7,6 +7,7 @@ use App\Models\WalletTransaction;
 use App\Services\Payments\PaymentCallbackService;
 use App\Services\Payments\PaymentCallbackUrl;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
 class PaymentCallbackController extends Controller
@@ -26,17 +27,35 @@ class PaymentCallbackController extends Controller
         abort_unless($transaction && is_string($transaction->meta['callback_token'] ?? null) &&
             hash_equals($transaction->meta['callback_token'], $token), 403);
         abort_unless($transaction->category === 'subscription', 422);
+        $notification = $request->query('notification') === '1';
+        $paymobNotification = $notification && $transaction->payment_gateway === 'paymob';
         try {
-            $transaction = $payments->synchronize($transaction);
+            if ($paymobNotification) {
+                abort_unless($request->isMethod('post'), 405);
+                // Laravel's input middleware can mutate whitespace and empty strings in signed data.
+                $body = json_decode($request->getContent(), true);
+                abort_unless(is_array($body), 400);
+                $transaction = $payments->processPaymobNotification($transaction, $body, $request->query('hmac'));
+            } else {
+                $transaction = $payments->synchronize($transaction);
+            }
         } catch (Throwable $exception) {
+            if ($paymobNotification && $exception instanceof HttpExceptionInterface) {
+                $code = $exception->getStatusCode();
+
+                return response()->json(['status' => $code === 503 ? 'pending' : 'invalid'], $code, $this->headers());
+            }
             report($exception);
+            if ($paymobNotification) {
+                return response()->json(['status' => 'pending'], 503, $this->headers());
+            }
             // Timeouts and mismatches do not prove payment failure.
             $transaction->refresh();
         }
         $status = $transaction->fulfilled_at ? 'paid' : ($transaction->status === 'rejected' ? 'failed' : 'pending');
-        if ($request->query('notification') === '1') {
+        if ($notification) {
             // Retry early notifications and temporarily unavailable confirmations.
-            return response()->json(['status' => $status], $status === 'pending' ? 503 : 200, $this->headers());
+            return response()->json(['status' => $status], $status === 'pending' && ! $paymobNotification ? 503 : 200, $this->headers());
         }
         $notice = match ($status) {
             'paid' => ['type' => 'success', 'title' => __('subscriptions.payment_success_title'),
