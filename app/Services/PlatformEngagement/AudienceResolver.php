@@ -32,7 +32,7 @@ class AudienceResolver
     /** @var array<int, ?array> segment id => rules (loaded once per run) */
     private array $segments = [];
 
-    public function __construct(private PreferenceService $preferences, private PackageAccessService $access, private SegmentRules $rules) {}
+    public function __construct(private PreferenceService $preferences, private PackageAccessService $access, private SegmentRules $rules, private LifecycleTriggers $triggers) {}
 
     public function normalize(array $input): array
     {
@@ -55,8 +55,10 @@ class AudienceResolver
     }
 
     /**
-     * Calls $fn(User $person, ?string $reason) for everyone in the segment, in chunks. $reason is
-     * null when the person may be emailed, otherwise why not.
+     * Calls $fn(User $person, ?string $reason, ?string $episode) for everyone in the segment, in chunks.
+     * $reason is null when the person may be emailed, otherwise why not. $episode is set for a
+     * lifecycle-triggered campaign (LifecycleTriggers): only people who are in the stage now and
+     * haven't had it for this episode are included.
      */
     public function each(EngagementCampaign $campaign, callable $fn): void
     {
@@ -65,13 +67,13 @@ class AudienceResolver
         $this->segments = []; // always the segment as saved now (long-running workers)
         $this->owners()->chunkById(max(50, (int) EngagementSettings::get('batch_size')), function (Collection $owners) use ($campaign, $category, $fn, &$seen) {
             $members = $campaign->recipient_mode === 'owners_and_team' ? $this->teamMembers($owners->pluck('id')->all()) : collect();
-            foreach ($this->evaluate($owners, $members, $campaign, $category) as [$person, $reason]) {
+            foreach ($this->evaluate($owners, $members, $campaign, $category) as [$person, $reason, $episode]) {
                 $email = mb_strtolower(trim((string) $person->email));
                 if (isset($seen['u'.$person->id]) || ($email !== '' && isset($seen['e'.$email]))) {
                     continue; // one email per person and per address
                 }
                 $seen['u'.$person->id] = $seen['e'.$email] = true;
-                $fn($person, $reason);
+                $fn($person, $reason, $episode);
             }
         });
     }
@@ -82,7 +84,7 @@ class AudienceResolver
         $eligible = 0;
         $excluded = [];
         $list = [];
-        $this->each($campaign, function (User $person, ?string $reason) use (&$eligible, &$excluded, &$list, $samples) {
+        $this->each($campaign, function (User $person, ?string $reason, ?string $episode = null) use (&$eligible, &$excluded, &$list, $samples) {
             $reason ? $excluded[$reason] = ($excluded[$reason] ?? 0) + 1 : $eligible++;
             if (count($list) < $samples) {
                 $list[] = ['id' => $person->id, 'name' => $person->name, 'email' => $person->email, 'locale' => $this->locale($person), 'reason' => $reason];
@@ -100,6 +102,25 @@ class AudienceResolver
         $choice = $this->preferences->choices([$person->id], $category)->get($person->id);
 
         return $this->eligibility($person, $category, $choice, EmailSuppression::blocks($person->email));
+    }
+
+    /** Re-checked right before sending a triggered campaign: still in the same stage and episode? */
+    public function stillInTrigger(User $person, EngagementCampaign $campaign, ?string $episode): bool
+    {
+        if (! LifecycleTriggers::isTriggered($campaign)) {
+            return true;
+        }
+        $isUpgrade = ($campaign->trigger['type'] ?? '') === 'upgrade';
+        $recent = $isUpgrade && isset($this->triggers->recentTransactional([$person->id])[$person->id]);
+        $now = $this->triggers->episode($campaign, $person, true, $this->access->subscription($person), $this->lastActive($person), $recent);
+
+        return $now !== null && $now === $episode;
+    }
+
+    /** The latest of last_active_at and the last sign-in (null = unknown). */
+    public function lastActive(User $person): ?Carbon
+    {
+        return $this->activity(collect([$person]))[$person->id] ?? null;
     }
 
     public function locale(User $person): string
@@ -129,7 +150,7 @@ class AudienceResolver
         return $rows->filter(fn ($r) => $people->has($r->user_id))->map(fn ($r) => [$people[$r->user_id], (int) $r->owner_id])->values();
     }
 
-    /** @return array<int, array{0: User, 1: ?string}> */
+    /** @return array<int, array{0: User, 1: ?string, 2: ?string}> person, reason, episode */
     private function evaluate(Collection $owners, Collection $members, EngagementCampaign $campaign, EngagementCategory $category): array
     {
         $audience = $campaign->audience ?: ['plan' => 'all'];
@@ -143,7 +164,11 @@ class AudienceResolver
         $segment = $this->segment($audience['segment_id'] ?? null);
         $counts = $segment && $this->rules->usesBusinessCounts($segment) ? $this->businessCounts($owners->pluck('id')->all()) : [];
 
+        $triggered = LifecycleTriggers::isTriggered($campaign);
+        $recent = $triggered && ($campaign->trigger['type'] ?? '') === 'upgrade' ? $this->triggers->recentTransactional($owners->pluck('id')->all()) : [];
+
         $out = [];
+        $episodes = [];
         foreach ($people as [$person, $ownerId]) {
             if (! $this->inPlan($audience, $subscriptions->get($ownerId)) || ! $this->inActivity($audience, $activity[$person->id] ?? null)) {
                 continue; // outside the segment: not part of this audience at all
@@ -151,7 +176,20 @@ class AudienceResolver
             if ($segment && ! $this->rules->matches($segment, $this->facts($person, $subscriptions->get($ownerId), $activity[$person->id] ?? null, $counts[$ownerId] ?? []))) {
                 continue;
             }
-            $out[] = [$person, $this->eligibility($person, $category, $choices->get($person->id), $suppressed->has(mb_strtolower(trim((string) $person->email))))];
+            $episode = null;
+            if ($triggered) {
+                $episode = $this->triggers->episode($campaign, $person, $person->id === $ownerId, $subscriptions->get($ownerId), $activity[$person->id] ?? null, isset($recent[$ownerId]));
+                if ($episode === null) {
+                    continue; // not in the lifecycle stage today
+                }
+                $episodes[$person->id] = $episode;
+            }
+            $out[] = [$person, $this->eligibility($person, $category, $choices->get($person->id), $suppressed->has(mb_strtolower(trim((string) $person->email)))), $episode];
+        }
+        if ($triggered && $campaign->id) {
+            // Already had it for this episode: not part of today's audience.
+            $handled = $this->triggers->handled($campaign, $episodes);
+            $out = array_values(array_filter($out, fn ($row) => ! isset($handled[$row[0]->id])));
         }
 
         return $out;

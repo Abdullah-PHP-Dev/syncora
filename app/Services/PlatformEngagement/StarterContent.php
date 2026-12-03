@@ -25,6 +25,9 @@ class StarterContent
             $c('educational', 'Guides and webinars', 'أدلة وندوات', 'How-to guides, tutorials and webinar invitations.', 'أدلة تعليمية ودروس ودعوات للندوات.', 'opt_in', 50),
             $c('announcements', 'Announcements', 'الإعلانات', 'Important news about Socialeaz.', 'أخبار مهمة عن Socialeaz.', 'opt_in', 60),
             $c('promotions', 'Offers and promotions', 'العروض', 'Discounts and special offers.', 'الخصومات والعروض الخاصة.', 'opt_in', 70),
+            // Phase 4 lifecycle emails (both consent "opt_out": about the subscriber's own account; an admin can change it).
+            $c('reengagement', 'Getting back on track', 'العودة إلى المسار', 'A reminder with a next step when you haven\'t used Socialeaz for a while.', 'تذكير مع خطوة تالية عندما لا تستخدم Socialeaz لفترة.', 'opt_out', 26),
+            $c('plan_recommendations', 'Plan recommendations', 'توصيات الباقات', 'Suggestions about the plan that fits how you use Socialeaz.', 'اقتراحات حول الباقة المناسبة لطريقة استخدامك لـ Socialeaz.', 'opt_out', 27),
             $c('custom', 'Other updates', 'تحديثات أخرى', 'Occasional updates that don\'t fit another category.', 'تحديثات متفرقة لا تندرج تحت فئة أخرى.', 'opt_in', 80),
         ];
     }
@@ -54,6 +57,114 @@ class StarterContent
                 'campaign_fields' => ['report_period' => 'previous_month', 'skip_without_data' => ['posts_published', 'scheduled_posts', 'crm_updates']],
                 'content' => ['en' => self::summaryEn(), 'ar' => self::summaryAr()],
             ],
+            // Phase 4. Lifecycle-triggered, checked every day at 10:00; each person once per stage.
+            're_engagement' => [
+                'name' => 'Re-engagement', 'description' => 'For people who haven\'t used Socialeaz for a while: their own figures and one next step.',
+                'category' => 'reengagement',
+                'campaigns' => array_map(fn ($days) => [
+                    'name' => "Re-engagement: inactive {$days} days", 'schedule' => ['type' => 'weekly', 'days' => [0, 1, 2, 3, 4, 5, 6], 'time' => '10:00'],
+                    'fields' => ['trigger' => ['type' => 'inactive', 'days' => $days, 'window' => 7], 'report_period' => 'previous_30_days'],
+                ], [7, 15, 30]),
+                'content' => ['en' => self::reengagementEn(), 'ar' => self::reengagementAr()],
+            ],
+            'upgrade_recommendation' => [
+                'name' => 'Upgrade Recommendation', 'description' => 'Active owners on a free plan: what they did in the last 30 days and a link to compare plans.',
+                'category' => 'plan_recommendations',
+                'campaigns' => [[
+                    'name' => 'Upgrade recommendation (free plan)', 'schedule' => ['type' => 'weekly', 'days' => [0, 1, 2, 3, 4, 5, 6], 'time' => '10:00'],
+                    'audience' => ['plan' => 'free'],
+                    'fields' => ['trigger' => ['type' => 'upgrade', 'after_days' => 14], 'report_period' => 'previous_30_days'],
+                ]],
+                'content' => ['en' => self::upgradeEn(), 'ar' => self::upgradeAr()],
+            ],
+        ];
+    }
+
+    private static function reengagementEn(): array
+    {
+        return [
+            'subject' => '{{ first_name }}, pick up where you left off',
+            'preheader' => 'One next step to get going again on {{ application_name }}.',
+            'heading' => 'Pick up where you left off',
+            'blocks' => [
+                ['type' => 'text', 'text' => 'Hi {{ first_name }}, it has been {{ days_inactive }} days since you last used {{ application_name }}.', 'show_if' => ['var' => 'days_inactive', 'op' => 'filled', 'value' => '']],
+                ['type' => 'card', 'rows' => [
+                    ['label' => 'Posts published (last 30 days)', 'value' => '{{ posts_published }}'],
+                    ['label' => 'Posts scheduled', 'value' => '{{ scheduled_posts }}'],
+                    ['label' => 'Connected accounts', 'value' => '{{ connected_accounts }}'],
+                    ['label' => 'Open deals', 'value' => '{{ open_deals }}'],
+                ]],
+                ['type' => 'heading', 'text' => 'Your next step'],
+                ['type' => 'text', 'text' => '{{ recommendation }}'],
+            ],
+            'cta_text' => 'Open your dashboard', 'cta_url' => '{{ dashboard_url }}',
+            'secondary_text' => '', 'secondary_url' => '', 'footer' => '',
+        ];
+    }
+
+    private static function reengagementAr(): array
+    {
+        return [
+            'subject' => '{{ first_name }}، أكمل من حيث توقفت',
+            'preheader' => 'خطوة تالية واحدة للعودة إلى {{ application_name }}.',
+            'heading' => 'أكمل من حيث توقفت',
+            'blocks' => [
+                ['type' => 'text', 'text' => 'مرحبًا {{ first_name }}، مرّ {{ days_inactive }} يومًا منذ آخر استخدام لك لـ {{ application_name }}.', 'show_if' => ['var' => 'days_inactive', 'op' => 'filled', 'value' => '']],
+                ['type' => 'card', 'rows' => [
+                    ['label' => 'المنشورات المنشورة (آخر 30 يومًا)', 'value' => '{{ posts_published }}'],
+                    ['label' => 'المنشورات المجدولة', 'value' => '{{ scheduled_posts }}'],
+                    ['label' => 'الحسابات المتصلة', 'value' => '{{ connected_accounts }}'],
+                    ['label' => 'الصفقات المفتوحة', 'value' => '{{ open_deals }}'],
+                ]],
+                ['type' => 'heading', 'text' => 'خطوتك التالية'],
+                ['type' => 'text', 'text' => '{{ recommendation }}'],
+            ],
+            'cta_text' => 'افتح لوحة التحكم', 'cta_url' => '{{ dashboard_url }}',
+            'secondary_text' => '', 'secondary_url' => '', 'footer' => '',
+        ];
+    }
+
+    private static function upgradeEn(): array
+    {
+        return [
+            'subject' => 'Is it time for a bigger plan, {{ first_name }}?',
+            'preheader' => 'What you did on {{ application_name }} in the last 30 days.',
+            'heading' => 'You\'re making good use of {{ application_name }}',
+            'blocks' => [
+                ['type' => 'text', 'text' => 'Hi {{ first_name }}, you have been active on the {{ subscription_plan }} plan. Here is what you did in the last 30 days:'],
+                ['type' => 'card', 'rows' => [
+                    ['label' => 'Posts published', 'value' => '{{ posts_published }}'],
+                    ['label' => 'Posts scheduled', 'value' => '{{ scheduled_posts }}'],
+                    ['label' => 'Connected accounts', 'value' => '{{ connected_accounts }}'],
+                    ['label' => 'New leads', 'value' => '{{ leads_generated }}'],
+                ]],
+                ['type' => 'text', 'text' => '{{ recommendation }}'],
+                ['type' => 'text', 'text' => 'Compare the plans to see which one fits how you work now.'],
+            ],
+            'cta_text' => 'Compare plans', 'cta_url' => '{{ plans_url }}',
+            'secondary_text' => '', 'secondary_url' => '', 'footer' => '',
+        ];
+    }
+
+    private static function upgradeAr(): array
+    {
+        return [
+            'subject' => 'هل حان وقت باقة أكبر يا {{ first_name }}؟',
+            'preheader' => 'ما أنجزته على {{ application_name }} في آخر 30 يومًا.',
+            'heading' => 'أنت تستفيد جيدًا من {{ application_name }}',
+            'blocks' => [
+                ['type' => 'text', 'text' => 'مرحبًا {{ first_name }}، كنت نشطًا على باقة {{ subscription_plan }}. إليك ما أنجزته في آخر 30 يومًا:'],
+                ['type' => 'card', 'rows' => [
+                    ['label' => 'المنشورات المنشورة', 'value' => '{{ posts_published }}'],
+                    ['label' => 'المنشورات المجدولة', 'value' => '{{ scheduled_posts }}'],
+                    ['label' => 'الحسابات المتصلة', 'value' => '{{ connected_accounts }}'],
+                    ['label' => 'العملاء المحتملون الجدد', 'value' => '{{ leads_generated }}'],
+                ]],
+                ['type' => 'text', 'text' => '{{ recommendation }}'],
+                ['type' => 'text', 'text' => 'قارن الباقات لترى أيها يناسب طريقة عملك الآن.'],
+            ],
+            'cta_text' => 'قارن الباقات', 'cta_url' => '{{ plans_url }}',
+            'secondary_text' => '', 'secondary_url' => '', 'footer' => '',
         ];
     }
 
@@ -249,20 +360,32 @@ class StarterContent
                 }
             }
 
-            // Report settings exist from Phase 2 on; on an older schema they are filled in when the column arrives.
-            $fields = array_map(fn ($v) => is_array($v) ? json_encode($v) : $v, array_filter($starter['campaign_fields'] ?? [], fn ($k) => $hasColumn($k), ARRAY_FILTER_USE_KEY));
-            $existing = $db('engagement_campaigns')->where('name', $starter['campaign'])->first();
-            if (! $existing) {
-                $db('engagement_campaigns')->insert($fields + [
-                    'name' => $starter['campaign'], 'description' => $starter['description'],
-                    'engagement_category_id' => $db('engagement_categories')->where('key', $starter['category'])->value('id'),
-                    'engagement_template_id' => $templateId, 'status' => 'draft', 'recipient_mode' => 'owners',
-                    'audience' => json_encode(['plan' => 'all']), 'schedule' => json_encode($starter['schedule']),
-                    'timezone' => config('engagement.defaults.timezone', 'Asia/Riyadh'), 'send_mode' => 'campaign_time', 'default_locale' => 'en',
-                    'catch_up_hours' => (int) config('engagement.defaults.catch_up_hours', 6), 'created_at' => $now, 'updated_at' => $now,
-                ]);
-            } elseif ($fields && $existing->status === 'draft' && $hasColumn('skip_without_data') && $existing->skip_without_data === null) {
-                $db('engagement_campaigns')->where('id', $existing->id)->update($fields);
+            // One campaign per starter, or several sharing the template (the lifecycle stages).
+            $campaigns = $starter['campaigns'] ?? [['name' => $starter['campaign'], 'schedule' => $starter['schedule'], 'fields' => $starter['campaign_fields'] ?? []]];
+            foreach ($campaigns as $campaign) {
+                // Columns from later phases are filled in only once they exist.
+                $fields = array_map(fn ($v) => is_array($v) ? json_encode($v) : $v, array_filter($campaign['fields'] ?? [], fn ($k) => $hasColumn($k), ARRAY_FILTER_USE_KEY));
+                if (isset($campaign['fields']['trigger']) && ! $hasColumn('trigger')) {
+                    continue; // a lifecycle campaign without its trigger would email everyone
+                }
+                $existing = $db('engagement_campaigns')->where('name', $campaign['name'])->first();
+                if (! $existing) {
+                    $db('engagement_campaigns')->insert($fields + [
+                        'name' => $campaign['name'], 'description' => $starter['description'],
+                        'engagement_category_id' => $db('engagement_categories')->where('key', $starter['category'])->value('id'),
+                        'engagement_template_id' => $templateId, 'status' => 'draft', 'recipient_mode' => 'owners',
+                        'audience' => json_encode($campaign['audience'] ?? ['plan' => 'all']), 'schedule' => json_encode($campaign['schedule']),
+                        'timezone' => config('engagement.defaults.timezone', 'Asia/Riyadh'), 'send_mode' => 'campaign_time', 'default_locale' => 'en',
+                        'catch_up_hours' => (int) config('engagement.defaults.catch_up_hours', 6), 'created_at' => $now, 'updated_at' => $now,
+                    ]);
+                } elseif ($existing->status === 'draft') {
+                    // A starter draft gets back settings a rollback removed (above all its trigger:
+                    // without it a lifecycle campaign would reach everyone). Set values are kept.
+                    $missing = array_filter($fields, fn ($value, $column) => $existing->{$column} === null, ARRAY_FILTER_USE_BOTH);
+                    if ($missing) {
+                        $db('engagement_campaigns')->where('id', $existing->id)->update($missing);
+                    }
+                }
             }
         }
     }

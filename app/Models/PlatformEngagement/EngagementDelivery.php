@@ -24,7 +24,7 @@ class EngagementDelivery extends Model
 
     protected $fillable = [
         'engagement_execution_id', 'engagement_campaign_id', 'user_id', 'email', 'locale', 'status', 'reason', 'scheduled_for',
-        'dispatched_at', 'attempts', 'provider_message_id', 'error', 'sent_at', 'failed_at',
+        'dispatched_at', 'attempts', 'provider_message_id', 'error', 'sent_at', 'failed_at', 'episode',
         'delivered_at', 'opened_at', 'clicked_at', 'bounced_at', 'complained_at', 'unsubscribed_at',
     ];
 

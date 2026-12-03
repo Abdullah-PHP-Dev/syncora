@@ -69,6 +69,14 @@
                         @endforeach
                     </div>
                     <small class="pee-hint">{{ __('engagement.form.skip_without_data_hint') }}</small></fieldset>
+
+                {{-- AI recommendation: replaces the rule-based {{ recommendation }} text (fallback when off or failing). --}}
+                <div class="account-field full">
+                    <input type="hidden" name="ai_recommendation" value="0">
+                    <label class="pen-inline"><input type="checkbox" name="ai_recommendation" value="1" @checked(old('ai_recommendation', $campaign->ai_recommendation))> {{ __('engagement.form.ai_recommendation') }}</label>
+                    <small class="pee-hint d-block">{{ __('engagement.form.ai_recommendation_hint') }}</small>
+                    @unless($aiEnabled)<small class="pee-hint d-block">{{ __('engagement.form.ai_disabled_hint') }} <a href="{{ route('admin.platform-engagement.settings') }}">{{ __('engagement.nav.settings') }}</a></small>@endunless
+                </div>
             </section>
 
             <section class="account-card account-section" id="step-language">
@@ -82,7 +90,22 @@
 
             <section class="account-card account-section" id="step-audience">
                 <h2 class="pee-h2">{{ __('engagement.form.steps.audience') }}</h2>
+                @php($tr = (array) old('trigger', $campaign->trigger ?? []))
                 <div class="pen-grid">
+                    {{-- Lifecycle trigger: only people who just entered the stage, once per episode. --}}
+                    <div class="account-field"><label for="f-trigger">{{ __('engagement.form.trigger') }}</label>
+                        <select id="f-trigger" class="form-select" name="trigger[type]" data-pen-trigger>
+                            <option value="none">{{ __('engagement.triggers.none') }}</option>
+                            @foreach(\App\Services\PlatformEngagement\LifecycleTriggers::TYPES as $t)<option value="{{ $t }}" @selected(($tr['type'] ?? '') === $t)>{{ __('engagement.triggers.'.$t) }}</option>@endforeach
+                        </select></div>
+                    <div class="account-field" data-pen-show="trigger-inactive"><label for="f-tr-days">{{ __('engagement.form.trigger_days') }}</label>
+                        <input id="f-tr-days" class="form-control" type="number" min="1" max="365" name="trigger[days]" value="{{ $tr['days'] ?? 7 }}"></div>
+                    <div class="account-field" data-pen-show="trigger-inactive"><label for="f-tr-window">{{ __('engagement.form.trigger_window') }}</label>
+                        <input id="f-tr-window" class="form-control" type="number" min="1" max="30" name="trigger[window]" value="{{ $tr['window'] ?? 7 }}"></div>
+                    <div class="account-field" data-pen-show="trigger-upgrade"><label for="f-tr-after">{{ __('engagement.form.trigger_after_days') }}</label>
+                        <input id="f-tr-after" class="form-control" type="number" min="0" max="365" name="trigger[after_days]" value="{{ $tr['after_days'] ?? 14 }}"></div>
+                    <p class="pee-hint full">{{ __('engagement.form.trigger_hint') }}</p>
+                    <p class="pee-hint full">{{ __('engagement.form.trigger_transactional_hint') }}</p>
                     <div class="account-field"><label for="f-mode">{{ __('engagement.form.recipients') }}</label>
                         <select id="f-mode" class="form-select" name="recipient_mode">
                             @foreach(\App\Models\PlatformEngagement\EngagementCampaign::RECIPIENT_MODES as $m)<option value="{{ $m }}" @selected(old('recipient_mode', $campaign->recipient_mode) === $m)>{{ __('engagement.recipient_modes.'.$m) }}</option>@endforeach
@@ -187,10 +210,11 @@
     var form = document.getElementById('pen-campaign');
     if (!form) return;
     function toggle() {
-        var type = form.querySelector('[data-pen-type]').value, plan = form.querySelector('[data-pen-plan]').value;
+        var type = form.querySelector('[data-pen-type]').value, plan = form.querySelector('[data-pen-plan]').value,
+            trigger = 'trigger-' + form.querySelector('[data-pen-trigger]').value;
         form.querySelectorAll('[data-pen-show]').forEach(function (el) {
             var keys = el.getAttribute('data-pen-show').split(' ');
-            el.style.display = (keys.indexOf(type) !== -1 || keys.indexOf(plan) !== -1) ? '' : 'none';
+            el.style.display = (keys.indexOf(type) !== -1 || keys.indexOf(plan) !== -1 || keys.indexOf(trigger) !== -1) ? '' : 'none';
         });
     }
     var timer;

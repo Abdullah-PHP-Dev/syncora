@@ -284,12 +284,12 @@ class BusinessReportsTest extends TestCase
         $migration->down();
         $this->assertFalse(Schema::hasColumn('engagement_campaigns', 'report_period'));
         $this->assertFalse(collect(Schema::getIndexes('posts'))->contains(fn ($i) => $i['name'] === 'posts_user_status_published_index'));
-        $this->assertSame(3, EngagementCampaign::count(), 'starter content is kept');
+        $this->assertSame(7, EngagementCampaign::count(), 'starter content is kept');
 
         $migration->up();
         $migration->up(); // re-runnable
         $this->assertTrue(Schema::hasColumn('engagement_campaigns', 'skip_without_data'));
         $this->assertSame(['posts_published', 'scheduled_posts', 'crm_updates'], $this->summary()->skip_without_data, 'a draft starter gets its report settings back');
-        $this->assertSame(3, EngagementCampaign::count());
+        $this->assertSame(7, EngagementCampaign::count());
     }
 }

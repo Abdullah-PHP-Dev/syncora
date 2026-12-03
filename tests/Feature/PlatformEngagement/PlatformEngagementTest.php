@@ -87,17 +87,19 @@ class PlatformEngagementTest extends TestCase
 
     public function test_starter_campaigns_are_drafts_with_valid_published_english_and_arabic_templates(): void
     {
-        $this->assertSame(9, EngagementCategory::count());
-        $this->assertSame(['monthly_report', 'performance_report', 'weekly_growth'], EngagementCategory::where('consent_basis', 'opt_out')->orderBy('key')->pluck('key')->all());
-        $this->assertSame(['draft', 'draft', 'draft'], EngagementCampaign::pluck('status')->all(), 'nothing is sent until an admin activates it');
+        $this->assertSame(11, EngagementCategory::count());
+        $this->assertSame(['monthly_report', 'performance_report', 'plan_recommendations', 'reengagement', 'weekly_growth'], EngagementCategory::where('consent_basis', 'opt_out')->orderBy('key')->pluck('key')->all());
+        $this->assertSame(array_fill(0, 7, 'draft'), EngagementCampaign::pluck('status')->all(), 'nothing is sent until an admin activates it');
+        // Lifecycle starters always carry their trigger (never "everyone, every day").
+        $this->assertSame(4, EngagementCampaign::whereNotNull('trigger')->count());
         foreach (StarterContent::templates() as $starter) {
             $template = EngagementTemplate::where('name', $starter['name'])->firstOrFail();
             $this->assertEqualsCanonicalizing(['en', 'ar'], $template->contents->whereNotNull('content')->pluck('locale')->all());
         }
         // Re-running the seed keeps what is there (no duplicates).
         (require database_path('migrations/2026_12_03_100100_seed_platform_engagement_starter_content.php'))->up();
-        $this->assertSame(3, EngagementCampaign::count());
-        $this->assertSame(3, EngagementTemplate::count());
+        $this->assertSame(7, EngagementCampaign::count());
+        $this->assertSame(5, EngagementTemplate::count());
     }
 
     // ── Scheduling ──────────────────────────────────────────────────────────

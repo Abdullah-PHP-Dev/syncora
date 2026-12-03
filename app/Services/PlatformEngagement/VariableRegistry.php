@@ -39,10 +39,13 @@ class VariableRegistry
         'current_year' => 'run date (campaign timezone)',
         'current_date' => 'run date (campaign timezone)',
         'report_period_label' => 'the campaign\'s report period',
+        'recommendation' => 'rule-based from the recipient\'s own figures, or AI-written from them when the campaign enables it',
+        'days_inactive' => 'users.last_active_at / last sign-in',
         'application_name' => 'Email branding',
         'support_email' => 'Email branding',
         'dashboard_url' => 'link',
         'login_url' => 'link',
+        'plans_url' => 'link',
         'preferences_url' => 'signed link',
         'unsubscribe_url' => 'signed link',
     ];
@@ -55,7 +58,7 @@ class VariableRegistry
     /** Operators for "show this block only if…" conditions. */
     public const OPERATORS = ['filled', 'empty', 'gt', 'eq'];
 
-    public function __construct(private PackageAccessService $access, private BusinessReport $report) {}
+    public function __construct(private PackageAccessService $access, private BusinessReport $report, private Recommendations $recommendations, private AudienceResolver $audience) {}
 
     public function names(): array
     {
@@ -105,6 +108,7 @@ class VariableRegistry
             'subscription_status' => __('engagement.plan_status.active', [], $locale),
             'subscription_expiry' => $at->addMonth()->locale($locale)->translatedFormat('j F Y'),
             'preferences_url' => url('/engagement/preferences/sample'), 'unsubscribe_url' => url('/engagement/unsubscribe/sample'),
+            'recommendation' => $this->recommendations->text($business, $locale), 'days_inactive' => '15',
         ]);
     }
 
@@ -116,7 +120,8 @@ class VariableRegistry
         $status = ! $subscription ? 'none' : ($this->access->active($subscription) ? ($subscription->status === 'trial' ? 'trial' : 'active') : 'expired');
         $name = trim((string) $person->name);
 
-        return array_merge($this->general($locale, $occurrence), [
+        $lastActive = $this->audience->lastActive($person);
+        $values = array_merge($this->general($locale, $occurrence), [
             'user_name' => $name,
             'first_name' => (string) (preg_split('/\s+/u', $name)[0] ?? ''),
             'user_email' => (string) $person->email,
@@ -127,7 +132,12 @@ class VariableRegistry
             'subscription_expiry' => $subscription?->end_date ? CarbonImmutable::instance($subscription->end_date)->locale($locale)->translatedFormat('j F Y') : '',
             'preferences_url' => PreferenceService::preferencesUrl($person),
             'unsubscribe_url' => $campaign->category ? PreferenceService::unsubscribeUrl($person, $campaign->category) : '',
+            'days_inactive' => $lastActive ? (string) (int) $lastActive->diffInDays(now(), true) : '',
         ], $this->report->values($person, $campaign, $occurrence, $locale));
+        // Rule-based; CampaignRunner swaps in the AI text for campaigns that enable it.
+        $values['recommendation'] = $this->recommendations->text($values, $locale);
+
+        return $values;
     }
 
     private function general(string $locale, CarbonImmutable $at): array
@@ -144,6 +154,7 @@ class VariableRegistry
             'support_email' => (string) $brand['support_email'],
             'dashboard_url' => Links::localized('/dashboard', $locale),
             'login_url' => Links::localized('/login', $locale),
+            'plans_url' => Links::localized('/subscription/plans', $locale),
         ];
     }
 }

@@ -57,6 +57,12 @@ return [
     ],
 
     'form' => [
+        'ai_recommendation' => 'Write {{ recommendation }} with AI',
+        'ai_recommendation_hint' => 'AI writes the recommendation from the recipient\'s own figures only (never adds a number). If AI is off, over its monthly limit, fails or the recipient has no figures, the rule-based recommendation is used.',
+        'ai_disabled_hint' => 'AI recommendations are switched off in Settings, so the rule-based text is used.',
+        'trigger' => 'Lifecycle trigger', 'trigger_days' => 'Inactive for at least (days)', 'trigger_window' => 'Stop after (days in the stage)', 'trigger_after_days' => 'Signed up at least (days ago)',
+        'trigger_hint' => 'A triggered campaign runs on its schedule (use every day) and only reaches people who have just entered the stage - each person once per stage (for inactivity: once per quiet spell). Unknown activity never matches.',
+        'trigger_transactional_hint' => 'Trial ending, plan expiring/expired and renewal reminders are not offered here: the transactional notifications already send them (mandatory, deduplicated), and usage limits already warn at 80% and 100%. Upgrade recommendations wait a few days after any billing or usage notification.',
         'sections' => 'Sections', 'steps' => ['info' => 'Campaign', 'content' => 'Email content', 'language' => 'Language', 'audience' => 'Audience', 'schedule' => 'Schedule', 'sending' => 'Sending'],
         'name' => 'Campaign name', 'description' => 'Description (internal)', 'category' => 'Category',
         'category_hint' => 'The subscription people can unsubscribe from. Its consent rule decides who may receive it.',
@@ -105,6 +111,7 @@ return [
         'suppressed' => 'Address blocked.', 'unsuppressed' => 'Address removed from the suppression list.',
     ],
     'errors' => [
+        'trigger_needs_recurring' => 'A lifecycle trigger needs a recurring schedule (for example every day).',
         'not_active' => 'Only an active campaign can do this.', 'not_editable' => 'This campaign can no longer be changed.',
         'category_inactive' => 'Its category is switched off.', 'no_published_template' => 'Its template has no published version in the default or fallback language.',
         'no_template_content' => 'The template has no content in that language yet.',
@@ -118,6 +125,11 @@ return [
     ],
 
     'dry_run' => [
+        'trigger' => 'Lifecycle trigger: :trigger. Only people who entered the stage and haven\'t had it for this episode are counted.',
+        'ai_estimate' => 'AI recommendations: up to :calls generations (:model).', 'ai_cost' => 'Estimated cost: :cost.',
+        'ai_over_limit' => ':n recipients are over this month\'s AI limit and would get the rule-based recommendation.',
+        'ai_off' => 'This campaign asks for AI recommendations, but AI is switched off in Settings: the rule-based text will be used.',
+        'recommendation_source' => ['ai' => 'AI recommendation', 'cached' => 'AI recommendation (already generated)', 'fallback' => 'Rule-based recommendation (AI text is written when it sends)', 'rules' => 'Recommendation'],
         'title' => 'Dry run', 'intro' => 'A simulation: who would receive this campaign, who is excluded and why, what the subject looks like, and when it runs. Nothing is sent or stored.',
         'simulate_at' => 'Simulate the run of', 'recalculate' => 'Recalculate',
         'at_hint' => 'Leave empty for the next scheduled run. Enter any date (for example a Monday or the 1st of a month) to check it without waiting or changing the schedule.',
@@ -136,6 +148,7 @@ return [
     ],
 
     'reasons' => [
+        'no_longer_applies' => 'No longer in the lifecycle stage',
         'account_inactive' => 'Account suspended', 'invalid_email' => 'Invalid email address', 'unverified' => 'Email not verified', 'suppressed' => 'Bounced, complained or blocked',
         'category_inactive' => 'Category switched off', 'unsubscribed' => 'Unsubscribed from this category', 'no_consent' => 'Has not agreed to this category',
         'frequency_cap_day' => 'Daily email limit reached', 'frequency_cap_week' => 'Weekly email limit reached', 'missed_window' => 'Too late (missed its window)',
@@ -159,6 +172,7 @@ return [
     ],
 
     'variables' => [
+        'recommendation' => 'Recommended next step', 'days_inactive' => 'Days since last activity', 'plans_url' => 'Link to the plans page',
         'user_name' => 'Recipient\'s full name', 'first_name' => 'Recipient\'s first name', 'user_email' => 'Recipient\'s email',
         'workspace_name' => 'Their first workspace', 'organization_name' => 'Business name (business profile)',
         'subscription_plan' => 'Current plan', 'subscription_status' => 'Plan status', 'subscription_expiry' => 'Plan end date',
@@ -174,6 +188,8 @@ return [
     ],
 
     'variable_help' => [
+        'recommendation' => 'One or two next steps chosen from the recipient\'s own figures (or written by AI from them when the campaign enables it). Never states a figure they don\'t have.',
+        'days_inactive' => 'Whole days since the recipient last used Socialeaz. Empty when unknown.',
         'report_period_label' => 'The period the report covers, in the recipient\'s language.',
         'posts_published' => 'Posts published in the report period (each platform counts once).',
         'scheduled_posts' => 'Posts waiting to be published after the run.',
@@ -244,5 +260,28 @@ return [
         'unsubscribe_title' => 'Unsubscribe', 'unsubscribe_body' => 'Stop receiving ":category" emails from Socialeaz?', 'unsubscribe_confirm' => 'Unsubscribe',
         'unsubscribed_title' => 'You are unsubscribed', 'unsubscribed_body' => 'You won\'t receive ":category" emails anymore.', 'manage_all' => 'Manage all email preferences',
         'link_expired_title' => 'This link isn\'t valid', 'link_expired_body' => 'The link is incomplete or has been changed. Use the link from a recent email.',
+    ],
+    'triggers' => [
+        'none' => 'None (everyone in the audience, every run)', 'inactive' => 'Inactive for N days', 'upgrade' => 'Upgrade recommendation (active free plan)',
+        'describe_inactive' => 'inactive for :days days (reached within the last :window days)', 'describe_upgrade' => 'active on a free plan, signed up :after_days+ days ago',
+    ],
+
+    'recommendations' => [
+        'connect_account' => 'Connect your first social account so you can plan and publish from one place.',
+        'schedule_posts' => 'Nothing is scheduled yet - plan a few posts for the coming days so your audience keeps hearing from you.',
+        'publish_again' => 'You haven\'t published recently. A short post this week is the easiest way to get back in front of your audience.',
+        'follow_up_deals' => 'You have open deals with tasks due - following up this week keeps them moving.',
+        'convert_leads' => 'You received new leads; turning the promising ones into deals helps you track what they are worth.',
+        'reuse_best_post' => 'Your posts are getting engagement - reuse your best one in a new format (a short video or a carousel).',
+        'general' => 'Plan your posts for the week ahead and check your inbox and CRM for anyone waiting on a reply.',
+    ],
+
+    'ai' => [
+        'title' => 'AI recommendations', 'intro' => 'Lets campaigns that ask for it have the {{ recommendation }} text written by AI from each recipient\'s own figures. The text is checked (no number that isn\'t one of their figures, no links) and cached; otherwise the rule-based text is used.',
+        'no_key' => 'No Gemini API key is set (Admin settings), so the rule-based text is always used.',
+        'enabled' => 'Enable AI recommendations', 'monthly_limit' => 'Generations per month', 'monthly_limit_hint' => 'After this many, the rule-based text is used until next month. 0 = never generate.',
+        'input_price' => 'Price per million prompt tokens (USD)', 'output_price' => 'Price per million output tokens (USD)',
+        'price_hint' => 'Your provider\'s price for :model; used only for cost estimates. 0 = not set.',
+        'this_month' => 'This month', 'usage_line' => ':calls of :limit generations · :in prompt / :out output tokens', 'cost_not_set' => 'cost not estimated (prices not set)',
     ],
 ];

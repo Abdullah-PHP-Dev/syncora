@@ -19,6 +19,18 @@
         </form>
         <p class="pee-hint">{{ __('engagement.dry_run.at_hint') }}</p>
         @if($report['run_key'])<p class="pee-hint">{{ __('engagement.dry_run.run_key') }}: <code>{{ $report['run_key'] }}</code></p>@endif
+        @if($report['trigger'])<p class="pee-hint">{{ __('engagement.dry_run.trigger', ['trigger' => __('engagement.triggers.describe_'.$report['trigger']['type'], $report['trigger'])]) }}</p>@endif
+        @if($report['ai'])
+            <div class="{{ $report['ai']['enabled'] ? 'pee-hint' : 'pen-warn' }}">
+                @if($report['ai']['enabled'])
+                    {{ __('engagement.dry_run.ai_estimate', ['calls' => number_format($report['ai']['calls']), 'model' => $report['ai']['model']]) }}
+                    {{ $report['ai']['cost_usd'] !== null ? __('engagement.dry_run.ai_cost', ['cost' => '$'.number_format($report['ai']['cost_usd'], 4)]) : __('engagement.ai.cost_not_set') }}
+                    @if($report['ai']['over_limit'])<div>{{ __('engagement.dry_run.ai_over_limit', ['n' => number_format($report['ai']['over_limit'])]) }}</div>@endif
+                @else
+                    {{ __('engagement.dry_run.ai_off') }}
+                @endif
+            </div>
+        @endif
     </section>
 
     <div class="pen-two">
@@ -48,6 +60,9 @@
                     @if($p['figures'])
                         <small class="pen-figures">{{ __('engagement.dry_run.figures', ['period' => $p['period']]) }}
                             @foreach($p['figures'] as $name => $value)<span>{{ __('engagement.variables.'.$name) }}: <b dir="ltr">{{ $value }}</b></span>@endforeach</small>
+                    @endif
+                    @if(($p['recommendation']['text'] ?? '') !== '')
+                        <small class="pen-figures">{{ __('engagement.dry_run.recommendation_source.'.\Illuminate\Support\Str::before($p['recommendation']['source'], ':')) }}: <span dir="auto">{{ $p['recommendation']['text'] }}</span></small>
                     @endif
                 </span></div>
             @empty <div class="pe-empty">{{ __('engagement.dry_run.no_previews') }}</div>

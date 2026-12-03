@@ -98,7 +98,7 @@ class CampaignController extends Controller
     public function update(Request $request, EngagementCampaign $campaign)
     {
         abort_unless($campaign->isEditable(), 422, __('engagement.errors.not_editable'));
-        $before = $campaign->only(['name', 'engagement_category_id', 'engagement_template_id', 'recipient_mode', 'audience', 'schedule', 'timezone', 'send_mode', 'default_locale', 'sender_name', 'sender_email', 'starts_at', 'ends_at', 'catch_up_hours', 'ignore_caps', 'report_period', 'skip_without_data']);
+        $before = $campaign->only(['name', 'engagement_category_id', 'engagement_template_id', 'recipient_mode', 'audience', 'schedule', 'timezone', 'send_mode', 'default_locale', 'sender_name', 'sender_email', 'starts_at', 'ends_at', 'catch_up_hours', 'ignore_caps', 'report_period', 'skip_without_data', 'trigger', 'ai_recommendation']);
         $campaign->fill($this->payload($request) + ['updated_by' => $request->user()->id]);
         if ($campaign->status === 'active') {
             // A running campaign keeps running on its new schedule (an already-run period is never repeated: run keys).
@@ -239,6 +239,8 @@ class CampaignController extends Controller
             'report_period' => ['nullable', Rule::in(ReportPeriod::TYPES)],
             'skip_without_data' => ['nullable', 'array'],
             'skip_without_data.*' => ['string', Rule::in($this->report->countNames())],
+            'trigger' => ['nullable', 'array'],
+            'ai_recommendation' => ['nullable', 'boolean'],
         ], ['sender_email.in' => __('engagement.errors.sender_not_allowed')]);
 
         // Nested input is read from the request and whitelisted field by field (validate() keeps only top-level keys).
@@ -259,6 +261,8 @@ class CampaignController extends Controller
             'catch_up_hours' => (int) $data['catch_up_hours'], 'ignore_caps' => (bool) ($data['ignore_caps'] ?? false),
             'report_period' => $data['report_period'] ?? 'auto',
             'skip_without_data' => array_values(array_unique($data['skip_without_data'] ?? [])) ?: null,
+            'trigger' => app(\App\Services\PlatformEngagement\LifecycleTriggers::class)->normalize(array_filter((array) $request->input('trigger', []), fn ($v) => $v !== null && $v !== '')),
+            'ai_recommendation' => (bool) ($data['ai_recommendation'] ?? false),
         ];
     }
 
@@ -273,6 +277,7 @@ class CampaignController extends Controller
             'timezones' => timezone_identifiers_list(),
             'reportFigures' => $this->report->countNames(),
             'segments' => \App\Models\PlatformEngagement\EngagementSegment::orderBy('name')->get(['id', 'name']),
+            'aiEnabled' => \App\Services\PlatformEngagement\AiRecommendations::enabled(),
         ];
     }
 

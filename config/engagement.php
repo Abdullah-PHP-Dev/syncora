@@ -41,6 +41,11 @@ return [
         'cap_per_day' => 1,
         'cap_per_week' => 3,
         'catch_up_hours' => 6,
+        // AI recommendations (Phase 4): off until the administrator enables them in Settings.
+        'ai_enabled' => false,
+        'ai_monthly_limit' => 1000,   // generations per calendar month; then the rule-based text is used
+        'ai_input_price' => 0,        // USD per million prompt tokens (for cost estimates; 0 = not set)
+        'ai_output_price' => 0,       // USD per million output tokens
     ],
 
     'locales' => ['en', 'ar'],
@@ -72,5 +77,14 @@ return [
         // Event Webhook → Signed Event Webhook "verification key" of the platform's SendGrid stream.
         // Endpoint: POST /api/webhooks/engagement/sendgrid
         'sendgrid_public_key' => env('ENGAGEMENT_SENDGRID_WEBHOOK_PUBLIC_KEY'),
+    ],
+
+    // AI recommendations (Phase 4): the platform's existing Gemini key (admin setting gemini_api_key),
+    // the same model the CRM assistant uses. Token estimates are only for the dry-run cost estimate.
+    'ai' => [
+        'model' => env('ENGAGEMENT_AI_MODEL', 'gemini-3.6-flash'),
+        'timeout' => 15,
+        'estimated_prompt_tokens' => 450,
+        'estimated_output_tokens' => 120,
     ],
 ];

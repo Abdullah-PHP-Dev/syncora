@@ -43,6 +43,7 @@ class CampaignRunner
         private FrequencyCap $caps,
         private EngagementTemplates $templates,
         private BusinessReport $report,
+        private AiRecommendations $ai,
     ) {}
 
     // ── Lifecycle ────────────────────────────────────────────────────────────
@@ -90,6 +91,9 @@ class CampaignRunner
         }
         if (! $this->schedule->nextOccurrence($campaign, now())) {
             $problems[] = __('engagement.errors.no_future_run');
+        }
+        if (LifecycleTriggers::isTriggered($campaign) && ($campaign->schedule['type'] ?? '') === 'once') {
+            $problems[] = __('engagement.errors.trigger_needs_recurring');
         }
         if ($campaign->sender_email && ! in_array(mb_strtolower($campaign->sender_email), $this->allowedSenders(), true)) {
             $problems[] = __('engagement.errors.sender_not_allowed');
@@ -190,7 +194,7 @@ class CampaignRunner
         };
 
         try {
-            $this->audience->each($campaign, function (User $person, ?string $reason) use (&$rows, $flush, $execution, $campaign, $occurrence, $deadline) {
+            $this->audience->each($campaign, function (User $person, ?string $reason, ?string $episode = null) use (&$rows, $flush, $execution, $campaign, $occurrence, $deadline) {
                 $at = $execution->trigger === 'manual' ? now() : $this->schedule->sendTimeFor($campaign, $occurrence, $person->timezone);
                 if (! $reason && $at->gt($deadline)) {
                     $reason = 'missed_window';
@@ -198,7 +202,7 @@ class CampaignRunner
                 $rows[] = [
                     'engagement_execution_id' => $execution->id, 'engagement_campaign_id' => $campaign->id, 'user_id' => $person->id,
                     'email' => mb_substr((string) $person->email, 0, 191), 'locale' => $this->audience->locale($person) ?: $campaign->default_locale,
-                    'status' => $reason ? EngagementDelivery::SKIPPED : EngagementDelivery::QUEUED, 'reason' => $reason,
+                    'status' => $reason ? EngagementDelivery::SKIPPED : EngagementDelivery::QUEUED, 'reason' => $reason, 'episode' => $episode,
                     'scheduled_for' => ScheduleCalculator::db($at->max(CarbonImmutable::now())), 'created_at' => now(), 'updated_at' => now(),
                 ];
                 if (count($rows) >= 500) {
@@ -289,6 +293,10 @@ class CampaignRunner
         if ($reason = $this->audience->reasonFor($person, $campaign)) {
             return $skip($reason);
         }
+        // A lifecycle email only while the person is still in that stage (e.g. not after they came back).
+        if (! $this->audience->stillInTrigger($person, $campaign, $delivery->episode)) {
+            return $skip('no_longer_applies');
+        }
         if (! $campaign->ignore_caps && ($reason = $this->caps->exceeded($person->id, $delivery->id))) {
             return $skip($reason);
         }
@@ -312,6 +320,9 @@ class CampaignRunner
                 }
                 if ($campaign->category) {
                     $vars['unsubscribe_url'] = PreferenceService::unsubscribeUrl($person, $campaign->category, $delivery->id);
+                }
+                if (AiRecommendations::wanted($campaign, $content)) {
+                    $vars['recommendation'] = $this->ai->for($person, $campaign, $vars, $locale)['text'];
                 }
                 $layout = $this->renderer->layout($campaign, $content, $vars, $locale);
                 // Tagged with its delivery id so the provider's events (delivered, bounce, open…) can be matched back.
@@ -379,9 +390,13 @@ class CampaignRunner
             }
             [$content, $locale] = $found;
             $vars = $this->variables->values($person, $campaign, $locale, $at);
+            $recommendation = AiRecommendations::wanted($campaign, $content)
+                ? $this->ai->for($person, $campaign, $vars, $locale, generate: false) // never calls the AI
+                : ['text' => $vars['recommendation'] ?? '', 'source' => 'rules'];
+            $vars['recommendation'] = $recommendation['text'];
             $layout = $this->renderer->layout($campaign, $content, $vars, $locale);
             $figures = array_filter(array_intersect_key($vars, $this->report->definitions()), fn ($v) => $v !== '');
-            $previews[] = ['to' => $row['email'], 'locale' => $locale, 'subject' => $layout['subject'], 'figures' => $figures,
+            $previews[] = ['to' => $row['email'], 'locale' => $locale, 'subject' => $layout['subject'], 'figures' => $figures, 'recommendation' => $recommendation,
                 'period' => $vars['report_period_label'] ?? '', 'skip' => BusinessReport::lacksData($vars, (array) $campaign->skip_without_data)];
         }
 
@@ -391,6 +406,8 @@ class CampaignRunner
             'readiness' => $this->readiness($campaign),
             'upcoming' => array_map(fn ($o) => $o->toIso8601String(), $this->schedule->upcoming($campaign, 10)),
             'run_key' => $campaign->id ? $this->schedule->runKey($campaign, $at) : null,
+            'ai' => $campaign->ai_recommendation ? $this->ai->estimate($estimate['eligible']) : null,
+            'trigger' => LifecycleTriggers::isTriggered($campaign) ? $campaign->trigger : null,
         ];
     }
 
