@@ -43,7 +43,13 @@
         <section class="account-card account-section">
             <h2 class="pee-h2">{{ __('engagement.dry_run.rendered') }}</h2>
             @forelse($report['previews'] as $p)
-                <div class="pen-row"><span><b dir="auto">{{ $p['subject'] }}</b><small dir="ltr">{{ $p['to'] }} · {{ strtoupper($p['locale']) }}</small></span></div>
+                <div class="pen-row"><span><b dir="auto">{{ $p['subject'] }}</b><small dir="ltr">{{ $p['to'] }} · {{ strtoupper($p['locale']) }}</small>
+                    @if($p['skip'])<small class="pen-warn-text">{{ __('engagement.dry_run.would_skip') }}</small>@endif
+                    @if($p['figures'])
+                        <small class="pen-figures">{{ __('engagement.dry_run.figures', ['period' => $p['period']]) }}
+                            @foreach($p['figures'] as $name => $value)<span>{{ __('engagement.variables.'.$name) }}: <b dir="ltr">{{ $value }}</b></span>@endforeach</small>
+                    @endif
+                </span></div>
             @empty <div class="pe-empty">{{ __('engagement.dry_run.no_previews') }}</div>
             @endforelse
             <h2 class="pee-h2 mt-3">{{ __('engagement.dry_run.next_10') }}</h2>

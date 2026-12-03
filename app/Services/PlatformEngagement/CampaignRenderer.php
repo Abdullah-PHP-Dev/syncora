@@ -41,7 +41,9 @@ class CampaignRenderer
         if (! is_array($if) || empty($if['var'])) {
             return true;
         }
+        // Figures are formatted ("1,284"): compare the plain number.
         $value = trim((string) ($vars[$if['var']] ?? ''));
+        $value = preg_match('/^-?[\d,]+(\.\d+)?$/', $value) ? str_replace(',', '', $value) : $value;
 
         return match ($if['op'] ?? 'filled') {
             'empty' => $value === '' || $value === '0',
@@ -51,10 +53,21 @@ class CampaignRenderer
         };
     }
 
+    /** A figures card drops rows whose value is empty (data not available) - and disappears when none is left. */
+    private function withoutEmptyRows(array $block, array $vars): ?array
+    {
+        if (($block['type'] ?? '') !== 'card' || empty($block['rows'])) {
+            return $block;
+        }
+        $block['rows'] = array_values(array_filter($block['rows'], fn ($row) => $this->renderer->plain((string) ($row['value'] ?? ''), $vars) !== ''));
+
+        return $block['rows'] ? $block : null;
+    }
+
     /** Layout data for the branded email view. */
     public function layout(EngagementCampaign $campaign, array $content, array $vars, string $locale, array $extra = []): array
     {
-        $content['blocks'] = array_values(array_filter($content['blocks'] ?? [], fn ($b) => $this->visible($b, $vars)));
+        $content['blocks'] = array_values(array_filter(array_map(fn ($b) => $this->withoutEmptyRows($b, $vars), $content['blocks'] ?? []), fn ($b) => $b && $this->visible($b, $vars)));
         $rendered = $this->renderer->render($content, $vars, $locale);
 
         return PlatformNotificationMail::layoutData($locale, 'info', [

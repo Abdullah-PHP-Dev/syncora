@@ -10,6 +10,7 @@ use App\Models\PlatformEngagement\EngagementDelivery;
 use App\Models\PlatformEngagement\EngagementExecution;
 use App\Models\User;
 use App\Services\Notifications\Links;
+use App\Services\PlatformEngagement\Reports\BusinessReport;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -40,6 +41,7 @@ class CampaignRunner
         private VariableRegistry $variables,
         private FrequencyCap $caps,
         private EngagementTemplates $templates,
+        private BusinessReport $report,
     ) {}
 
     // ── Lifecycle ────────────────────────────────────────────────────────────
@@ -298,13 +300,23 @@ class CampaignRunner
         [$content, $locale] = $found;
 
         try {
-            $sent = Links::withPublicRoot(function () use ($campaign, $person, $content, $locale, $occurrence, $delivery) {
+            $noData = false;
+            $sent = Links::withPublicRoot(function () use ($campaign, $person, $content, $locale, $occurrence, $delivery, &$noData) {
                 $vars = $this->variables->values($person, $campaign, $locale, $occurrence);
+                // A report with nothing to report is not sent (never an email of empty or made-up figures).
+                if (BusinessReport::lacksData($vars, (array) $campaign->skip_without_data)) {
+                    $noData = true;
+
+                    return null;
+                }
                 $layout = $this->renderer->layout($campaign, $content, $vars, $locale);
                 $mail = new EngagementMail($layout, $locale, $this->sender($campaign), 'slz-eng-'.$delivery->id);
 
                 return $this->mailer()->to($delivery->email)->send($mail);
             });
+            if ($noData) {
+                return $skip('no_report_data');
+            }
             $delivery->forceFill(['status' => EngagementDelivery::SENT, 'locale' => $locale, 'sent_at' => now(), 'error' => null,
                 'provider_message_id' => $sent?->getMessageId() ? mb_substr($sent->getMessageId(), 0, 191) : null])->save();
 
@@ -350,7 +362,7 @@ class CampaignRunner
     public function dryRun(EngagementCampaign $campaign, ?CarbonImmutable $at = null, int $samples = 3): array
     {
         $campaign->loadMissing('category', 'template.contents');
-        $at ??= ($next = $this->schedule->nextOccurrence($campaign, now())) ?: CarbonImmutable::now($campaign->timezone);
+        $at ??= $this->schedule->nextOccurrence($campaign, now()) ?: CarbonImmutable::now($campaign->timezone);
         $estimate = $this->audience->estimate($campaign, 50);
         $previews = [];
         foreach (collect($estimate['samples'])->whereNull('reason')->take($samples) as $row) {
@@ -360,8 +372,11 @@ class CampaignRunner
                 continue;
             }
             [$content, $locale] = $found;
-            $layout = $this->renderer->layout($campaign, $content, $this->variables->values($person, $campaign, $locale, $at), $locale);
-            $previews[] = ['to' => $row['email'], 'locale' => $locale, 'subject' => $layout['subject']];
+            $vars = $this->variables->values($person, $campaign, $locale, $at);
+            $layout = $this->renderer->layout($campaign, $content, $vars, $locale);
+            $figures = array_filter(array_intersect_key($vars, $this->report->definitions()), fn ($v) => $v !== '');
+            $previews[] = ['to' => $row['email'], 'locale' => $locale, 'subject' => $layout['subject'], 'figures' => $figures,
+                'period' => $vars['report_period_label'] ?? '', 'skip' => BusinessReport::lacksData($vars, (array) $campaign->skip_without_data)];
         }
 
         return [

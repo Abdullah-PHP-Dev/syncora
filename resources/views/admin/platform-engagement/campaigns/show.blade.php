@@ -36,6 +36,7 @@
 
         <dl class="pen-kv">
             <dt>{{ __('engagement.columns.schedule') }}</dt><dd>{{ $schedule->describe($campaign->schedule ?? [], app()->getLocale()) }} · {{ $campaign->timezone }} · {{ __('engagement.send_modes.'.$campaign->send_mode) }}</dd>
+            <dt>{{ __('engagement.form.report_period') }}</dt><dd>{{ __('engagement.report_periods.'.\App\Services\PlatformEngagement\Reports\ReportPeriod::resolveType($campaign)) }}@if($campaign->skip_without_data) · {{ __('engagement.form.skips_when', ['figures' => collect($campaign->skip_without_data)->map(fn ($f) => __('engagement.variables.'.$f))->implode(', ')]) }}@endif</dd>
             <dt>{{ __('engagement.form.steps.audience') }}</dt><dd>{{ __('engagement.recipient_modes.'.$campaign->recipient_mode) }} · {{ __('engagement.audience.plans.'.($campaign->audience['plan'] ?? 'all')) }}
                 @if(!empty($campaign->audience['active_within_days'])) · {{ __('engagement.audience.active_within', ['days' => $campaign->audience['active_within_days']]) }}@endif
                 @if(!empty($campaign->audience['inactive_for_days'])) · {{ __('engagement.audience.inactive_for', ['days' => $campaign->audience['inactive_for_days']]) }}@endif</dd>

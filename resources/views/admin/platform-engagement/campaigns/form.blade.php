@@ -52,6 +52,23 @@
                         @endforeach
                     </select>
                     <small class="pee-hint">{{ __('engagement.form.template_hint') }} <a href="{{ route('admin.platform-engagement.templates.index') }}">{{ __('engagement.nav.templates') }}</a></small></div>
+
+                {{-- Business report: the period its figures cover, and when not to send it. --}}
+                <div class="account-field"><label for="f-period">{{ __('engagement.form.report_period') }}</label>
+                    <select id="f-period" class="form-select" name="report_period">
+                        @foreach(\App\Services\PlatformEngagement\Reports\ReportPeriod::TYPES as $type)
+                            <option value="{{ $type }}" @selected(old('report_period', $campaign->report_period ?: 'auto') === $type)>{{ __('engagement.report_periods.'.$type) }}</option>
+                        @endforeach
+                    </select>
+                    <small class="pee-hint">{{ __('engagement.form.report_period_hint') }}</small></div>
+                <fieldset class="account-field full"><legend class="pen-legend">{{ __('engagement.form.skip_without_data') }}</legend>
+                    @php($skip = (array) old('skip_without_data', $campaign->skip_without_data ?? []))
+                    <div class="pen-checks">
+                        @foreach($reportFigures as $figure)
+                            <label class="pen-inline"><input type="checkbox" name="skip_without_data[]" value="{{ $figure }}" @checked(in_array($figure, $skip, true))> {{ __('engagement.variables.'.$figure) }}</label>
+                        @endforeach
+                    </div>
+                    <small class="pee-hint">{{ __('engagement.form.skip_without_data_hint') }}</small></fieldset>
             </section>
 
             <section class="account-card account-section" id="step-language">

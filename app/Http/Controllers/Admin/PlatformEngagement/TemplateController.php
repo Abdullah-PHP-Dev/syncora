@@ -37,7 +37,7 @@ class TemplateController extends Controller
         $usage = EngagementCampaign::whereIn('engagement_template_id', $templates->pluck('id'))->whereIn('status', ['draft', 'active', 'paused'])
             ->selectRaw('engagement_template_id, COUNT(*) as n')->groupBy('engagement_template_id')->pluck('n', 'engagement_template_id');
 
-        return view('admin.platform-engagement.templates.index', ['templates' => $templates, 'usage' => $usage, 'q' => $q]);
+        return view('admin.platform-engagement.templates.index', ['templates' => $templates, 'usage' => $usage, 'q' => $q, 'registry' => $this->variables->registry(app()->getLocale())]);
     }
 
     public function store(Request $request)

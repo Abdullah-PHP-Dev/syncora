@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Model;
  * Draft → Active ⇄ Paused → Completed / Archived. Only Active campaigns run.
  * schedule (ScheduleCalculator): {type: weekly|monthly|once|interval, days, day, time, at, every}
  * audience (AudienceResolver): {plan: all|free|paid|trial|plans, bundle_ids, active_within_days, inactive_for_days}
+ * report_period (Reports\ReportPeriod): auto|previous_7_days|previous_month|previous_30_days
+ * skip_without_data: figures (variable names) - the email is skipped when all of them are empty or 0
  */
 class EngagementCampaign extends Model
 {
@@ -21,12 +23,13 @@ class EngagementCampaign extends Model
     protected $fillable = [
         'name', 'description', 'engagement_category_id', 'engagement_template_id', 'status', 'recipient_mode', 'audience', 'schedule',
         'timezone', 'send_mode', 'default_locale', 'sender_name', 'sender_email', 'starts_at', 'ends_at', 'catch_up_hours', 'ignore_caps',
-        'next_run_at', 'last_run_at', 'created_by', 'updated_by',
+        'report_period', 'skip_without_data', 'next_run_at', 'last_run_at', 'created_by', 'updated_by',
     ];
 
     protected $casts = [
         'audience' => 'array', 'schedule' => 'array', 'starts_at' => 'datetime', 'ends_at' => 'datetime',
         'next_run_at' => 'datetime', 'last_run_at' => 'datetime', 'catch_up_hours' => 'integer', 'ignore_caps' => 'boolean',
+        'skip_without_data' => 'array',
     ];
 
     public function category()

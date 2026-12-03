@@ -70,6 +70,9 @@ return [
         'catch_up' => 'Catch-up window (hours)', 'catch_up_hint' => 'If the server was down or the campaign paused, a run is still sent this long after its time. After that it is recorded as missed and never sent late.',
         'next_runs' => 'Next runs', 'sender_name' => 'Sender name', 'sender_email' => 'Sender address', 'default_sender' => 'Default sender',
         'ignore_caps' => 'Ignore the frequency limit', 'ignore_caps_hint' => 'Only for essential announcements. Consent and unsubscribes still apply.',
+        'report_period' => 'Report period', 'report_period_hint' => 'The period business figures (posts, engagement, CRM) cover. Each person only ever sees figures from their own accounts.',
+        'skip_without_data' => 'Don\'t send when these figures are all empty or 0', 'skip_without_data_hint' => 'For reports: a person with nothing to report is skipped (reason "No data to report") instead of getting an empty email. Leave all unticked to always send.',
+        'skips_when' => 'skipped when all of these are empty: :figures',
         'saved_as_draft' => 'New campaigns are saved as drafts: nothing is sent until you activate it.',
     ],
 
@@ -119,6 +122,7 @@ return [
         'run_key' => 'Run key', 'recipients' => 'Recipients', 'excluded' => 'Excluded (:n)', 'sample' => 'Sample', 'will_send' => 'Would receive it', 'nobody' => 'Nobody matches this audience.',
         'rendered' => 'Rendered subjects (real recipients, not sent)', 'no_previews' => 'No preview: no eligible recipient or no template content.', 'next_10' => 'Next 10 runs',
         'run_now_body' => 'Sends this campaign now to :n people, in addition to its schedule. The frequency limit, consent and unsubscribes still apply.',
+        'would_skip' => 'Would be skipped: no data to report', 'figures' => 'Figures (:period):',
         'send_to' => 'Send now to :n people',
     ],
 
@@ -134,6 +138,7 @@ return [
         'category_inactive' => 'Category switched off', 'unsubscribed' => 'Unsubscribed from this category', 'no_consent' => 'Has not agreed to this category',
         'frequency_cap_day' => 'Daily email limit reached', 'frequency_cap_week' => 'Weekly email limit reached', 'missed_window' => 'Too late (missed its window)',
         'campaign_archived' => 'Campaign archived', 'account_deleted' => 'Account deleted', 'no_published_template' => 'No published template', 'send_error' => 'Mail server error',
+        'no_report_data' => 'No data to report',
         'interrupted' => 'Interrupted (not retried to avoid a duplicate)',
     ],
 
@@ -159,8 +164,37 @@ return [
         'application_name' => 'Application name (branding)', 'support_email' => 'Support email (branding)',
         'dashboard_url' => 'Link to their dashboard', 'login_url' => 'Sign-in link', 'preferences_url' => 'Email preference centre (signed)', 'unsubscribe_url' => 'Unsubscribe from this category (signed)',
         'posts_published_last_7_days' => 'Posts published in the last 7 days', 'posts_published_last_month' => 'Posts published last month', 'scheduled_posts_next_7_days' => 'Posts scheduled for the next 7 days',
+        'report_period_label' => 'Report period (e.g. November 2026)',
+        'posts_published' => 'Posts published', 'scheduled_posts' => 'Posts scheduled', 'total_engagements' => 'Engagements', 'total_views' => 'Views', 'total_reach' => 'Reach',
+        'connected_accounts' => 'Connected accounts', 'leads_generated' => 'New leads', 'deals_created' => 'Deals created', 'deals_won' => 'Deals won', 'deals_won_value' => 'Value of deals won',
+        'open_deals' => 'Open deals', 'crm_activities_completed' => 'CRM activities completed', 'crm_tasks_due' => 'CRM tasks due in the next 7 days', 'crm_updates' => 'CRM activity (leads + deals + completed activities)',
+
     ],
 
+    'variable_help' => [
+        'report_period_label' => 'The period the report covers, in the recipient\'s language.',
+        'posts_published' => 'Posts published in the report period (each platform counts once).',
+        'scheduled_posts' => 'Posts waiting to be published after the run.',
+        'total_engagements' => 'Likes, comments, shares and saves on the period\'s posts, as reported by the platforms. Empty when no platform reported figures.',
+        'total_views' => 'Views of the period\'s posts, as reported by the platforms. Empty when not reported.',
+        'total_reach' => 'Reach of the period\'s posts, as reported by the platforms. Empty when not reported.',
+        'connected_accounts' => 'Social accounts connected and working.',
+        'leads_generated' => 'CRM leads created in the report period.',
+        'deals_created' => 'CRM deals created in the report period.',
+        'deals_won' => 'CRM deals won in the report period.',
+        'deals_won_value' => 'Total value of the deals won, per currency (never converted). Empty when none.',
+        'open_deals' => 'CRM deals open at the time of the run.',
+        'crm_activities_completed' => 'CRM activities (tasks, calls, meetings…) completed in the period.',
+        'crm_tasks_due' => 'Open CRM activities due in the 7 days after the run.',
+        'crm_updates' => 'New leads + new deals + completed activities: use it to show or hide a CRM section.',
+    ],
+    'report_periods' => ['auto' => 'Automatic (monthly schedule: previous month · weekly: previous 7 days · otherwise: previous 30 days)', 'previous_7_days' => 'The 7 days before the run', 'previous_month' => 'The previous calendar month', 'previous_30_days' => 'The 30 days before the run'],
+    'registry' => [
+        'title' => 'Variable registry', 'intro' => 'Every variable a template may use. Business figures are read from the recipient\'s own accounts only (themselves and the workspaces they own); team members and anyone else get empty values. Nothing is estimated.',
+        'variable' => 'Variable', 'description' => 'Description', 'example' => 'Example', 'source' => 'Data source', 'availability' => 'Availability', 'permission' => 'Who sees a value',
+        'availabilities' => ['all' => 'Always', 'synced' => 'When the platforms report it', 'crm' => 'From the CRM', 'unavailable' => 'Not available here'],
+        'permissions' => ['all' => 'Every recipient', 'recipient' => 'The recipient (signed for them)', 'owner' => 'Account owners - their own accounts only'],
+    ],
     'settings' => [
         'send_rate_per_minute' => 'Emails per minute', 'send_rate_per_minute_hint' => 'Keep within your mail provider\'s limits.',
         'batch_size' => 'Batch size', 'batch_size_hint' => 'People read from the database at a time when a run starts.',

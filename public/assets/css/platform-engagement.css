@@ -25,3 +25,10 @@
 .pen-inline{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .pen-inline .form-control,.pen-inline .form-select{width:auto}
 @media (max-width:991px){.pen-two,.pen-form,.pen-grid{grid-template-columns:1fr}.pen-steps{position:static;flex-direction:row;flex-wrap:wrap}.pen-kv{grid-template-columns:1fr}}
+
+/* Phase 2: business reports */
+.pen-checks{display:flex;flex-wrap:wrap;gap:6px 18px;margin:4px 0}
+.pen-legend{font-size:13px;font-weight:600;margin-bottom:4px}
+.pen-figures{display:flex!important;flex-wrap:wrap;gap:4px 12px;margin-top:4px}
+.pen-warn-text{color:#92400E!important;font-weight:600}
+.pen-summary{cursor:pointer;margin:0}

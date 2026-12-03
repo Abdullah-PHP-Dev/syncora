@@ -46,5 +46,27 @@
         <div class="pe-pages">{{ $templates->links() }}</div>
         @endif
     </section>
+
+    {{-- Variable registry: every {{ variable }} a template may use, where it comes from and who may see it. --}}
+    <section class="account-card account-section">
+        <details>
+            <summary class="pee-h2 pen-summary">{{ __('engagement.registry.title') }}</summary>
+            <p class="pee-hint">{{ __('engagement.registry.intro') }}</p>
+            <div class="table-responsive"><table class="pe-table">
+                <thead><tr><th>{{ __('engagement.registry.variable') }}</th><th>{{ __('engagement.registry.description') }}</th><th>{{ __('engagement.registry.example') }}</th><th>{{ __('engagement.registry.source') }}</th><th>{{ __('engagement.registry.availability') }}</th><th>{{ __('engagement.registry.permission') }}</th></tr></thead>
+                <tbody>
+                @foreach($registry as $v)
+                    <tr>
+                        <td><code dir="ltr">{{ $v['token'] }}</code><small>{{ $v['label'] }}</small></td>
+                        <td>{{ $v['description'] }}</td>
+                        <td dir="auto">{{ $v['example'] }}</td>
+                        <td><small dir="ltr">{{ $v['source'] }}</small></td>
+                        <td>{{ __('engagement.registry.availabilities.'.$v['availability']) }}</td>
+                        <td>{{ __('engagement.registry.permissions.'.$v['permission']) }}</td>
+                    </tr>
+                @endforeach
+                </tbody></table></div>
+        </details>
+    </section>
 </div>
 @endsection

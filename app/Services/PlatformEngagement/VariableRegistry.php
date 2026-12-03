@@ -9,70 +9,88 @@ use App\Models\Workspace;
 use App\Services\Notifications\Links;
 use App\Services\PackageAccessService;
 use App\Services\PlatformEmails\EmailBranding;
+use App\Services\PlatformEngagement\Reports\BusinessReport;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Every {{ variable }} an engagement email may use: where its value comes from, an example,
- * and the safe fallback (empty text). Only data Socialeaz really has is listed. Business
- * figures are counted from the recipient's own accounts only (themselves and the workspaces
- * they own) - a team member gets none, and no figure is ever estimated.
+ * Every {{ variable }} an engagement email may use: display name, description, example,
+ * where its value comes from, when it is available and who may see it. Only data Socialeaz
+ * really has is listed; the safe fallback is empty text. Business figures come from the
+ * report resolvers (Reports\*), which read the recipient's own accounts only (themselves
+ * and the workspaces they own) - a team member gets none, and no figure is ever estimated.
  */
 class VariableRegistry
 {
-    /** name => [group, source] (group "event" = business data shown in the editor's "Business data" list) */
-    public const VARIABLES = [
-        'user_name' => ['general', 'users.name'],
-        'first_name' => ['general', 'users.name (first word)'],
-        'user_email' => ['general', 'users.email'],
-        'workspace_name' => ['general', 'workspaces.name (first workspace the person owns)'],
-        'organization_name' => ['general', 'business_profiles.business_name'],
-        'subscription_plan' => ['general', 'subscriptions → bundles.name'],
-        'subscription_status' => ['general', 'subscriptions.status'],
-        'subscription_expiry' => ['general', 'subscriptions.end_date'],
-        'current_month' => ['general', 'run date (campaign timezone)'],
-        'previous_month' => ['general', 'run date (campaign timezone)'],
-        'current_year' => ['general', 'run date (campaign timezone)'],
-        'current_date' => ['general', 'run date (campaign timezone)'],
-        'application_name' => ['general', 'Email branding'],
-        'support_email' => ['general', 'Email branding'],
-        'dashboard_url' => ['general', 'link'],
-        'login_url' => ['general', 'link'],
-        'preferences_url' => ['general', 'signed link'],
-        'unsubscribe_url' => ['general', 'signed link'],
-        'posts_published_last_7_days' => ['event', 'posts (completed, published_at in the 7 days before the run)'],
-        'posts_published_last_month' => ['event', 'posts (completed, published_at in the previous calendar month)'],
-        'scheduled_posts_next_7_days' => ['event', 'posts (pending/scheduled for the 7 days after the run)'],
+    /** name => source (the "general" group: about the person, their plan, dates and links) */
+    public const GENERAL = [
+        'user_name' => 'users.name',
+        'first_name' => 'users.name (first word)',
+        'user_email' => 'users.email',
+        'workspace_name' => 'workspaces.name (first workspace the person owns)',
+        'organization_name' => 'business_profiles.business_name',
+        'subscription_plan' => 'subscriptions → bundles.name',
+        'subscription_status' => 'subscriptions.status',
+        'subscription_expiry' => 'subscriptions.end_date',
+        'current_month' => 'run date (campaign timezone)',
+        'previous_month' => 'run date (campaign timezone)',
+        'current_year' => 'run date (campaign timezone)',
+        'current_date' => 'run date (campaign timezone)',
+        'report_period_label' => 'the campaign\'s report period',
+        'application_name' => 'Email branding',
+        'support_email' => 'Email branding',
+        'dashboard_url' => 'link',
+        'login_url' => 'link',
+        'preferences_url' => 'signed link',
+        'unsubscribe_url' => 'signed link',
     ];
 
     public const SAMPLE = [
         'user_name' => 'Sara Ahmed', 'first_name' => 'Sara', 'user_email' => 'sara@example.com', 'workspace_name' => 'Acme Trading',
         'organization_name' => 'Acme Trading Co.', 'subscription_plan' => 'Pro', 'subscription_status' => 'Active', 'subscription_expiry' => '31 Dec 2026',
-        'posts_published_last_7_days' => '6', 'posts_published_last_month' => '24', 'scheduled_posts_next_7_days' => '4',
     ];
 
     /** Operators for "show this block only if…" conditions. */
     public const OPERATORS = ['filled', 'empty', 'gt', 'eq'];
 
-    public function __construct(private PackageAccessService $access) {}
+    public function __construct(private PackageAccessService $access, private BusinessReport $report) {}
 
     public function names(): array
     {
-        return array_keys(self::VARIABLES);
+        return array_merge(array_keys(self::GENERAL), array_keys($this->report->definitions()));
     }
 
-    /** For the editor's variable panel (same shape as the transactional editor). */
+    /** For the editor's variable panel (same shape as the transactional editor); business figures are the "event" group. */
     public function describe(string $locale, ?CarbonImmutable $at = null): array
     {
-        $samples = $this->sample($locale, $at);
+        return array_map(fn ($row) => [
+            'name' => $row['name'], 'token' => $row['token'], 'group' => $row['group'] === 'business' ? 'event' : 'general',
+            'description' => $row['description'], 'example' => $row['example'],
+        ], $this->registry($locale, $at));
+    }
 
-        return array_map(fn ($name) => [
-            'name' => $name, 'token' => '{{ '.$name.' }}', 'group' => self::VARIABLES[$name][0],
-            'description' => Lang::has('engagement.variables.'.$name) ? __('engagement.variables.'.$name) : $name,
-            'example' => $samples[$name] ?? '',
-        ], $this->names());
+    /** The full registry for the admin reference table. */
+    public function registry(string $locale, ?CarbonImmutable $at = null): array
+    {
+        $samples = $this->sample($locale, $at);
+        $business = $this->report->definitions();
+        $rows = [];
+        foreach ($this->names() as $name) {
+            $isBusiness = isset($business[$name]);
+            $rows[] = [
+                'name' => $name, 'token' => '{{ '.$name.' }}', 'group' => $isBusiness ? 'business' : 'general',
+                'label' => Lang::has('engagement.variables.'.$name) ? __('engagement.variables.'.$name) : $name,
+                'description' => Lang::has('engagement.variable_help.'.$name) ? __('engagement.variable_help.'.$name) : (Lang::has('engagement.variables.'.$name) ? __('engagement.variables.'.$name) : $name),
+                'example' => $samples[$name] ?? '',
+                'source' => $isBusiness ? $business[$name]['source'] : self::GENERAL[$name],
+                'availability' => $isBusiness ? ($business[$name]['available'] ? $business[$name]['availability'] : 'unavailable') : 'all',
+                'permission' => $isBusiness ? 'owner' : (in_array($name, ['preferences_url', 'unsubscribe_url'], true) ? 'recipient' : 'all'),
+            ];
+        }
+
+        return $rows;
     }
 
     /** Sample values for previews and test emails: never a real customer's data. */
@@ -80,7 +98,10 @@ class VariableRegistry
     {
         $at ??= CarbonImmutable::now(config('engagement.defaults.timezone'));
 
-        return array_merge($this->general($locale, $at), self::SAMPLE, [
+        $business = array_map(fn ($d) => $d['sample'], $this->report->definitions());
+
+        return array_merge($this->general($locale, $at), self::SAMPLE, $business, [
+            'report_period_label' => $at->subMonthNoOverflow()->locale($locale)->translatedFormat('F Y'),
             'subscription_status' => __('engagement.plan_status.active', [], $locale),
             'subscription_expiry' => $at->addMonth()->locale($locale)->translatedFormat('j F Y'),
             'preferences_url' => url('/engagement/preferences/sample'), 'unsubscribe_url' => url('/engagement/unsubscribe/sample'),
@@ -106,7 +127,7 @@ class VariableRegistry
             'subscription_expiry' => $subscription?->end_date ? CarbonImmutable::instance($subscription->end_date)->locale($locale)->translatedFormat('j F Y') : '',
             'preferences_url' => PreferenceService::preferencesUrl($person),
             'unsubscribe_url' => $campaign->category ? PreferenceService::unsubscribeUrl($person, $campaign->category) : '',
-        ], $this->business($person, $occurrence));
+        ], $this->report->values($person, $campaign, $occurrence, $locale));
     }
 
     private function general(string $locale, CarbonImmutable $at): array
@@ -124,29 +145,5 @@ class VariableRegistry
             'dashboard_url' => Links::localized('/dashboard', $locale),
             'login_url' => Links::localized('/login', $locale),
         ];
-    }
-
-    /** Counts from the person's own accounts only; empty when the data isn't available. */
-    private function business(User $person, CarbonImmutable $at): array
-    {
-        $empty = ['posts_published_last_7_days' => '', 'posts_published_last_month' => '', 'scheduled_posts_next_7_days' => ''];
-        if (! Schema::hasTable('posts') || ! $person->hasRole('seller') || $person->isWorkspaceAccount()) {
-            return $empty;
-        }
-        $accounts = User::where('workspace_owner_id', $person->id)->pluck('id')->push($person->id)->all();
-        $posts = fn () => DB::table('posts')->whereIn('user_id', $accounts);
-        $values = $empty;
-        if (Schema::hasColumn('posts', 'published_at')) {
-            $live = fn ($from, $to) => (string) $posts()->whereIn('status', ['completed', 'published'])->whereBetween('published_at', [ScheduleCalculator::db($from), ScheduleCalculator::db($to)])->count();
-            $values['posts_published_last_7_days'] = $live($at->subDays(7), $at);
-            $lastMonth = $at->subMonthNoOverflow();
-            $values['posts_published_last_month'] = $live($lastMonth->startOfMonth(), $lastMonth->endOfMonth());
-        }
-        if (Schema::hasColumn('posts', 'schedule_at')) {
-            $values['scheduled_posts_next_7_days'] = (string) $posts()->whereIn('status', ['pending', 'scheduled'])->where('schedule_mode', 1)
-                ->whereBetween('schedule_at', [ScheduleCalculator::db($at), ScheduleCalculator::db($at->addDays(7))])->count();
-        }
-
-        return $values;
     }
 }

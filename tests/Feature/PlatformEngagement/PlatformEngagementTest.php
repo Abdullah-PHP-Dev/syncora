@@ -24,8 +24,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Models\Role;
-use Tests\Feature\Concerns\CreatesAdminSettingsTable;
-use Tests\Feature\Notifications\Concerns\CreatesNotificationTables;
+use Tests\Feature\PlatformEngagement\Concerns\CreatesEngagementTables;
 use Tests\TestCase;
 
 /**
@@ -35,25 +34,14 @@ use Tests\TestCase;
  */
 class PlatformEngagementTest extends TestCase
 {
-    use CreatesAdminSettingsTable, CreatesNotificationTables;
-
-    private User $superAdmin;
+    use CreatesEngagementTables;
 
     private const TZ = 'Asia/Riyadh';
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->createNotificationTables();
-        $this->createAdminSettingsTable();
-        (require database_path('migrations/2026_12_03_100000_create_platform_engagement_tables.php'))->up();
-        (require database_path('migrations/2026_12_03_100100_seed_platform_engagement_starter_content.php'))->up();
-        Mail::fake();
-        $this->superAdmin = User::factory()->create(['name' => 'Platform Admin', 'email' => 'root@example.com']);
-        $this->superAdmin->assignRole(Role::findOrCreate('admin', 'web'));
-        Role::findOrCreate('customer_support', 'web');
-        // Thursday 3 December 2026, 10:00 in Riyadh.
-        $this->travelTo(CarbonImmutable::parse('2026-12-03 10:00', self::TZ));
+        $this->createEngagementTables();
     }
 
     private function at(string $wallClock): void
@@ -99,17 +87,17 @@ class PlatformEngagementTest extends TestCase
 
     public function test_starter_campaigns_are_drafts_with_valid_published_english_and_arabic_templates(): void
     {
-        $this->assertSame(8, EngagementCategory::count());
-        $this->assertSame(['monthly_report', 'weekly_growth'], EngagementCategory::where('consent_basis', 'opt_out')->orderBy('key')->pluck('key')->all());
-        $this->assertSame(['draft', 'draft'], EngagementCampaign::pluck('status')->all(), 'nothing is sent until an admin activates it');
+        $this->assertSame(9, EngagementCategory::count());
+        $this->assertSame(['monthly_report', 'performance_report', 'weekly_growth'], EngagementCategory::where('consent_basis', 'opt_out')->orderBy('key')->pluck('key')->all());
+        $this->assertSame(['draft', 'draft', 'draft'], EngagementCampaign::pluck('status')->all(), 'nothing is sent until an admin activates it');
         foreach (StarterContent::templates() as $starter) {
             $template = EngagementTemplate::where('name', $starter['name'])->firstOrFail();
             $this->assertEqualsCanonicalizing(['en', 'ar'], $template->contents->whereNotNull('content')->pluck('locale')->all());
         }
         // Re-running the seed keeps what is there (no duplicates).
         (require database_path('migrations/2026_12_03_100100_seed_platform_engagement_starter_content.php'))->up();
-        $this->assertSame(2, EngagementCampaign::count());
-        $this->assertSame(2, EngagementTemplate::count());
+        $this->assertSame(3, EngagementCampaign::count());
+        $this->assertSame(3, EngagementTemplate::count());
     }
 
     // ── Scheduling ──────────────────────────────────────────────────────────

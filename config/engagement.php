@@ -58,4 +58,8 @@ return [
 
     // last_active_at is written at most this often per person.
     'activity_interval_minutes' => 15,
+
+    // Business report figures are computed once per person and period, then reused for this
+    // long (retries, the dry run). 0 = always recompute.
+    'report_cache_minutes' => (int) env('ENGAGEMENT_REPORT_CACHE_MINUTES', 60),
 ];
