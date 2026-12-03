@@ -6,11 +6,7 @@
 <div class="account-page" v-pre>
     @include('admin.platform-engagement._nav', ['title' => __('engagement.executions.run').' · '.($execution->campaign?->name ?? '—')])
 
-    <div class="pe-stats pen-stats">
-        @foreach(['recipients', 'queued', 'sent', 'failed', 'skipped'] as $k)
-            <div class="account-card pe-stat"><b>{{ number_format($execution->{$k}) }}</b><span>{{ __('engagement.columns.'.$k) }}</span></div>
-        @endforeach
-    </div>
+    @include('admin.platform-engagement._analytics')
 
     <section class="account-card account-section">
         <dl class="pen-kv">
@@ -43,11 +39,12 @@
         </form>
         @if($deliveries->isEmpty())<div class="pe-empty">{{ __('engagement.executions.no_deliveries') }}</div>@else
         <div class="table-responsive"><table class="pe-table">
-            <thead><tr><th>{{ __('engagement.columns.recipient') }}</th><th>{{ __('engagement.columns.language') }}</th><th>{{ __('engagement.columns.status') }}</th><th>{{ __('engagement.columns.reason') }}</th><th>{{ __('engagement.columns.when') }}</th></tr></thead>
+            <thead><tr><th>{{ __('engagement.columns.recipient') }}</th><th>{{ __('engagement.columns.language') }}</th><th>{{ __('engagement.columns.status') }}</th><th>{{ __('engagement.columns.events') }}</th><th>{{ __('engagement.columns.reason') }}</th><th>{{ __('engagement.columns.when') }}</th></tr></thead>
             <tbody>
             @foreach($deliveries as $d)
                 <tr><td dir="ltr">{{ $d->email }}</td><td>{{ strtoupper($d->locale ?? '') }}</td>
                     <td>@include('admin.platform-engagement._status', ['status' => $d->status])</td>
+                    <td><span class="pen-tags">@foreach(['delivered_at' => 'ok', 'opened_at' => 'ok', 'clicked_at' => 'ok', 'bounced_at' => 'bad', 'complained_at' => 'bad', 'unsubscribed_at' => ''] as $col => $tone)@if($d->{$col})<span class="pen-tag {{ $tone }}" title="{{ $d->{$col}->toDayDateTimeString() }}">{{ __('engagement.analytics.'.str_replace('_at', '', $col)) }}</span>@endif @endforeach</span></td>
                     <td>{{ $d->reason ? __('engagement.reasons.'.$d->reason) : '' }}@if($d->error)<small title="{{ $d->error }}">{{ \Illuminate\Support\Str::limit($d->error, 80) }}</small>@endif</td>
                     <td>{{ ($d->sent_at ?? $d->failed_at ?? $d->scheduled_for)?->diffForHumans() }}<small>{{ __('engagement.executions.attempts', ['n' => $d->attempts]) }}</small></td></tr>
             @endforeach

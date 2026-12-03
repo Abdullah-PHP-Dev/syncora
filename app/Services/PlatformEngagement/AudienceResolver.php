@@ -29,7 +29,10 @@ class AudienceResolver
 
     public const STAFF_ROLES = ['admin', 'customer_support', 'developer'];
 
-    public function __construct(private PreferenceService $preferences, private PackageAccessService $access) {}
+    /** @var array<int, ?array> segment id => rules (loaded once per run) */
+    private array $segments = [];
+
+    public function __construct(private PreferenceService $preferences, private PackageAccessService $access, private SegmentRules $rules) {}
 
     public function normalize(array $input): array
     {
@@ -39,6 +42,7 @@ class AudienceResolver
             'bundle_ids.*' => ['integer'],
             'active_within_days' => ['nullable', 'integer', 'between:1,365'],
             'inactive_for_days' => ['nullable', 'integer', 'between:1,365'],
+            'segment_id' => ['nullable', 'integer', Rule::exists('engagement_segments', 'id')],
         ])->validate();
 
         return array_filter([
@@ -46,6 +50,7 @@ class AudienceResolver
             'bundle_ids' => $data['plan'] === 'plans' ? array_values(array_map('intval', $data['bundle_ids'] ?? [])) : null,
             'active_within_days' => isset($data['active_within_days']) ? (int) $data['active_within_days'] : null,
             'inactive_for_days' => isset($data['inactive_for_days']) ? (int) $data['inactive_for_days'] : null,
+            'segment_id' => isset($data['segment_id']) ? (int) $data['segment_id'] : null,
         ], fn ($v) => $v !== null);
     }
 
@@ -57,6 +62,7 @@ class AudienceResolver
     {
         $category = $campaign->category;
         $seen = [];
+        $this->segments = []; // always the segment as saved now (long-running workers)
         $this->owners()->chunkById(max(50, (int) EngagementSettings::get('batch_size')), function (Collection $owners) use ($campaign, $category, $fn, &$seen) {
             $members = $campaign->recipient_mode === 'owners_and_team' ? $this->teamMembers($owners->pluck('id')->all()) : collect();
             foreach ($this->evaluate($owners, $members, $campaign, $category) as [$person, $reason]) {
@@ -134,10 +140,16 @@ class AudienceResolver
         $choices = $this->preferences->choices($ids, $category);
         $suppressed = EmailSuppression::whereIn('email', $people->map(fn ($p) => mb_strtolower(trim((string) $p[0]->email)))->filter()->all())->pluck('email')->flip();
 
+        $segment = $this->segment($audience['segment_id'] ?? null);
+        $counts = $segment && $this->rules->usesBusinessCounts($segment) ? $this->businessCounts($owners->pluck('id')->all()) : [];
+
         $out = [];
         foreach ($people as [$person, $ownerId]) {
             if (! $this->inPlan($audience, $subscriptions->get($ownerId)) || ! $this->inActivity($audience, $activity[$person->id] ?? null)) {
                 continue; // outside the segment: not part of this audience at all
+            }
+            if ($segment && ! $this->rules->matches($segment, $this->facts($person, $subscriptions->get($ownerId), $activity[$person->id] ?? null, $counts[$ownerId] ?? []))) {
+                continue;
             }
             $out[] = [$person, $this->eligibility($person, $category, $choices->get($person->id), $suppressed->has(mb_strtolower(trim((string) $person->email))))];
         }
@@ -170,6 +182,54 @@ class AudienceResolver
             'no_active_plan' => ! $active,
             default => true,
         };
+    }
+
+    /** A deleted segment means nobody (never "everyone"). */
+    private function segment(?int $id): ?array
+    {
+        if (! $id) {
+            return null;
+        }
+        if (! array_key_exists($id, $this->segments)) {
+            $this->segments[$id] = \App\Models\PlatformEngagement\EngagementSegment::find($id)?->rules ?? ['match' => 'all', 'conditions' => [['field' => 'plan_status', 'op' => 'is', 'value' => '__deleted__']]];
+        }
+
+        return $this->segments[$id];
+    }
+
+    private function facts(User $person, ?Subscription $subscription, ?Carbon $lastActive, array $counts): array
+    {
+        $locale = $person->locale ?: $person->ui_locale;
+
+        return [
+            'plan_status' => ! $subscription ? 'none' : ($this->access->active($subscription) ? ($subscription->status === 'trial' ? 'trial' : 'active') : 'expired'),
+            'plan' => $subscription?->bundle_id,
+            'locale' => in_array($locale, ['en', 'ar'], true) ? $locale : 'none',
+            'signed_up_days_ago' => $person->created_at ? (int) $person->created_at->diffInDays(now(), true) : null,
+            'last_active_days_ago' => $lastActive ? (int) $lastActive->diffInDays(now(), true) : null,
+            'connected_accounts' => $counts['connected_accounts'] ?? 0,
+            'posts_published_30_days' => $counts['posts_published_30_days'] ?? 0,
+        ];
+    }
+
+    /** @return array<int, array{connected_accounts: int, posts_published_30_days: int}> per owner, over their own account + workspaces */
+    private function businessCounts(array $ownerIds): array
+    {
+        $accountOwner = collect($ownerIds)->mapWithKeys(fn ($id) => [(int) $id => (int) $id])
+            ->union(DB::table('users')->whereIn('workspace_owner_id', $ownerIds)->pluck('workspace_owner_id', 'id')->map(fn ($v) => (int) $v));
+        $ids = $accountOwner->keys()->all();
+        $grouped = fn ($query) => $query->whereIn('user_id', $ids)->groupBy('user_id')->selectRaw('user_id, COUNT(*) as n')->pluck('n', 'user_id');
+        $accounts = Schema::hasTable('social_accounts') ? $grouped(DB::table('social_accounts')->where('is_token_valid', true)) : collect();
+        $posts = Schema::hasTable('posts') && Schema::hasColumn('posts', 'published_at')
+            ? $grouped(DB::table('posts')->whereIn('status', ['completed', 'published'])->where('published_at', '>=', ScheduleCalculator::db(now()->subDays(30)))) : collect();
+
+        $out = [];
+        foreach ($accountOwner as $accountId => $ownerId) {
+            $out[$ownerId]['connected_accounts'] = ($out[$ownerId]['connected_accounts'] ?? 0) + (int) ($accounts[$accountId] ?? 0);
+            $out[$ownerId]['posts_published_30_days'] = ($out[$ownerId]['posts_published_30_days'] ?? 0) + (int) ($posts[$accountId] ?? 0);
+        }
+
+        return $out;
     }
 
     /** Unknown activity (never signed in since tracking began) is in neither activity segment. */

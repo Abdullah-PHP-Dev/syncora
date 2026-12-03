@@ -29,7 +29,7 @@ trait CreatesEngagementTables
         if ($reportSources) {
             $this->createReportSourceTables();
         }
-        foreach (['2026_12_03_100000_create_platform_engagement_tables', '2026_12_03_100100_seed_platform_engagement_starter_content', '2026_12_04_100000_add_business_reports_to_platform_engagement'] as $migration) {
+        foreach (['2026_12_03_100000_create_platform_engagement_tables', '2026_12_03_100100_seed_platform_engagement_starter_content', '2026_12_04_100000_add_business_reports_to_platform_engagement', '2026_12_05_100000_add_engagement_analytics_and_segments'] as $migration) {
             (require database_path('migrations/'.$migration.'.php'))->up();
         }
         Mail::fake();

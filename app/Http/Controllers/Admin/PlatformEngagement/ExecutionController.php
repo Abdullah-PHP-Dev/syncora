@@ -34,6 +34,7 @@ class ExecutionController extends Controller
             ->when($filters['q'] ?? null, fn ($q, $term) => $q->where('email', 'like', '%'.addcslashes($term, '%_\\').'%'))
             ->orderBy('id')->paginate(50)->withQueryString();
 
-        return view('admin.platform-engagement.executions.show', ['execution' => $execution, 'reasons' => $reasons, 'deliveries' => $deliveries, 'filters' => $filters]);
+        return view('admin.platform-engagement.executions.show', ['execution' => $execution, 'reasons' => $reasons, 'deliveries' => $deliveries, 'filters' => $filters,
+            'analytics' => app(\App\Services\PlatformEngagement\Analytics\CampaignStats::class)->for(['execution' => $execution->id])]);
     }
 }

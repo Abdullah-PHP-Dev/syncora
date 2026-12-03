@@ -101,6 +101,12 @@
                     <div class="account-field"><label for="f-inactive">{{ __('engagement.form.inactive_for') }}</label>
                         <input id="f-inactive" class="form-control" type="number" min="1" max="365" name="audience[inactive_for_days]" value="{{ $a['inactive_for_days'] ?? '' }}"></div>
                     <p class="pee-hint full">{{ __('engagement.form.activity_hint') }}</p>
+                    <div class="account-field"><label for="f-segment">{{ __('engagement.form.segment') }}</label>
+                        <select id="f-segment" class="form-select" name="audience[segment_id]">
+                            <option value="">{{ __('engagement.form.no_segment') }}</option>
+                            @foreach($segments as $sg)<option value="{{ $sg->id }}" @selected((int) ($a['segment_id'] ?? 0) === $sg->id)>{{ $sg->name }}</option>@endforeach
+                        </select>
+                        <small class="pee-hint">{{ __('engagement.form.segment_hint') }} <a href="{{ route('admin.platform-engagement.segments.index') }}">{{ __('engagement.nav.segments') }}</a></small></div>
                     <div class="full pen-estimate" data-pen-estimate>
                         <button type="button" class="btn btn-outline-primary btn-sm" data-pen-estimate-btn>{{ __('engagement.form.estimate') }}</button>
                         <div data-pen-estimate-out class="mt-2"></div>

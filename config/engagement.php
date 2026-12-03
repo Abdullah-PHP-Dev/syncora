@@ -62,4 +62,15 @@ return [
     // Business report figures are computed once per person and period, then reused for this
     // long (retries, the dry run). 0 = always recompute.
     'report_cache_minutes' => (int) env('ENGAGEMENT_REPORT_CACHE_MINUTES', 60),
+
+    // Delivery analytics (Phase 3). Set when ENGAGEMENT_MAILER sends through a SendGrid stream
+    // (e.g. an SMTP mailer on smtp.sendgrid.net with a platform-only API key): each email is then
+    // tagged with its delivery id and the signed Event Webhook below records delivered / bounce /
+    // complaint / open / click. Without a provider, analytics show "not reported" - never estimates.
+    'provider' => env('ENGAGEMENT_PROVIDER'), // null | sendgrid
+    'webhooks' => [
+        // Event Webhook → Signed Event Webhook "verification key" of the platform's SendGrid stream.
+        // Endpoint: POST /api/webhooks/engagement/sendgrid
+        'sendgrid_public_key' => env('ENGAGEMENT_SENDGRID_WEBHOOK_PUBLIC_KEY'),
+    ],
 ];

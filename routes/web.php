@@ -392,6 +392,12 @@ Route::group(['prefix' => LaravelLocalization::setLocale(), 'middleware' => [
 					Route::post('templates/{template}/{locale}/versions/{version}/restore', [$E.'TemplateController', 'restore'])->whereNumber(['template', 'version'])->where('locale', 'en|ar')->name('templates.restore');
 
 					Route::get('audience', [$E.'AudienceController', 'index'])->name('audience');
+					Route::get('segments', [$E.'SegmentController', 'index'])->name('segments.index');
+					Route::get('segments/create', [$E.'SegmentController', 'create'])->name('segments.create');
+					Route::post('segments', [$E.'SegmentController', 'store'])->name('segments.store');
+					Route::get('segments/{segment}/edit', [$E.'SegmentController', 'edit'])->whereNumber('segment')->name('segments.edit');
+					Route::put('segments/{segment}', [$E.'SegmentController', 'update'])->whereNumber('segment')->name('segments.update');
+					Route::delete('segments/{segment}', [$E.'SegmentController', 'destroy'])->whereNumber('segment')->name('segments.destroy');
 					Route::post('audience/categories', [$E.'AudienceController', 'storeCategory'])->name('categories.store');
 					Route::put('audience/categories/{category}', [$E.'AudienceController', 'updateCategory'])->whereNumber('category')->name('categories.update');
 					Route::post('audience/suppressions', [$E.'AudienceController', 'suppress'])->name('suppressions.store');

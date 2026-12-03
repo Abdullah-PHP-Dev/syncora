@@ -8,7 +8,7 @@ return [
     'copy_of' => 'Copy of :name',
     'hours' => '{0} No catch-up (on time only)|{1} :n hour|[2,*] :n hours',
 
-    'nav' => ['overview' => 'Overview', 'campaigns' => 'Campaigns', 'templates' => 'Email templates', 'audience' => 'Audience & preferences', 'executions' => 'Run history', 'settings' => 'Settings'],
+    'nav' => ['overview' => 'Overview', 'campaigns' => 'Campaigns', 'templates' => 'Email templates', 'audience' => 'Audience & preferences', 'executions' => 'Run history', 'settings' => 'Settings', 'segments' => 'Segments'],
 
     'overview' => [
         'campaigns' => 'Campaigns', 'active' => 'Active campaigns', 'sent' => 'Sent (30 days)', 'queued' => 'Waiting to send',
@@ -29,6 +29,7 @@ return [
         'status' => 'Status', 'run' => 'Run', 'campaign' => 'Campaign', 'recipients' => 'Recipients', 'queued' => 'Waiting', 'sent' => 'Sent', 'failed' => 'Failed',
         'skipped' => 'Skipped', 'recipient' => 'Recipient', 'language' => 'Language', 'languages' => 'Languages', 'reason' => 'Reason', 'when' => 'When',
         'used_by' => 'Used by', 'consent' => 'Consent rule', 'choices' => 'Recorded choices',
+        'events' => 'Provider events',
     ],
 
     'filters' => ['search' => 'Search by name…', 'all_status' => 'All statuses', 'all_categories' => 'All categories', 'email' => 'Search by email…'],
@@ -73,6 +74,7 @@ return [
         'report_period' => 'Report period', 'report_period_hint' => 'The period business figures (posts, engagement, CRM) cover. Each person only ever sees figures from their own accounts.',
         'skip_without_data' => 'Don\'t send when these figures are all empty or 0', 'skip_without_data_hint' => 'For reports: a person with nothing to report is skipped (reason "No data to report") instead of getting an empty email. Leave all unticked to always send.',
         'skips_when' => 'skipped when all of these are empty: :figures',
+        'segment' => 'Saved segment', 'no_segment' => '— No segment —', 'segment_hint' => 'Optional: also require the rules of a saved segment. Manage them in',
         'saved_as_draft' => 'New campaigns are saved as drafts: nothing is sent until you activate it.',
     ],
 
@@ -195,6 +197,32 @@ return [
         'availabilities' => ['all' => 'Always', 'synced' => 'When the platforms report it', 'crm' => 'From the CRM', 'unavailable' => 'Not available here'],
         'permissions' => ['all' => 'Every recipient', 'recipient' => 'The recipient (signed for them)', 'owner' => 'Account owners - their own accounts only'],
     ],
+    'analytics' => [
+        'last_30_days' => 'Last 30 days',
+        'sent' => 'Sent', 'waiting' => 'Waiting to send', 'failed' => 'Failed', 'skipped' => 'Skipped',
+        'delivered' => 'Delivered', 'bounced' => 'Bounced', 'opened' => 'Opened', 'clicked' => 'Clicked', 'complained' => 'Spam complaints', 'unsubscribed' => 'Unsubscribed',
+        'rate_delivered' => ':rate of sent', 'rate_bounce' => ':rate bounce rate', 'rate_open' => ':rate open rate (approximate)', 'rate_click' => ':rate click rate', 'rate_unsubscribe' => ':rate of sent',
+        'not_reported_hint' => 'Delivered, bounces, complaints, opens and clicks are not reported by the current mail provider, so they are not shown. Unsubscribes are counted from the email\'s own link.',
+        'waiting_hint' => 'Delivery tracking is on, but no provider event has arrived for these emails yet.',
+        'tracked_hint' => 'From the mail provider\'s verified events. "Sent" = accepted by the mail server; "Delivered" = accepted by the recipient\'s mailbox. Opens are approximate: some mail apps block or pre-load images.',
+        'machine_opens' => ':n automatic opens by privacy features (e.g. Apple Mail) are not counted as opens.',
+    ],
+
+    'segments' => [
+        'intro' => 'Saved audiences built from fixed rules (no free-form queries). Use one in a campaign\'s audience; it is applied on top of the plan and activity filters, and consent and unsubscribes always apply.',
+        'new' => 'New segment', 'empty' => 'No segments yet.', 'rules' => 'Rules', 'match' => 'People must match', 'match_all' => 'All rules', 'match_any' => 'Any rule',
+        'field' => 'Field', 'operator' => 'Condition', 'choose_field' => '— Choose —', 'remove' => 'Remove rule', 'add_rule' => 'Add rule',
+        'hint' => 'Plan, connected accounts and posts describe the account owner\'s business (their own account and workspaces). An unknown last-active date never matches an activity rule.',
+        'count' => ':total account owners match now; :reachable of them can be emailed (before category consent).',
+        'in_use' => 'This segment is used by a campaign.', 'confirm_delete' => 'Delete this segment?', 'delete' => 'Delete', 'deleted' => 'deleted segment (nobody)',
+        'invalid_condition' => 'Rule :n is not valid: check its condition and value.',
+        'fields' => ['plan_status' => 'Plan status', 'plan' => 'Plan', 'locale' => 'Language', 'signed_up_days_ago' => 'Signed up (days ago)', 'last_active_days_ago' => 'Last active (days ago)',
+            'connected_accounts' => 'Connected social accounts', 'posts_published_30_days' => 'Posts published (last 30 days)'],
+        'ops' => ['is' => 'is', 'is_not' => 'is not', 'in' => 'is one of', 'not_in' => 'is none of', 'gt' => 'more than', 'lt' => 'less than', 'gte' => 'at least'],
+        'choices' => ['active' => 'Active', 'trial' => 'Trial', 'expired' => 'Expired', 'none' => 'None', 'en' => 'English', 'ar' => 'Arabic'],
+        'days' => 'days', 'count_unit' => '',
+    ],
+
     'settings' => [
         'send_rate_per_minute' => 'Emails per minute', 'send_rate_per_minute_hint' => 'Keep within your mail provider\'s limits.',
         'batch_size' => 'Batch size', 'batch_size_hint' => 'People read from the database at a time when a run starts.',

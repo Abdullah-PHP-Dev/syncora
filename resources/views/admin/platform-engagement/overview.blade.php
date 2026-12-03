@@ -14,8 +14,9 @@
         @foreach($stats as $label => $value)
             <div class="account-card pe-stat"><b>{{ number_format($value) }}</b><span>{{ __('engagement.overview.'.$label) }}</span></div>
         @endforeach
-        <div class="account-card pe-stat pen-na" title="{{ __('engagement.overview.delivered_hint') }}"><b>—</b><span>{{ __('engagement.overview.delivered') }}</span></div>
     </div>
+    <h2 class="pee-h2">{{ __('engagement.analytics.last_30_days') }}</h2>
+    @include('admin.platform-engagement._analytics')
     <p class="pee-hint">{{ __('engagement.overview.sent_hint', ['mailer' => $mailer]) }}</p>
 
     <div class="pen-two">

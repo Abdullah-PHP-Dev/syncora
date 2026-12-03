@@ -81,6 +81,7 @@ class CampaignController extends Controller
 
         return view('admin.platform-engagement.campaigns.show', [
             'campaign' => $campaign, 'schedule' => $this->schedule,
+            'analytics' => app(\App\Services\PlatformEngagement\Analytics\CampaignStats::class)->for(['campaign' => $campaign->id]),
             'readiness' => $campaign->isEditable() ? $this->runner->readiness($campaign) : [],
             'upcoming' => $campaign->status === 'archived' ? [] : $this->schedule->upcoming($campaign, 5),
             'executions' => $campaign->executions()->latest('id')->paginate(15),
@@ -271,6 +272,7 @@ class CampaignController extends Controller
             'senders' => $this->runner->allowedSenders(),
             'timezones' => timezone_identifiers_list(),
             'reportFigures' => $this->report->countNames(),
+            'segments' => \App\Models\PlatformEngagement\EngagementSegment::orderBy('name')->get(['id', 'name']),
         ];
     }
 

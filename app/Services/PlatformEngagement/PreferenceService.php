@@ -55,9 +55,10 @@ class PreferenceService
     }
 
     /** Signed, long-lived links (unsubscribing must work long after the email was sent). No login needed. */
-    public static function unsubscribeUrl(User $user, EngagementCategory $category): string
+    public static function unsubscribeUrl(User $user, EngagementCategory $category, ?int $deliveryId = null): string
     {
-        return URL::signedRoute('engagement.unsubscribe', ['user' => $user->id, 'category' => $category->key]);
+        // d = the email it came from, so the unsubscribe is counted for that campaign (signed with the rest).
+        return URL::signedRoute('engagement.unsubscribe', array_filter(['user' => $user->id, 'category' => $category->key, 'd' => $deliveryId]));
     }
 
     public static function preferencesUrl(User $user): string

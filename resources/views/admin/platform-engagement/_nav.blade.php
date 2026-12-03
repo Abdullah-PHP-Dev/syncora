@@ -10,6 +10,7 @@
             'campaigns' => ['admin.platform-engagement.campaigns.index', 'admin.platform-engagement.campaigns.*'],
             'templates' => ['admin.platform-engagement.templates.index', 'admin.platform-engagement.templates.*'],
             'audience' => ['admin.platform-engagement.audience', 'admin.platform-engagement.audience'],
+            'segments' => ['admin.platform-engagement.segments.index', 'admin.platform-engagement.segments.*'],
             'executions' => ['admin.platform-engagement.executions.index', 'admin.platform-engagement.executions.*'],
             'settings' => ['admin.platform-engagement.settings', 'admin.platform-engagement.settings'],
         ] as $tab => [$route, $match])

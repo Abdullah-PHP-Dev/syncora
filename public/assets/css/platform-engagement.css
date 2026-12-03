@@ -32,3 +32,14 @@
 .pen-figures{display:flex!important;flex-wrap:wrap;gap:4px 12px;margin-top:4px}
 .pen-warn-text{color:#92400E!important;font-weight:600}
 .pen-summary{cursor:pointer;margin:0}
+
+/* Phase 3: segments and analytics */
+.pen-note{background:#EEF2FF;color:#3730A3;border-radius:10px;padding:10px 14px;font-size:13px;margin-bottom:12px}
+.pen-rule{display:grid;grid-template-columns:minmax(160px,1.2fr) minmax(130px,1fr) minmax(160px,1.6fr) auto;gap:8px;align-items:center;margin-bottom:8px}
+.pen-rule [data-pen-value]{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+@media (max-width:720px){.pen-rule{grid-template-columns:1fr}}
+.pen-rate small{display:block;color:var(--theme-muted,#626498);font-size:11.5px;font-weight:400}
+.pen-na{color:var(--theme-muted,#626498);font-weight:400}
+.pen-tags{display:flex;flex-wrap:wrap;gap:4px}
+.pen-tag{font-size:11px;border-radius:6px;padding:1px 6px;background:#F1F2F8}
+.pen-tag.ok{background:#DCFCE7;color:#166534}.pen-tag.bad{background:#FEE2E2;color:#991B1B}

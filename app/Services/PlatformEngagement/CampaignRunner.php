@@ -10,6 +10,7 @@ use App\Models\PlatformEngagement\EngagementDelivery;
 use App\Models\PlatformEngagement\EngagementExecution;
 use App\Models\User;
 use App\Services\Notifications\Links;
+use App\Services\PlatformEngagement\Analytics\SendGridEvents;
 use App\Services\PlatformEngagement\Reports\BusinessReport;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
@@ -309,8 +310,13 @@ class CampaignRunner
 
                     return null;
                 }
+                if ($campaign->category) {
+                    $vars['unsubscribe_url'] = PreferenceService::unsubscribeUrl($person, $campaign->category, $delivery->id);
+                }
                 $layout = $this->renderer->layout($campaign, $content, $vars, $locale);
-                $mail = new EngagementMail($layout, $locale, $this->sender($campaign), 'slz-eng-'.$delivery->id);
+                // Tagged with its delivery id so the provider's events (delivered, bounce, open…) can be matched back.
+                $headers = config('engagement.provider') === 'sendgrid' ? SendGridEvents::headers($delivery->id) : [];
+                $mail = new EngagementMail($layout, $locale, $this->sender($campaign), 'slz-eng-'.$delivery->id, $headers);
 
                 return $this->mailer()->to($delivery->email)->send($mail);
             });

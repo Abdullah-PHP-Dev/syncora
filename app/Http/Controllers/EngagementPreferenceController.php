@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\PlatformEngagement\EngagementCategory;
+use App\Models\PlatformEngagement\EngagementDelivery;
+use App\Services\PlatformEngagement\Analytics\EventRecorder;
 use App\Models\User;
 use App\Services\PlatformEngagement\PreferenceService;
 use Illuminate\Http\Request;
@@ -15,7 +17,7 @@ use Illuminate\Http\Request;
  */
 class EngagementPreferenceController extends Controller
 {
-    public function __construct(private PreferenceService $preferences) {}
+    public function __construct(private PreferenceService $preferences, private EventRecorder $recorder) {}
 
     public function show(Request $request, int $user)
     {
@@ -63,6 +65,11 @@ class EngagementPreferenceController extends Controller
         }
         if ($request->isMethod('post')) {
             $this->preferences->set($person, $topic, false, $request->has('confirm') ? 'unsubscribe_link' : 'one_click');
+            // Counted for the campaign the email came from (the signed link names its delivery).
+            $delivery = ctype_digit((string) $request->query('d')) ? EngagementDelivery::where('user_id', $person->id)->find((int) $request->query('d')) : null;
+            if ($delivery) {
+                $this->recorder->appUnsubscribe($delivery);
+            }
 
             return $request->has('confirm')
                 ? view('engagement.message', ['title' => __('engagement.public.unsubscribed_title'), 'body' => __('engagement.public.unsubscribed_body', ['category' => $topic->name()]),

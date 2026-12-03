@@ -17,7 +17,7 @@ class EngagementMail extends Mailable
 {
     use Queueable;
 
-    public function __construct(public array $layout, string $locale, public array $sender, public string $reference)
+    public function __construct(public array $layout, string $locale, public array $sender, public string $reference, public array $extraHeaders = [])
     {
         $this->locale($locale);
     }
@@ -38,7 +38,7 @@ class EngagementMail extends Mailable
 
     public function headers(): Headers
     {
-        $headers = ['X-Entity-Ref-ID' => $this->reference];
+        $headers = ['X-Entity-Ref-ID' => $this->reference] + $this->extraHeaders;
         if (! empty($this->layout['unsubscribe_url'])) {
             $headers['List-Unsubscribe'] = '<'.$this->layout['unsubscribe_url'].'>';
             $headers['List-Unsubscribe-Post'] = 'List-Unsubscribe=One-Click';

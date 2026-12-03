@@ -10,6 +10,8 @@
         <div class="pen-warn"><b>{{ __('engagement.campaigns.not_ready') }}</b>@foreach($readiness as $problem)<div>• {{ $problem }}</div>@endforeach</div>
     @endif
 
+    @include('admin.platform-engagement._analytics')
+
     <section class="account-card account-section">
         <div class="pee-section-head">
             <h2>@include('admin.platform-engagement._status', ['status' => $campaign->status]) {{ $campaign->category?->name() }}</h2>
@@ -39,7 +41,8 @@
             <dt>{{ __('engagement.form.report_period') }}</dt><dd>{{ __('engagement.report_periods.'.\App\Services\PlatformEngagement\Reports\ReportPeriod::resolveType($campaign)) }}@if($campaign->skip_without_data) · {{ __('engagement.form.skips_when', ['figures' => collect($campaign->skip_without_data)->map(fn ($f) => __('engagement.variables.'.$f))->implode(', ')]) }}@endif</dd>
             <dt>{{ __('engagement.form.steps.audience') }}</dt><dd>{{ __('engagement.recipient_modes.'.$campaign->recipient_mode) }} · {{ __('engagement.audience.plans.'.($campaign->audience['plan'] ?? 'all')) }}
                 @if(!empty($campaign->audience['active_within_days'])) · {{ __('engagement.audience.active_within', ['days' => $campaign->audience['active_within_days']]) }}@endif
-                @if(!empty($campaign->audience['inactive_for_days'])) · {{ __('engagement.audience.inactive_for', ['days' => $campaign->audience['inactive_for_days']]) }}@endif</dd>
+                @if(!empty($campaign->audience['inactive_for_days'])) · {{ __('engagement.audience.inactive_for', ['days' => $campaign->audience['inactive_for_days']]) }}@endif
+                @if(!empty($campaign->audience['segment_id'])) · {{ __('engagement.form.segment') }}: {{ \App\Models\PlatformEngagement\EngagementSegment::find($campaign->audience['segment_id'])?->name ?? __('engagement.segments.deleted') }}@endif</dd>
             <dt>{{ __('engagement.form.template') }}</dt><dd>
                 @if($campaign->template)<a href="{{ route('admin.platform-engagement.templates.edit', ['template' => $campaign->template, 'locale' => $campaign->default_locale]) }}">{{ $campaign->template->name }}</a>
                     · @foreach(config('engagement.locales') as $l)<span class="pe-badge {{ $campaign->template->content($l)?->content ? 'on' : 'off' }}">{{ strtoupper($l) }}</span> @endforeach
