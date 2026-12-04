@@ -1071,11 +1071,24 @@ class PostController extends Controller
             : null;
         // Every attachment, so carousels can be paged through (image/thumbnail
         // above only carry the first one).
-        $summary['media'] = $post->media->map(fn ($m) => [
-            'type' => $m->media_type === 'video' ? 'video' : 'image',
-            'url' => $m->media_url,
-            'poster' => $m->thumbnail_url,
-        ])->values();
+        // TikTok's API gives no playable video file, only a cover image, which
+        // the sync stores as the post's media (TiktokPostService::saveVideo).
+        // That cover is played with TikTok's official embed player instead.
+        $tiktokCover = $post->platform === 'tiktok' && preg_match('/^\d{6,30}$/', (string) $post->post_id)
+            ? "tiktok-{$post->post_id}.jpg"
+            : null;
+        $summary['media'] = $post->media->map(fn ($m) => $tiktokCover && $m->media_type !== 'video' && $m->file_name === $tiktokCover
+            ? [
+                'type' => 'embed',
+                'url' => "https://www.tiktok.com/player/v1/{$post->post_id}?description=0&music_info=0&rel=0",
+                'poster' => $m->media_url,
+                'link' => $post->post_url,
+            ]
+            : [
+                'type' => $m->media_type === 'video' ? 'video' : 'image',
+                'url' => $m->media_url,
+                'poster' => $m->thumbnail_url,
+            ])->values();
 
         $summary['engagement'] = [
             'reactionsTotal' => (int) ($post->likes ?? 0),

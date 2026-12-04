@@ -72,8 +72,13 @@
               <!-- Media / carousel -->
               <div v-if="mediaList.length" class="mk-media" :class="{'is-rounded': activeKey === 'x'}">
                 <template v-for="(m, i) in mediaList" :key="i">
+                  <!-- TikTok gives no video file, so its video plays in TikTok's own embed player. -->
+                  <div v-if="i === mediaIndex && m.type === 'embed'" class="mk-embed">
+                    <iframe :src="m.url" title="TikTok video player" allow="encrypted-media; fullscreen; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+                    <a v-if="m.link" :href="m.link" target="_blank" rel="noopener">Open on TikTok <i class="fas fa-external-link-alt"></i></a>
+                  </div>
                   <!-- Only real videos get a player: a GIF (or any other image type) is an <img>. -->
-                  <img v-if="i === mediaIndex && m.type !== 'video'" :src="m.url" alt="">
+                  <img v-else-if="i === mediaIndex && m.type !== 'video'" :src="m.url" alt="">
                   <template v-else-if="i === mediaIndex">
                     <video v-if="!m.failed" :src="m.url" :poster="m.poster || undefined" controls playsinline preload="metadata" @error="$set(m, 'failed', true)"></video>
                     <div v-else class="mk-video-failed">
@@ -1276,6 +1281,14 @@ export default {
 .mk-media img{ width:auto; }
 .mk-media video{ width:100%; }
 .mk-media.is-rounded img, .mk-media.is-rounded video{ border-radius:16px; }
+.mk-embed{ width:100%; max-width:340px; display:flex; flex-direction:column; align-items:center; gap:8px; }
+.mk-embed iframe{
+  display:block; width:100%; aspect-ratio:9/16; max-height:min(680px, 75vh); border:0;
+  border-radius:14px; background:#000;
+  box-shadow:0 1px 2px rgba(16,24,40,.05), 0 6px 16px rgba(16,24,40,.06);
+}
+.mk-embed a{ font-size:12px; color:#5B6475; text-decoration:none; }
+.mk-embed a:hover{ color:#111827; text-decoration:underline; }
 .mk-video-failed{
   width:100%; min-height:220px; border-radius:14px; border:1px dashed #D5D9E3; background:#F7F8FB;
   display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;

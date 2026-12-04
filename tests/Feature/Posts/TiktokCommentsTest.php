@@ -374,6 +374,49 @@ class TiktokCommentsTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_a_synced_tiktok_video_plays_in_the_tiktok_embed_player(): void
+    {
+        $post = $this->tiktokPost('7300000000000000009');
+        if (! Schema::hasTable('post_media')) {
+            Schema::create('post_media', function ($t) {
+                $t->id();
+                $t->unsignedBigInteger('post_id')->nullable();
+                $t->string('media_url')->nullable();
+                $t->string('media_type')->nullable();
+                $t->string('thumbnail_url')->nullable();
+                $t->timestamps();
+            });
+        }
+        foreach (['file_name', 'platform', 'user_id', 'social_account_id'] as $column) {
+            if (! Schema::hasColumn('post_media', $column)) {
+                Schema::table('post_media', fn ($t) => $t->string($column)->nullable());
+            }
+        }
+        if (! Schema::hasColumn('posts', 'post_url')) {
+            Schema::table('posts', fn ($t) => $t->string('post_url')->nullable());
+        }
+        $post->forceFill(['post_url' => 'https://www.tiktok.com/@brand/video/7300000000000000009'])->save();
+        \App\Models\PostMedia::forceCreate(['post_id' => $post->id, 'platform' => 'tiktok', 'media_type' => 'image', 'media_url' => 'https://p19.tiktokcdn.com/cover.webp', 'file_name' => 'tiktok-7300000000000000009.jpg']);
+        $other = $this->tiktokPost('7300000000000000010');
+        \App\Models\PostMedia::forceCreate(['post_id' => $other->id, 'platform' => 'tiktok', 'media_type' => 'video', 'media_url' => 'https://cdn.example.com/upload.mp4', 'file_name' => 'upload.mp4']);
+        Http::fake();
+        $this->withoutVite();
+        $this->withoutMiddleware([\Mcamara\LaravelLocalization\Middleware\LocaleSessionRedirect::class, \Mcamara\LaravelLocalization\Middleware\LocaleCookieRedirect::class, \Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRedirectFilter::class]);
+
+        // The stored cover becomes TikTok's player (the cover stays as the poster).
+        $this->actingAs($this->user)->get(route('admin.posts.preview', [$post->id, 'tiktok']))->assertOk()
+            ->assertViewHas('post', fn ($p) => $p['media'][0] === [
+                'type' => 'embed',
+                'url' => 'https://www.tiktok.com/player/v1/7300000000000000009?description=0&music_info=0&rel=0',
+                'poster' => 'https://p19.tiktokcdn.com/cover.webp',
+                'link' => 'https://www.tiktok.com/@brand/video/7300000000000000009',
+            ]);
+
+        // A real uploaded video file keeps the normal video player.
+        $this->actingAs($this->user)->get(route('admin.posts.preview', [$other->id, 'tiktok']))->assertOk()
+            ->assertViewHas('post', fn ($p) => $p['media'][0]['type'] === 'video' && $p['media'][0]['url'] === 'https://cdn.example.com/upload.mp4');
+    }
+
     public function test_opening_the_preview_pulls_new_comments_at_most_every_five_minutes(): void
     {
         $this->businessAccount();
