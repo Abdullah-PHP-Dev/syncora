@@ -1,5 +1,6 @@
 {{-- Google Tag Manager (head). Same gate as google-analytics: production host only.
      Pair with google-tag-manager-noscript right after <body>. --}}
+@include('layouts.partials.consent-mode')
 @php($gtmId = trim((string) config('seo.google_tag_manager_id')))
 @if($gtmId && preg_match('/^GTM-[A-Z0-9]+$/', $gtmId) && app(\App\Support\Seo\MarketingSeo::class)->isProductionHost(request()->getHost()))
 <!-- Google Tag Manager -->

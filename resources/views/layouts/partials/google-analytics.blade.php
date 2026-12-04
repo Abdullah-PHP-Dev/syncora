@@ -10,6 +10,12 @@
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
 
-  gtag('config', '{{ $gaId }}');
+  gtag('config', '{{ $gaId }}', {!! json_encode(array_filter([
+      // Pseudonymous ID so GA4 can join a user's devices; never the email.
+      'user_id' => auth()->check() ? hash_hmac('sha256', (string) auth()->id(), (string) config('app.key')) : null,
+  ]), JSON_FORCE_OBJECT) !!});
+@foreach ((array) session('ga_events', []) as $gaEvent)
+  gtag('event', @json($gaEvent[0]), @json((object) ($gaEvent[1] ?? [])));
+@endforeach
 </script>
 @endif

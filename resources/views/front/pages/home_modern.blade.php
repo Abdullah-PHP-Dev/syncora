@@ -12,11 +12,11 @@
     <section class="theme-hero" aria-labelledby="hero-title">
         <div class="theme-hero-copy">
             <p class="theme-eyebrow">{{ __('CREATE · COLLABORATE · GROW') }}</p>
-            <h1 id="hero-title">{{ __('Social media') }}<br>{{ __('made') }} <span>{{ __('eaz.') }}</span></h1>
+            <h1 id="hero-title">{{ __('Social media') }} <br>{{ __('made') }} <span>{{ __('eaz.') }}</span></h1>
             <p class="theme-hero-lead">{{ __('The all-in-one AI social media workspace') }}<br class="theme-desktop-break"> {{ __('for creators, teams and agencies.') }}</p>
             <div class="theme-actions">
                 <a href="{{ route('register') }}" class="theme-button theme-button-primary">{{ __('Start for free') }} <span>→</span></a>
-                <a target="_blank" href="https://www.youtube.com/watch?v=sZ7QQ071v8Q" class="theme-button theme-button-outline">@include('front.partials.home-icon', ['icon' => 'play']) {{ __('Watch demo') }}</a>
+                <a target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=sZ7QQ071v8Q" class="theme-button theme-button-outline">@include('front.partials.home-icon', ['icon' => 'play']) {{ __('Watch demo') }}</a>
             </div>
             <div class="theme-proof">
                 <img src="{{ asset('assets/images/home-theme/avatars.webp') }}" width="137" height="45" alt="{{ __('Creators using Socialeaz') }}">
@@ -108,7 +108,7 @@
 
     <section class="theme-final-cta" id="final-cta">
         <div><h2>{{ __('Ready to grow your social media?') }}</h2><p>{{ __('Join thousands of creators, teams and agencies using Socialeaz to create, plan, publish and grow — all with AI.') }}</p></div>
-        <div class="theme-actions"><a href="{{ route('register') }}" class="theme-button theme-button-white">{{ __('Start for free') }} <span>→</span></a><a href="#copilot" class="theme-button theme-button-ghost">@include('front.partials.home-icon', ['icon' => 'play']) {{ __('Watch demo') }}</a></div>
+        <div class="theme-actions"><a href="{{ route('register') }}" class="theme-button theme-button-white">{{ __('Start for free') }} <span>→</span></a><a target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=sZ7QQ071v8Q" class="theme-button theme-button-ghost">@include('front.partials.home-icon', ['icon' => 'play']) {{ __('Watch demo') }}</a></div>
     </section>
 </div>
 @endsection

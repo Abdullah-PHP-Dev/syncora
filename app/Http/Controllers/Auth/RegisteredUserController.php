@@ -57,6 +57,8 @@ class RegisteredUserController extends Controller
 
         // The account stays locked until the email is confirmed (EnsureEmailIsVerified). The
         // verification link then continues to onboarding (connect a social account first).
-        return redirect()->route('verification.notice')->with('just_registered', true);
+        return redirect()->route('verification.notice')
+            ->with('just_registered', true)
+            ->with('ga_events', [['sign_up', ['method' => 'email']]]);
     }
 }

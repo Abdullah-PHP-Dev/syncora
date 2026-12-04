@@ -203,5 +203,6 @@
 @stack('scripts')
 @include('layouts.partials.connect-toast')
 
+@include('layouts.partials.cookie-consent')
 </body>
 </html>

@@ -19,8 +19,8 @@
                 </div>
                 <div class="se-bwp-wallet-row">
                     <div>
-                        <div class="se-bwp-wallet-amount">$42<sup>.50</sup></div>
-                        <small>{{ __('Available balance · Example preview') }}</small>
+                        <div class="se-bwp-wallet-amount"><small>{{ optional($plans->first())->currency ?? 'SAR' }}</small> 150<sup>.00</sup></div>
+                        <small>{{ __('Available balance') }}</small>
                     </div>
                     <a href="{{ route('register') }}" class="se-bwp-gradient-btn">{{ __('Top Up Wallet') }} <span>＋</span></a>
                 </div>
@@ -44,7 +44,7 @@
                     <div class="se-bwp-card-head">
                         <div class="se-bwp-icon gold">♛</div>
                         <div>
-                            <strong>{{ __('Example plan') }}</strong>
+                            <strong>{{ __('Most popular plan') }}</strong>
                             <small>{{ __('Explore a package from our current plans.') }}</small>
                         </div>
                     </div>
@@ -54,7 +54,7 @@
                     <div>
                         <h3>{{ $previewPlan->name }}</h3>
                         <strong>{{ number_format($previewPlan->price, 2) }} {{ $previewPlan->currency }} <small>{{ $previewPlan->is_free ? __(':days-day free trial', ['days' => data_get($previewPlan->meta, 'trial_days')]) : __('/ month') }}</small></strong>
-                        <p>{{ __('Example monthly subscription') }}</p>
+                        <p>{{ $previewPlan->is_free ? __('Start free, upgrade anytime') : __('Billed monthly') }}</p>
                     </div>
                     <a href="{{ route('pricing') }}" class="se-bwp-outline-btn">{{ __('Manage Plan') }}</a>
                 </div>

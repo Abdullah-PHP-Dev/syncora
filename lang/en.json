@@ -958,5 +958,11 @@
     "Sending...": "Sending...",
     "just now": "just now",
     "Couldn't reach the server. Check your connection and try again.": "Couldn't reach the server. Check your connection and try again.",
-    "CRM": "CRM"
+    "CRM": "CRM",
+    "Available balance": "Available balance",
+    "Start free, upgrade anytime": "Start free, upgrade anytime",
+    "Cookie preferences": "Cookie preferences",
+    "We use cookies to measure how our site is used and to improve it. You can accept or reject analytics and advertising cookies.": "We use cookies to measure how our site is used and to improve it. You can accept or reject analytics and advertising cookies.",
+    "Reject": "Reject",
+    "Accept": "Accept"
 }

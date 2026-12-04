@@ -68,8 +68,21 @@ class PaymentCallbackController extends Controller
                 'retry_label' => __('subscriptions.check_payment')],
         };
 
-        return redirect()->route('admin.subscription.select', [], $request->isMethod('post') ? 303 : 302)
+        $redirect = redirect()->route('admin.subscription.select', [], $request->isMethod('post') ? 303 : 302)
             ->with('payment_notice', $notice)->withHeaders($this->headers());
+        if ($status === 'paid') {
+            // GA4 dedupes purchase on transaction_id, so a revisited return link is not double-counted.
+            $redirect->with('ga_events', [['purchase', [
+                'transaction_id' => (string) ($transaction->transaction_no ?: $transaction->id),
+                'value' => round((float) $transaction->amount, 2),
+                'currency' => strtoupper((string) ($transaction->meta['currency'] ?? 'SAR')),
+                'tax' => round((float) ($transaction->vat ?? 0), 2),
+                'payment_type' => (string) $transaction->payment_gateway,
+                'items' => [['item_id' => 'subscription', 'item_name' => 'Subscription', 'item_category' => 'subscription']],
+            ]]]);
+        }
+
+        return $redirect;
     }
 
     private function headers(): array

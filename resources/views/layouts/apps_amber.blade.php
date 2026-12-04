@@ -44,5 +44,7 @@
 @include('layouts.partials.footer_studio')
 
 @stack('scripts')
+@include('layouts.partials.cookie-consent')
+<script src="{{ asset('assets/js/marketing-tracking.js') }}?v={{ filemtime(public_path('assets/js/marketing-tracking.js')) }}" defer></script>
 </body>
 </html>

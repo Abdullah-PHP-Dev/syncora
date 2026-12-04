@@ -2,6 +2,8 @@
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
 <head>
+    @include('layouts.partials.google-tag-manager')
+    @include('layouts.partials.google-analytics')
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
@@ -16,6 +18,7 @@
     @include('layouts.partials.app-dialog')
 </head>
 <body class="ve-body">
+    @include('layouts.partials.google-tag-manager-noscript')
 <main class="ve-shell">
     <div class="ve-card">
         <header class="ve-header">
@@ -40,5 +43,6 @@
     </div>
 </main>
 @stack('scripts')
+@include('layouts.partials.cookie-consent')
 </body>
 </html>

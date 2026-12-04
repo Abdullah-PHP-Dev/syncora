@@ -1093,5 +1093,11 @@
     "Wrong email address?": "عنوان البريد غير صحيح؟",
     "Please verify your email address to continue.": "يرجى تأكيد بريدك الإلكتروني للمتابعة.",
     "Email verified": "تم تأكيد البريد الإلكتروني",
-    "Your account is ready. Connect your first social account to get started.": "حسابك جاهز. اربط أول حساب تواصل اجتماعي لك للبدء."
+    "Your account is ready. Connect your first social account to get started.": "حسابك جاهز. اربط أول حساب تواصل اجتماعي لك للبدء.",
+    "Available balance": "الرصيد المتاح",
+    "Start free, upgrade anytime": "ابدأ مجاناً وقم بالترقية في أي وقت",
+    "Cookie preferences": "تفضيلات ملفات تعريف الارتباط",
+    "We use cookies to measure how our site is used and to improve it. You can accept or reject analytics and advertising cookies.": "نستخدم ملفات تعريف الارتباط لقياس استخدام موقعنا وتحسينه. يمكنك قبول ملفات تعريف الارتباط الخاصة بالتحليلات والإعلانات أو رفضها.",
+    "Reject": "رفض",
+    "Accept": "قبول"
 }
