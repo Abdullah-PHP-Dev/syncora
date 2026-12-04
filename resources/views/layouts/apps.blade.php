@@ -22,6 +22,7 @@
     @vite(['resources/css/marketing.css', 'resources/js/apps.js'])
     @stack('styles')
     @include('layouts.partials.clarity')
+    @include('layouts.partials.app-dialog')
 </head>
 <body class="marketing-home">
     @include('layouts.partials.google-tag-manager-noscript')

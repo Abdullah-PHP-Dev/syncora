@@ -78,7 +78,7 @@
         <section class="account-card account-section" id="run-now">
             <h2 class="pee-h2">{{ __('engagement.actions.run_now') }}</h2>
             <p>{{ __('engagement.dry_run.run_now_body', ['n' => number_format($report['estimate']['eligible'])]) }}</p>
-            <form method="POST" action="{{ route('admin.platform-engagement.campaigns.run-now', $campaign) }}" onsubmit="return confirm(@js(__('engagement.confirm.run_now', ['n' => number_format($report['estimate']['eligible'])])))">@csrf
+            <form method="POST" action="{{ route('admin.platform-engagement.campaigns.run-now', $campaign) }}" data-confirm="{{ __('engagement.confirm.run_now', ['n' => number_format($report['estimate']['eligible'])]) }}">@csrf
                 <input type="hidden" name="confirm_count" value="{{ $report['estimate']['eligible'] }}">
                 <button class="btn btn-primary" @disabled($report['readiness'] || ! $report['estimate']['eligible'])>{{ __('engagement.dry_run.send_to', ['n' => number_format($report['estimate']['eligible'])]) }}</button>
             </form>

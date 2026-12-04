@@ -79,7 +79,7 @@
                         <div class="st-member-info"><h3>{{ $person['name'] }} @if($person['self'])<span class="st-you">{{ __('seller_team.you') }}</span>@endif</h3><p>{{ $person['email'] }}</p><small>{{ trans_choice('seller_team.workspace_count', $person['rows']->count(), ['count' => $person['rows']->count()]) }}</small></div>
                         <span class="st-status st-status-{{ $person['state'] }}"><span></span>{{ __('seller_team.'.$person['state']) }}</span>
                         @if($person['manageable'])
-                            <form action="{{ route('admin.seller-team.destroy', $person['first']) }}" method="POST" data-confirm="{{ __('seller_team.remove_confirm', ['name' => $person['name']]) }}">@csrf @method('DELETE')<button class="st-remove" aria-label="{{ __('seller_team.remove') }}: {{ $person['email'] }}" title="{{ __('seller_team.remove') }}"><i class="bi bi-trash3" aria-hidden="true"></i></button></form>
+                            <form action="{{ route('admin.seller-team.destroy', $person['first']) }}" method="POST" data-confirm="{{ __('seller_team.remove_confirm', ['name' => $person['name']]) }}" data-confirm-danger>@csrf @method('DELETE')<button class="st-remove" aria-label="{{ __('seller_team.remove') }}: {{ $person['email'] }}" title="{{ __('seller_team.remove') }}"><i class="bi bi-trash3" aria-hidden="true"></i></button></form>
                         @endif
                     </div>
                     <ul class="st-access-list">
@@ -128,10 +128,7 @@ document.addEventListener('change', function (event) {
         if (toggle) toggle.checked = [...form.querySelectorAll('.st-ws-check')].every(b => b.checked);
     }
 });
-document.addEventListener('submit', function (event) {
-    const form = event.target.closest('form[data-confirm]');
-    if (form && !window.confirm(form.dataset.confirm)) event.preventDefault();
-});
+// form[data-confirm] is handled by the app-wide AppDialog (public/assets/js/app-dialog.js).
 document.addEventListener('click', async function (event) {
     if (event.target.closest('[data-team-invite]')) {
         event.preventDefault();

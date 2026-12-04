@@ -1,3 +1,5 @@
+import { appConfirm, appPrompt } from '../../dialog';
+
 // SocialEaz-only lifecycle actions on one platform post (PostController::
 // changeState): retry a failed post, cancel a schedule (kept as a draft),
 // publish or schedule a draft, approve or send back a post awaiting approval. Which ones apply comes from the post's
@@ -12,7 +14,7 @@ async function confirm(message) {
     const { isConfirmed } = await window.Swal.fire({ icon: 'warning', html: esc(message), showCancelButton: true });
     return isConfirmed;
   }
-  return window.confirm(message);
+  return appConfirm({ message });
 }
 
 async function askReason(label) {
@@ -20,8 +22,7 @@ async function askReason(label) {
     const { value, isConfirmed } = await window.Swal.fire({ title: label, input: 'textarea', inputAttributes: { maxlength: 500 }, showCancelButton: true });
     return isConfirmed ? (value || '') : null;
   }
-  const value = window.prompt(label, '');
-  return value === null ? null : value;
+  return appPrompt({ title: label, multiline: true, maxlength: 500 });
 }
 
 async function askTime(label) {
@@ -32,7 +33,7 @@ async function askTime(label) {
     const { value: picked } = await window.Swal.fire({ title: label, input: 'datetime-local', inputValue: value, showCancelButton: true });
     return picked || null;
   }
-  return window.prompt(label, value) || null;
+  return (await appPrompt({ title: label, value, inputType: 'datetime-local' })) || null;
 }
 
 /**

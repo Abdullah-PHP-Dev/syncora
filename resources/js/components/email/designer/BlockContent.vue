@@ -82,6 +82,7 @@
 import { computed, onMounted, watch, ref } from 'vue';
 import { PERSONALIZATION_TOKENS, insertTokenAtCursor } from '../lib/personalizationTokens';
 import { useEmailI18n } from '../lib/i18n';
+import { appPrompt } from '../../../dialog';
 
 const props = defineProps({
   block: { type: Object, required: true },
@@ -116,9 +117,15 @@ function exec(command) {
   onInput();
 }
 
-function insertLink() {
-  const url = window.prompt(t('content.link_prompt'));
+async function insertLink() {
+  // The modal takes focus, so remember the selected text and restore it before creating the link.
+  const selection = window.getSelection();
+  const range = selection && selection.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
+  const url = await appPrompt({ title: t('content.link_prompt'), inputType: 'url', placeholder: 'https://' });
   if (url) {
+    const el = editableEl.value?.$el || editableEl.value;
+    el?.focus();
+    if (range) { selection.removeAllRanges(); selection.addRange(range); }
     document.execCommand('createLink', false, url);
     onInput();
   }

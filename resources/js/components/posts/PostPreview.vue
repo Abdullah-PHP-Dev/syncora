@@ -372,6 +372,7 @@
 <script>
 import { platformMeta, reactionKindsByPlatform, brandVars } from '../../data/mockPosts';
 import { createTranslator } from '../ads/facebook/i18n';
+import { appAlert, appError } from '../../dialog';
 import PostEditDialog from './PostEditDialog.vue';
 import PostDeleteDialog from './PostDeleteDialog.vue';
 import { changePostState } from './postLifecycle';
@@ -915,7 +916,7 @@ export default {
       if (window.Swal) {
         window.Swal.fire({ toast: true, position: 'top-end', timer: 3500, showConfirmButton: false, icon: ok ? 'success' : 'error', title: message });
       } else {
-        window.alert(message);
+        appAlert({ type: ok ? 'success' : 'error', message });
       }
     },
 
@@ -1022,7 +1023,7 @@ export default {
 
       }).catch((error) => {
 
-        window.alert(error.response?.data?.message || 'Failed to post comment.');
+        appError(error.response?.data?.message || 'Failed to post comment.');
 
       }).finally(() => {
 
@@ -1061,7 +1062,7 @@ export default {
 
       }).catch((error) => {
 
-        window.alert(error.response?.data?.message || 'Failed to post reply.');
+        appError(error.response?.data?.message || 'Failed to post reply.');
 
       }).finally(() => {
 

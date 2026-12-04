@@ -70,6 +70,7 @@
     <link rel="stylesheet" href="{{ asset('assets/css/dashboard-theme.css') }}?v={{ filemtime(public_path('assets/css/dashboard-theme.css')) }}" />
     <link rel="stylesheet" href="{{ asset('assets/css/overview-sidebar.css') }}?v={{ filemtime(public_path('assets/css/overview-sidebar.css')) }}" />
     <link rel="stylesheet" href="{{ asset('assets/css/brand-theme.css') }}?v={{ filemtime(public_path('assets/css/brand-theme.css')) }}" />
+    @include('layouts.partials.app-dialog')
 </head>
 
 <body class="socialeaz-app">

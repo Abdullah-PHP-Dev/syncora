@@ -52,6 +52,7 @@
 </template>
 
 <script>
+import { appConfirm } from '../../../dialog';
 import CrmHeader from '../ui/CrmHeader.vue';
 import CrmCompanyDrawer from '../ui/CrmCompanyDrawer.vue';
 import CrmDealModal from '../ui/CrmDealModal.vue';
@@ -67,7 +68,7 @@ export default {
     methods: {
         async load() { try { this.data = await this.crm.api.get(`companies/${this.companyId}`); } catch (e) { this.crm.notify(this.crm.error(e), 'error'); } },
         async remove() {
-            if (!window.confirm(this.crm.t('common.confirm_delete'))) return;
+            if (!(await appConfirm({ message: this.crm.t('common.confirm_delete'), danger: true }))) return;
             try { await this.crm.api.del(`companies/${this.companyId}`); window.location.href = this.crm.pageUrl('companies'); } catch (e) { this.crm.notify(this.crm.error(e), 'error'); }
         },
     },

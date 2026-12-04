@@ -128,6 +128,7 @@
 </template>
 
 <script>
+import { appConfirm } from '../../../dialog';
 import CrmHeader from '../ui/CrmHeader.vue';
 import CrmDrawer from '../ui/CrmDrawer.vue';
 
@@ -181,7 +182,7 @@ export default {
             try { await this.crm.api.patch(`activities/${a.id}`, { completed: !a.completed_at }); this.load(); } catch (e) { this.crm.notify(this.crm.error(e), 'error'); }
         },
         async remove(a) {
-            if (!window.confirm(this.crm.t('common.confirm_delete'))) return;
+            if (!(await appConfirm({ message: this.crm.t('common.confirm_delete'), danger: true }))) return;
             try { await this.crm.api.del(`activities/${a.id}`); this.load(); } catch (e) { this.crm.notify(this.crm.error(e), 'error'); }
         },
         async openTask() {

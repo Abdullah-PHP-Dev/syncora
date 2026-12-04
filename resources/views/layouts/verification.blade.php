@@ -13,6 +13,7 @@
     <link href="https://fonts.googleapis.com/css2?{{ app()->getLocale() === 'ar' ? 'family=Noto+Sans+Arabic:wght@400..800&' : '' }}family=Inter:wght@400..800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('assets/css/verify-email.css') }}?v={{ filemtime(public_path('assets/css/verify-email.css')) }}">
     @stack('head')
+    @include('layouts.partials.app-dialog')
 </head>
 <body class="ve-body">
 <main class="ve-shell">

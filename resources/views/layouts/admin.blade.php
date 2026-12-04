@@ -5,6 +5,7 @@
     <title>Admin - {{ config('app.name') }}</title>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @include('layouts.partials.app-dialog')
 </head>
 
 <body class="bg-gray-200">

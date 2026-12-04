@@ -89,6 +89,7 @@
 
 <script>
 import './crm.css';
+import { appError } from '../../dialog';
 import { createContext, } from './context';
 
 export default {
@@ -123,7 +124,7 @@ export default {
         },
         async call(fn) {
             this.busy = true;
-            try { this.state = await fn(); this.note = ''; } catch (e) { this.crm.notify ? this.crm.notify(this.crm.error(e), 'error') : window.alert(this.crm.error(e)); }
+            try { this.state = await fn(); this.note = ''; } catch (e) { this.crm.notify ? this.crm.notify(this.crm.error(e), 'error') : appError(this.crm.error(e)); }
             this.busy = false;
         },
         link() {
@@ -133,7 +134,7 @@ export default {
         unlink() { return this.call(() => this.crm.api.post(`inbox/${this.conversationId}/unlink`)); },
         addNote(type) { return this.call(() => this.crm.api.post(`inbox/${this.conversationId}/activities`, { type: type === 'task' ? 'task' : 'note', subject: this.note })); },
         async completeTask() { await this.crm.api.patch(`activities/${this.state.next_task.id}`, { completed: true }).catch(() => null); this.load(); },
-        async moveDeal(stageId) { await this.crm.api.post(`deals/${this.state.deal.id}/move`, { stage_id: Number(stageId) }).catch((e) => window.alert(this.crm.error(e))); this.load(); },
+        async moveDeal(stageId) { await this.crm.api.post(`deals/${this.state.deal.id}/move`, { stage_id: Number(stageId) }).catch((e) => appError(this.crm.error(e))); this.load(); },
     },
 };
 </script>

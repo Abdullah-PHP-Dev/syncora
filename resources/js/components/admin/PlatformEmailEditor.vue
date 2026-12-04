@@ -194,6 +194,7 @@
 <script setup>
 import { ref, reactive, computed, watch, onMounted } from 'vue';
 import axios from 'axios';
+import { appConfirm } from '../../dialog';
 
 // Administrator editor for one platform email in one language (Admin\PlatformEmailTemplateController).
 // Content is structured (fields + blocks); the server validates, sanitises and renders it.
@@ -309,7 +310,7 @@ async function refreshPreview() {
 }
 
 async function save(kind) {
-  if (kind === 'publish' && !window.confirm(props.labels.editor.confirm_publish)) return;
+  if (kind === 'publish' && !(await appConfirm({ message: props.labels.editor.confirm_publish }))) return;
   const data = await request('post', kind === 'publish' ? props.config.urls.publish : props.config.urls.draft, content);
   dirty.value = false;
   if (kind === 'publish') {
@@ -323,7 +324,7 @@ async function save(kind) {
 }
 
 async function reset() {
-  if (!window.confirm(props.labels.editor.confirm_reset)) return;
+  if (!(await appConfirm({ message: props.labels.editor.confirm_reset, danger: true }))) return;
   const data = await request('post', props.config.urls.reset);
   replace(data.content);
   custom.value = false;
@@ -339,7 +340,7 @@ async function duplicate(locale) {
 }
 
 async function toggle(enabled) {
-  if (!enabled && !window.confirm(props.labels.editor.confirm_disable)) return;
+  if (!enabled && !(await appConfirm({ message: props.labels.editor.confirm_disable, danger: true }))) return;
   const data = await request('post', props.config.urls.toggle, { enabled });
   active.value = data.active;
 }

@@ -178,6 +178,7 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import PlatformIcon from './PlatformIcon.vue';
 import { createTranslator } from '../ads/facebook/i18n';
+import { appAlert, appConfirm, appPrompt } from '../../dialog';
 import {
   PLATFORM_META, ACCEPT, precheck, formatBytes, formatDuration, mediaInfo,
   compatSummary, issuesText, errorMessage, uploadToGallery, fetchGallery, setMediaTranslator,
@@ -230,7 +231,7 @@ const pageList = computed(() => {
 
 function toast(icon, title, text = '') {
   if (window.Swal) window.Swal.fire({ icon, title, text, timer: icon === 'success' ? 1800 : undefined, showConfirmButton: icon !== 'success' });
-  else if (icon === 'error') alert(`${title}\n${text}`);
+  else if (icon !== 'success') appAlert({ type: icon, title, message: text });
 }
 
 let timer = null;
@@ -318,7 +319,7 @@ async function confirmDelete(asset) {
     const r = await window.Swal.fire({ icon: 'warning', title: t('delete_title'), text, showCancelButton: true, confirmButtonText: t('delete'), confirmButtonColor: '#d92d20' });
     return r.isConfirmed;
   }
-  return window.confirm(text);
+  return appConfirm({ title: t('delete_title'), message: text, confirmText: t('delete'), danger: true });
 }
 
 async function remove(asset) {
@@ -346,7 +347,7 @@ async function copyUrl(asset) {
     await navigator.clipboard.writeText(asset.url);
     toast('success', t('link_copied'));
   } catch (e) {
-    window.prompt(t('copy_prompt'), asset.url);
+    appPrompt({ title: t('copy_prompt'), value: asset.url });
   }
 }
 

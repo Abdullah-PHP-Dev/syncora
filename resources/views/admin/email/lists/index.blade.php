@@ -31,7 +31,7 @@
                             <a href="javascript:;" class="btn p-0" data-bs-toggle="dropdown"><i class="bx bx-dots-vertical-rounded"></i></a>
                             <div class="dropdown-menu dropdown-menu-end">
                                 <a href="javascript:;" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#editListModal{{ $list->id }}">{{ __('email_marketing.lists.rename') }}</a>
-                                <form action="{{ route('admin.email.lists.destroy', $list) }}" method="POST" onsubmit="return confirm(@js(__('email_marketing.lists.confirm_delete')));">
+                                <form action="{{ route('admin.email.lists.destroy', $list) }}" method="POST" data-confirm="{{ __('email_marketing.lists.confirm_delete') }}" data-confirm-danger>
                                     @csrf @method('DELETE')
                                     <button type="submit" class="dropdown-item text-danger">{{ __('email_marketing.common.delete') }}</button>
                                 </form>

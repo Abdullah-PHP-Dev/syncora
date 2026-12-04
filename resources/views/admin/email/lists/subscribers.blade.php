@@ -72,7 +72,7 @@
                             </td>
                             <td>{{ $subscriber->pivot->created_at?->translatedFormat('M j, Y') }}</td>
                             <td class="text-end">
-                                <form action="{{ route('admin.email.lists.subscribers.destroy', [$list, $subscriber]) }}" method="POST" onsubmit="return confirm(@js(__('email_marketing.subscribers.confirm_remove')));">
+                                <form action="{{ route('admin.email.lists.subscribers.destroy', [$list, $subscriber]) }}" method="POST" data-confirm="{{ __('email_marketing.subscribers.confirm_remove') }}" data-confirm-danger>
                                     @csrf @method('DELETE')
                                     <button type="submit" class="btn btn-sm btn-outline-danger">{{ __('email_marketing.common.remove') }}</button>
                                 </form>

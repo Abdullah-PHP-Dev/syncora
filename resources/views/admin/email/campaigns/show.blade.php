@@ -64,7 +64,7 @@
             @endif
             @if ($campaign->isEditable())
                 <a href="{{ route('admin.email.campaigns.edit', $campaign) }}" class="dash-btn dash-btn-ghost">{{ __('email_marketing.common.edit') }}</a>
-                <form action="{{ route('admin.email.campaigns.send', $campaign) }}" method="POST" onsubmit="return confirm(@js(__('email_marketing.campaigns.confirm_send')));">
+                <form action="{{ route('admin.email.campaigns.send', $campaign) }}" method="POST" data-confirm="{{ __('email_marketing.campaigns.confirm_send') }}">
                     @csrf
                     <button type="submit" class="dash-btn dash-btn-primary">{{ __('email_marketing.campaigns.send_now') }}</button>
                 </form>

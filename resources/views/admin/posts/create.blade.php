@@ -2070,7 +2070,7 @@
                 const name = $('#name').val();
                 const description = $('#description').val();
                 if (!name || !description) {
-                    alert('Please enter both category name and description');
+                    AppDialog.warning('Please enter both the category name and description.', 'Missing details');
                     return;
                 }
 

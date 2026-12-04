@@ -294,7 +294,7 @@
                     link.innerHTML = '<i class="bx bx-user"></i> ' + @json(__('crm.comments.view_contact'));
                     btn.replaceWith(link);
                 })
-                .catch(() => { btn.disabled = false; alert(@json(__('crm.common.error'))); });
+                .catch(() => { btn.disabled = false; AppDialog.error(@json(__('crm.common.error'))); });
         });
 
         function markRead(row) {

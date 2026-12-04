@@ -304,7 +304,7 @@
                 <div class="chn-row-actions">
                     @if ($channel->platform === 'x')
                         @if ($xChat && $xChat->status === 'active')
-                            <form action="{{ route('admin.messaging.channels.x-chat.disable', ['channel' => $channel->id]) }}" method="POST" onsubmit="return confirm(@js(__('Disable encrypted X Chat? The stored PIN is deleted and new X messages will no longer be decrypted.')));">
+                            <form action="{{ route('admin.messaging.channels.x-chat.disable', ['channel' => $channel->id]) }}" method="POST" data-confirm="{{ __('Disable encrypted X Chat? The stored PIN is deleted and new X messages will no longer be decrypted.') }}" data-confirm-danger>
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="btn btn-sm chn-btn-ok" title="{{ __('Encrypted X Chat is on - click to disable') }}"><i class="bx bx-lock-alt"></i> {{ __('X Chat on') }}</button>
@@ -317,7 +317,7 @@
                             </button>
                         @endif
                     @endif
-                    <form action="{{ route('admin.messaging.channels.destroy', ['channel' => $channel->id]) }}" method="POST" onsubmit="return confirm(@js(__('Disconnect this channel? Existing conversations are kept, but it will stop sending/receiving.')));">
+                    <form action="{{ route('admin.messaging.channels.destroy', ['channel' => $channel->id]) }}" method="POST" data-confirm="{{ __('Disconnect this channel? Existing conversations are kept, but it will stop sending/receiving.') }}" data-confirm-danger>
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="chn-icon-btn" title="{{ __('Disconnect :name', ['name' => $displayName]) }}" aria-label="{{ __('Disconnect :name', ['name' => $displayName]) }}"><i class="bx bx-unlink"></i></button>

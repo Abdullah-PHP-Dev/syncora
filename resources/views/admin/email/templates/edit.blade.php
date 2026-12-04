@@ -51,7 +51,7 @@
                                 <div class="dash-subtitle" style="font-size:.72rem;">{{ $version->created_at->diffForHumans() }}</div>
                             </td>
                             <td class="text-end">
-                                <form action="{{ route('admin.email.templates.versions.restore', [$template, $version]) }}" method="POST" onsubmit="return confirm(@js(__('email_marketing.templates.confirm_restore', ['number' => $version->version])));">
+                                <form action="{{ route('admin.email.templates.versions.restore', [$template, $version]) }}" method="POST" data-confirm="{{ __('email_marketing.templates.confirm_restore', ['number' => $version->version]) }}">
                                     @csrf
                                     <button class="btn btn-sm btn-outline-secondary">{{ __('email_marketing.common.restore') }}</button>
                                 </form>

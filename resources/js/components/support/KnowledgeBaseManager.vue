@@ -421,6 +421,7 @@
 // JSON endpoints (index on an axios GET, store/update/destroy, bulk,
 // import/export, improve, categories.store).
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import { appConfirm } from '../../dialog';
 
 const props = defineProps({
   initialFaqs: { type: Object, required: true },
@@ -622,7 +623,7 @@ function runRow(action) {
 
 async function bulk(action, ids = selected.value) {
   if (!ids.length) return;
-  if (action === 'delete' && !confirm(`Delete ${ids.length} ${ids.length === 1 ? 'entry' : 'entries'}? This can't be undone.`)) return;
+  if (action === 'delete' && !(await appConfirm({ message: `Delete ${ids.length} ${ids.length === 1 ? 'entry' : 'entries'}? This can't be undone.`, confirmText: 'Delete', danger: true }))) return;
   try {
     const { data } = await window.axios.post(props.urls.bulk, { ids, action });
     flash(data.message);
@@ -635,7 +636,7 @@ async function bulk(action, ids = selected.value) {
 }
 
 async function deleteFaq(faq) {
-  if (!confirm(`Delete "${faq.question}"? This can't be undone.`)) return;
+  if (!(await appConfirm({ message: `Delete "${faq.question}"? This can't be undone.`, confirmText: 'Delete', danger: true }))) return;
   try {
     const { data } = await window.axios.delete(props.urls.update.replace('FAQ_ID', faq.id));
     flash(data.message);

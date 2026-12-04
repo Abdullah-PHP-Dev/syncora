@@ -18,7 +18,7 @@
                 <a class="btn btn-light btn-sm" href="{{ route('admin.platform-engagement.campaigns.dry-run', $campaign) }}">{{ __('engagement.actions.dry_run') }}</a>
                 <form method="POST" action="{{ route('admin.platform-engagement.campaigns.duplicate', $campaign) }}">@csrf<button class="btn btn-light btn-sm">{{ __('engagement.actions.duplicate') }}</button></form>
                 @if(in_array($campaign->status, ['draft', 'paused']))
-                    <form method="POST" action="{{ route('admin.platform-engagement.campaigns.activate', $campaign) }}" onsubmit="return confirm(@js(__('engagement.confirm.activate')))">@csrf
+                    <form method="POST" action="{{ route('admin.platform-engagement.campaigns.activate', $campaign) }}" data-confirm="{{ __('engagement.confirm.activate') }}">@csrf
                         <button class="btn btn-primary btn-sm" @disabled($readiness)>{{ $campaign->status === 'paused' ? __('engagement.actions.resume') : __('engagement.actions.activate') }}</button></form>
                 @endif
                 @if($campaign->status === 'active')
@@ -26,10 +26,10 @@
                     <a class="btn btn-primary btn-sm" href="{{ route('admin.platform-engagement.campaigns.dry-run', $campaign) }}#run-now">{{ __('engagement.actions.run_now') }}</a>
                 @endif
                 @if(in_array($campaign->status, ['active', 'paused', 'completed']))
-                    <form method="POST" action="{{ route('admin.platform-engagement.campaigns.archive', $campaign) }}" onsubmit="return confirm(@js(__('engagement.confirm.archive')))">@csrf<button class="btn btn-light btn-sm">{{ __('engagement.actions.archive') }}</button></form>
+                    <form method="POST" action="{{ route('admin.platform-engagement.campaigns.archive', $campaign) }}" data-confirm="{{ __('engagement.confirm.archive') }}" data-confirm-danger>@csrf<button class="btn btn-light btn-sm">{{ __('engagement.actions.archive') }}</button></form>
                 @endif
                 @if($campaign->status === 'draft')
-                    <form method="POST" action="{{ route('admin.platform-engagement.campaigns.destroy', $campaign) }}" onsubmit="return confirm(@js(__('engagement.confirm.delete')))">@csrf @method('DELETE')<button class="btn btn-light btn-sm text-danger">{{ __('engagement.actions.delete') }}</button></form>
+                    <form method="POST" action="{{ route('admin.platform-engagement.campaigns.destroy', $campaign) }}" data-confirm="{{ __('engagement.confirm.delete') }}" data-confirm-danger>@csrf @method('DELETE')<button class="btn btn-light btn-sm text-danger">{{ __('engagement.actions.delete') }}</button></form>
                 @endif
             </div>
         </div>

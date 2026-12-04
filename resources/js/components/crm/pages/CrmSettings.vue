@@ -176,6 +176,7 @@ Content-Type: application/json
 </template>
 
 <script>
+import { appConfirm, appPrompt } from '../../../dialog';
 import CrmHeader from '../ui/CrmHeader.vue';
 import CrmSettingsLists from '../ui/CrmSettingsLists.vue';
 import CrmSettingsScoring from '../ui/CrmSettingsScoring.vue';
@@ -216,7 +217,7 @@ export default {
             await this.run(() => this.crm.api.put('settings', payload)); this.load();
         },
         async rotate() {
-            if (!window.confirm(this.crm.t('settings.rotate_confirm'))) return;
+            if (!(await appConfirm({ message: this.crm.t('settings.rotate_confirm'), danger: true }))) return;
             const r = await this.run(() => this.crm.api.post('settings/capture/rotate'));
             if (r) this.info.capture.url = r.url;
         },
@@ -241,13 +242,13 @@ export default {
             const options = this.field.type === 'dropdown' ? this.field.options.split(',').map((x) => x.trim()).filter(Boolean) : null;
             if (await this.run(() => this.crm.api.post('settings/fields', { label: this.field.label, type: this.field.type, options }))) { this.field = { label: '', type: 'text', options: '' }; this.load(); }
         },
-        async removeField(f) { if (window.confirm(this.crm.t('settings.field_delete_confirm')) && await this.run(() => this.crm.api.del(`settings/fields/${f.id}`))) this.load(); },
+        async removeField(f) { if ((await appConfirm({ message: this.crm.t('settings.field_delete_confirm'), danger: true })) && await this.run(() => this.crm.api.del(`settings/fields/${f.id}`))) this.load(); },
         async renameTag(tag) {
-            const to = window.prompt(this.crm.t('settings.rename'), tag);
+            const to = (await appPrompt({ title: this.crm.t('settings.rename'), value: tag }));
             if (to && to !== tag) { const r = await this.run(() => this.crm.api.post('settings/tags', { from: tag, to })); if (r) this.info.tags = r.tags; }
         },
         async deleteTag(tag) {
-            if (!window.confirm(this.crm.t('settings.tag_delete_confirm', { tag }))) return;
+            if (!(await appConfirm({ message: this.crm.t('settings.tag_delete_confirm', { tag }), danger: true }))) return;
             const r = await this.run(() => this.crm.api.post('settings/tags', { from: tag, to: null }));
             if (r) this.info.tags = r.tags;
         },
@@ -266,13 +267,13 @@ export default {
             if (ok) await this.refresh(this.current.id);
         },
         async addPipeline() {
-            const name = window.prompt(this.crm.t('settings.pipeline_name'));
+            const name = (await appPrompt({ title: this.crm.t('settings.pipeline_name') }));
             if (!name) return;
             const r = await this.run(() => this.crm.api.post('pipelines', { name }));
             if (r) await this.refresh(r.data.id);
         },
         async removePipeline() {
-            if (window.confirm(this.crm.t('common.confirm_delete')) && await this.run(() => this.crm.api.del(`pipelines/${this.current.id}`))) await this.refresh(null);
+            if ((await appConfirm({ message: this.crm.t('common.confirm_delete'), danger: true })) && await this.run(() => this.crm.api.del(`pipelines/${this.current.id}`))) await this.refresh(null);
         },
     },
 };

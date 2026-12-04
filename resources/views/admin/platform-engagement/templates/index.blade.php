@@ -37,7 +37,7 @@
                     <td class="pen-actions">
                         <form method="POST" action="{{ route('admin.platform-engagement.templates.copy', $t) }}">@csrf<button class="btn btn-sm btn-light">{{ __('engagement.actions.duplicate') }}</button></form>
                         @unless($usage[$t->id] ?? 0)
-                            <form method="POST" action="{{ route('admin.platform-engagement.templates.destroy', $t) }}" onsubmit="return confirm(@js(__('engagement.confirm.delete')))">@csrf @method('DELETE')<button class="btn btn-sm btn-light text-danger">{{ __('engagement.actions.delete') }}</button></form>
+                            <form method="POST" action="{{ route('admin.platform-engagement.templates.destroy', $t) }}" data-confirm="{{ __('engagement.confirm.delete') }}" data-confirm-danger>@csrf @method('DELETE')<button class="btn btn-sm btn-light text-danger">{{ __('engagement.actions.delete') }}</button></form>
                         @endunless
                     </td>
                 </tr>

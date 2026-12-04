@@ -126,6 +126,7 @@
 </template>
 
 <script>
+import { appConfirm, appPrompt } from '../../../dialog';
 import CrmHeader from '../ui/CrmHeader.vue';
 import CrmContactDrawer from '../ui/CrmContactDrawer.vue';
 import CrmImportModal from '../ui/CrmImportModal.vue';
@@ -175,7 +176,7 @@ export default {
             this.segments = res.data; this.emailLists = res.email_lists;
         },
         async saveSegment() {
-            const name = window.prompt(this.crm.t('segments.name'));
+            const name = (await appPrompt({ title: this.crm.t('segments.name') }));
             if (!name) return;
             try {
                 const res = await this.crm.api.post('segments', { name, filters: { ...this.filters, q: this.q } });
@@ -185,7 +186,7 @@ export default {
             } catch (e) { this.crm.notify(this.crm.error(e), 'error'); }
         },
         async deleteSegment() {
-            if (!window.confirm(this.crm.t('common.confirm_delete'))) return;
+            if (!(await appConfirm({ message: this.crm.t('common.confirm_delete'), danger: true }))) return;
             try { await this.crm.api.del(`segments/${this.segmentId}`); this.segmentId = ''; await this.loadSegments(); this.reload(); } catch (e) { this.crm.notify(this.crm.error(e), 'error'); }
         },
         async sendToEmail() {
@@ -206,11 +207,11 @@ export default {
                 this.reload();
             } catch (e) { this.crm.notify(this.crm.error(e), 'error'); }
         },
-        addTags() {
-            const value = window.prompt(this.crm.t('common.tags_hint'));
+        async addTags() {
+            const value = (await appPrompt({ title: this.crm.t('common.tags_hint') }));
             if (value) this.bulk('tag', { tags: value.split(',').map((t) => t.trim()).filter(Boolean) });
         },
-        bulkDelete() { if (window.confirm(this.crm.t('common.confirm_delete'))) this.bulk('delete', {}); },
+        async bulkDelete() { if ((await appConfirm({ message: this.crm.t('common.confirm_delete'), danger: true }))) this.bulk('delete', {}); },
     },
 };
 </script>

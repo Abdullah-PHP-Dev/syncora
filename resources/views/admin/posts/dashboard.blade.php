@@ -2345,7 +2345,7 @@
                         setReplyTarget(null, null);
                     })
                     .catch(function (err) {
-                        if (typeof toastr !== 'undefined') toastr.error(err.message || cvmText.send_failed); else alert(err.message || cvmText.send_failed);
+                        AppDialog.error(err.message || cvmText.send_failed);
                     })
                     .finally(function () { sendBtn.disabled = false; });
             });

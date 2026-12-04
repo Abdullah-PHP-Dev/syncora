@@ -19,6 +19,7 @@
 </template>
 
 <script>
+import { appConfirm } from '../../../dialog';
 import CrmModal from './CrmModal.vue';
 
 export default {
@@ -36,7 +37,7 @@ export default {
     },
     methods: {
         async merge(group, index) {
-            if (!window.confirm(this.crm.t('duplicates.confirm'))) return;
+            if (!(await appConfirm({ message: this.crm.t('duplicates.confirm') }))) return;
             this.busy = true;
             try {
                 await this.crm.api.post('contacts/merge', { primary_id: group.primary, ids: group.contacts.map((c) => c.id).filter((id) => id !== group.primary) });

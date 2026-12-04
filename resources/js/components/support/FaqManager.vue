@@ -193,6 +193,7 @@
 // (see FaqController/KnowledgeBaseController docblocks: ajax() requests
 // get JSON, a plain browser GET gets the Blade wrapper this mounts into).
 import { ref, ref as vueRef } from 'vue';
+import { appConfirm } from '../../dialog';
 
 const props = defineProps({
   initialFaqs: { type: Object, required: true },
@@ -312,7 +313,7 @@ async function submitFaq() {
 }
 
 async function deleteFaq(faq) {
-  if (!confirm('Delete this FAQ?')) return;
+  if (!(await appConfirm({ message: 'Delete this FAQ?', confirmText: 'Delete', danger: true }))) return;
 
   try {
     const { data } = await window.axios.delete(props.updateUrlTemplate.replace('FAQ_ID', faq.id));

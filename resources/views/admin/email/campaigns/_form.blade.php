@@ -247,7 +247,7 @@
                 <div class="d-flex justify-content-end gap-2">
                     <button type="submit" name="action" value="save_draft" class="dash-btn dash-btn-ghost">{{ __('email_marketing.campaigns.form.save_draft') }}</button>
                     <button type="submit" name="action" value="schedule" class="dash-btn dash-btn-ghost" onclick="return requireScheduleTime();">{{ __('email_marketing.campaigns.form.schedule') }}</button>
-                    <button type="submit" name="action" value="send_now" class="dash-btn dash-btn-primary" onclick="return confirm(@js(__('email_marketing.campaigns.form.confirm_send_all')));">{{ __('email_marketing.campaigns.send_now') }}</button>
+                    <button type="submit" name="action" value="send_now" class="dash-btn dash-btn-primary" data-confirm="{{ __('email_marketing.campaigns.form.confirm_send_all') }}">{{ __('email_marketing.campaigns.send_now') }}</button>
                 </div>
             </div>
 
@@ -411,7 +411,7 @@
 
         window.requireScheduleTime = function () {
             if (!document.getElementById('scheduledAt').value) {
-                alert(@js(__('email_marketing.campaigns.form.schedule_required')));
+                AppDialog.warning(@js(__('email_marketing.campaigns.form.schedule_required')));
                 return false;
             }
             return true;

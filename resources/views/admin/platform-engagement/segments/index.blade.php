@@ -19,7 +19,7 @@
                     <td>{{ trans_choice('engagement.templates.campaigns_count', $usage[$s->id] ?? 0, ['n' => $usage[$s->id] ?? 0]) }}</td>
                     <td class="text-end">
                         @unless($usage[$s->id] ?? 0)
-                            <form method="POST" action="{{ route('admin.platform-engagement.segments.destroy', $s) }}" onsubmit="return confirm(@js(__('engagement.segments.confirm_delete')))">@csrf @method('DELETE')<button class="btn btn-sm btn-light text-danger">{{ __('engagement.segments.delete') }}</button></form>
+                            <form method="POST" action="{{ route('admin.platform-engagement.segments.destroy', $s) }}" data-confirm="{{ __('engagement.segments.confirm_delete') }}" data-confirm-danger>@csrf @method('DELETE')<button class="btn btn-sm btn-light text-danger">{{ __('engagement.segments.delete') }}</button></form>
                         @endunless
                     </td>
                 </tr>

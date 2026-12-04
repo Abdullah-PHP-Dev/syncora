@@ -75,6 +75,7 @@
             50% { transform: translateY(-25px); }
         }
     </style>
+    @include('layouts.partials.app-dialog')
 </head>
 
 <body>

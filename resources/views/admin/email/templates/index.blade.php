@@ -89,7 +89,7 @@
                                         <div class="dropdown-menu dropdown-menu-end">
                                             <a href="{{ route('admin.email.templates.edit', $template) }}" class="dropdown-item">{{ __('email_marketing.common.edit') }}</a>
                                             <div class="dropdown-divider"></div>
-                                            <a href="javascript:;" class="dropdown-item text-danger" onclick="if (confirm(@js(__('email_marketing.templates.confirm_delete')))) { document.getElementById('delete-{{ $template->id }}').submit(); }">{{ __('email_marketing.common.delete') }}</a>
+                                            <a href="javascript:;" class="dropdown-item text-danger" data-confirm="{{ __('email_marketing.templates.confirm_delete') }}" data-confirm-submit="delete-{{ $template->id }}" data-confirm-danger>{{ __('email_marketing.common.delete') }}</a>
                                         </div>
                                     </div>
                                     <a href="{{ route('admin.email.campaigns.create', ['template' => $template->id]) }}" class="dash-btn dash-btn-primary">{{ __('email_marketing.templates.use_template') }}</a>
@@ -125,7 +125,7 @@
                                     <td class="text-end">
                                         <a href="{{ route('admin.email.campaigns.create', ['template' => $template->id]) }}" class="btn btn-sm btn-primary">{{ __('email_marketing.templates.use') }}</a>
                                         <a href="{{ route('admin.email.templates.edit', $template) }}" class="btn btn-sm btn-outline-primary">{{ __('email_marketing.common.edit') }}</a>
-                                        <form action="{{ route('admin.email.templates.destroy', $template) }}" method="POST" class="d-inline" onsubmit="return confirm(@js(__('email_marketing.templates.confirm_delete')));">
+                                        <form action="{{ route('admin.email.templates.destroy', $template) }}" method="POST" class="d-inline" data-confirm="{{ __('email_marketing.templates.confirm_delete') }}" data-confirm-danger>
                                             @csrf @method('DELETE')
                                             <button type="submit" class="btn btn-sm btn-outline-danger">{{ __('email_marketing.common.delete') }}</button>
                                         </form>

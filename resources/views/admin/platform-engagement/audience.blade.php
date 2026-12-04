@@ -66,7 +66,7 @@
             <tbody>
             @foreach($suppressions as $s)
                 <tr><td dir="ltr">{{ $s->email }}</td><td>{{ $s->reason }}<small>{{ $s->source }}</small></td><td>{{ $s->updated_at?->diffForHumans() }}</td>
-                    <td><form method="POST" action="{{ route('admin.platform-engagement.suppressions.destroy') }}" onsubmit="return confirm(@js(__('engagement.confirm.unsuppress')))">@csrf @method('DELETE')
+                    <td><form method="POST" action="{{ route('admin.platform-engagement.suppressions.destroy') }}" data-confirm="{{ __('engagement.confirm.unsuppress') }}">@csrf @method('DELETE')
                         <input type="hidden" name="email" value="{{ $s->email }}"><button class="btn btn-sm btn-light">{{ __('engagement.audience.unsuppress') }}</button></form></td></tr>
             @endforeach
             </tbody></table></div>

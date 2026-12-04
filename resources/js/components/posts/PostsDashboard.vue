@@ -695,6 +695,7 @@ import PostDeleteDialog from './PostDeleteDialog.vue';
 import AccountAvatarBadge from './AccountAvatarBadge.vue';
 import { changePostState } from './postLifecycle';
 import { createTranslator } from '../ads/facebook/i18n';
+import { appAlert, appError } from '../../dialog';
 
 export default {
 
@@ -1118,7 +1119,7 @@ export default {
       if (window.Swal) {
         window.Swal.fire({ toast: true, position: 'top-end', timer: 3500, showConfirmButton: false, icon: ok ? 'success' : 'error', title: message });
       } else {
-        window.alert(message);
+        appAlert({ type: ok ? 'success' : 'error', message });
       }
     },
 
@@ -1510,7 +1511,7 @@ export default {
             window.Swal.fire(this.t('alerts.success'), message, 'success');
           }
         } else {
-          window.alert(message);
+          appAlert({ type: 'success', message });
         }
 
         if (data.errors && data.errors.length) {
@@ -1518,7 +1519,7 @@ export default {
           if (window.Swal) {
             window.Swal.fire(this.t('alerts.partial'), warning, 'warning');
           } else {
-            window.alert(warning);
+            appAlert({ type: 'warning', message: warning });
           }
         }
 
@@ -1529,7 +1530,7 @@ export default {
         if (window.Swal) {
           window.Swal.fire(this.t('alerts.error'), message, 'error');
         } else {
-          window.alert(message);
+          appError(message);
         }
 
       }).finally(() => {

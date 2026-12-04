@@ -20,6 +20,7 @@
     @stack('styles')
     <link rel="stylesheet" href="{{ asset('assets/css/hero-illustrations.css') }}?v={{ filemtime(public_path('assets/css/hero-illustrations.css')) }}">
     @include('layouts.partials.clarity')
+    @include('layouts.partials.app-dialog')
 </head>
 <body class="marketing-home amber-home">
     @include('layouts.partials.google-tag-manager-noscript')

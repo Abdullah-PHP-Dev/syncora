@@ -2300,16 +2300,7 @@
             // implemented instead of looking broken.
             // ------------------------------------------------------------------
             function aiComingSoonToast() {
-                if (window.Swal) {
-                    Swal.fire({
-                        icon: 'info',
-                        title: t('Coming soon'),
-                        text: t('AI-powered replies are on the roadmap and not wired up yet.'),
-                        confirmButtonColor: '#6d28d9',
-                    });
-                } else {
-                    alert(t('Coming soon') + ' - ' + t('AI-powered replies are on the roadmap and not wired up yet.'));
-                }
+                AppDialog.info(t('AI-powered replies are on the roadmap and not wired up yet.'), t('Coming soon'));
             }
 
             $(document).on('click', '#exploreAiFeaturesBtn, #summarizeBtn, .ai-copilot-btn', aiComingSoonToast);

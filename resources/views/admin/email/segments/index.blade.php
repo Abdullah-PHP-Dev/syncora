@@ -31,7 +31,7 @@
                             <td>{{ $segment->name }}</td>
                             <td dir="ltr" class="text-start"><code class="small">{{ $segment->query_json }}</code></td>
                             <td class="text-end">
-                                <form action="{{ route('admin.email.segments.destroy', $segment) }}" method="POST" onsubmit="return confirm(@js(__('email_marketing.segments.confirm_delete')));">
+                                <form action="{{ route('admin.email.segments.destroy', $segment) }}" method="POST" data-confirm="{{ __('email_marketing.segments.confirm_delete') }}" data-confirm-danger>
                                     @csrf @method('DELETE')
                                     <button type="submit" class="btn btn-sm btn-outline-danger">{{ __('email_marketing.common.delete') }}</button>
                                 </form>

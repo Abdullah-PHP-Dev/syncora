@@ -199,6 +199,7 @@
 
         .no-account-banner { grid-column: 1 / -1; background: #fff8e1; border: 1px solid #ffe08a; color: #7a5b00; padding: 14px 18px; border-radius: 12px; margin: 0 40px 4px; font-size: .85rem; }
     </style>
+    @include('layouts.partials.app-dialog')
 </head>
 <body>
     <script>
@@ -868,7 +869,7 @@
                     return String(n);
                 },
                 notImplemented(label) {
-                    alert(label + ' is not wired up in this design prototype yet - only Publish submits a real campaign.');
+                    AppDialog.info(label + ' is not available yet. Only Publish submits a real campaign.', 'Coming soon');
                 },
                 validate() {
                     const errs = {};
@@ -885,7 +886,7 @@
                     if (!this.hasAdAccount) return;
                     if (!this.validate()) {
                         this.showReview = false;
-                        alert('Please fix the highlighted fields before publishing.');
+                        AppDialog.warning('Please fix the highlighted fields before publishing.', 'Check the campaign', { items: Object.values(this.errors) });
                         return;
                     }
 
@@ -945,19 +946,19 @@
                             const flat = {};
                             Object.entries(json.errors || json.data || {}).forEach(([k, v]) => flat[k] = Array.isArray(v) ? v[0] : v);
                             this.errors = flat;
-                            alert('Please fix the highlighted fields: ' + Object.values(flat).join(' '));
+                            AppDialog.warning('Please fix the highlighted fields.', 'Check the campaign', { items: Object.values(flat) });
                             return;
                         }
 
                         if (json.success === false) {
-                            alert(json.message || json.error || 'Something went wrong while publishing this campaign.');
+                            AppDialog.error(json.message || json.error || 'Something went wrong while publishing this campaign.', 'Campaign not published');
                             return;
                         }
 
-                        alert('Campaign published successfully.');
+                        await AppDialog.success('Your campaign was published successfully.', 'Campaign published');
                         window.location.href = BUILDER_DATA.indexUrl;
                     } catch (err) {
-                        alert('Network error while publishing: ' + err.message);
+                        AppDialog.error('Network error while publishing: ' + err.message, 'Connection problem');
                     } finally {
                         this.submitting = false;
                     }

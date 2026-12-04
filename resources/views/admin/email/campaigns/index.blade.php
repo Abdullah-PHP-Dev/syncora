@@ -55,13 +55,13 @@
                                     <div class="dropdown-menu dropdown-menu-end">
                                         @if ($campaign->isEditable())
                                             <a href="{{ route('admin.email.campaigns.edit', $campaign) }}" class="dropdown-item">{{ __('email_marketing.common.edit') }}</a>
-                                            <a href="javascript:;" class="dropdown-item" onclick="if (confirm(@js(__('email_marketing.campaigns.confirm_send')))) { document.getElementById('send-{{ $campaign->id }}').submit(); }">{{ __('email_marketing.campaigns.send_now') }}</a>
+                                            <a href="javascript:;" class="dropdown-item" data-confirm="{{ __('email_marketing.campaigns.confirm_send') }}" data-confirm-submit="send-{{ $campaign->id }}">{{ __('email_marketing.campaigns.send_now') }}</a>
                                         @else
                                             <a href="{{ route('admin.email.campaigns.show', $campaign) }}" class="dropdown-item">{{ __('email_marketing.campaigns.view_stats') }}</a>
                                         @endif
                                         <a href="{{ route('admin.email.campaigns.export', $campaign) }}" class="dropdown-item">{{ __('email_marketing.campaigns.export_report') }}</a>
                                         <div class="dropdown-divider"></div>
-                                        <a href="javascript:;" class="dropdown-item text-danger" onclick="if (confirm(@js(__('email_marketing.campaigns.confirm_delete')))) { document.getElementById('delete-{{ $campaign->id }}').submit(); }">{{ __('email_marketing.common.delete') }}</a>
+                                        <a href="javascript:;" class="dropdown-item text-danger" data-confirm="{{ __('email_marketing.campaigns.confirm_delete') }}" data-confirm-submit="delete-{{ $campaign->id }}" data-confirm-danger>{{ __('email_marketing.common.delete') }}</a>
                                     </div>
                                 </div>
                                 <form id="send-{{ $campaign->id }}" action="{{ route('admin.email.campaigns.send', $campaign) }}" method="POST" class="d-none">@csrf</form>

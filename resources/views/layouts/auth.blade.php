@@ -27,6 +27,7 @@
     <script src="{{ asset('assets/js/config.js') }}"></script>
 
     @stack('styles')
+    @include('layouts.partials.app-dialog')
 </head>
 
 <body>

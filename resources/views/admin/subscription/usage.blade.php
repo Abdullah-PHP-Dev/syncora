@@ -116,7 +116,7 @@
             @if($data['renewal']['can_resume'])
                 <form method="POST" action="{{ route('admin.subscription.resume') }}">@csrf<button type="submit" class="us-btn">{{ __('package_access.page.resume') }}</button></form>
             @elseif($data['renewal']['automatic'] && $data['renewal']['can_cancel'])
-                <form method="POST" action="{{ route('admin.subscription.cancel') }}" onsubmit="return confirm(@js(__('package_access.page.cancel_confirm', ['date' => $data['expires_at'] ? $date($data['expires_at']) : ''])))">@csrf<button type="submit" class="us-btn us-btn-ghost">{{ __('package_access.page.cancel') }}</button></form>
+                <form method="POST" action="{{ route('admin.subscription.cancel') }}" data-confirm="{{ __('package_access.page.cancel_confirm', ['date' => $data['expires_at'] ? $date($data['expires_at']) : '']) }}" data-confirm-danger>@csrf<button type="submit" class="us-btn us-btn-ghost">{{ __('package_access.page.cancel') }}</button></form>
             @endif
             <a href="{{ route('admin.subscription.select') }}" class="us-btn">{{ $data['renewal']['automatic'] ? __('package_access.page.view_plans') : __('package_access.page.renew_now') }}</a>
         </div>

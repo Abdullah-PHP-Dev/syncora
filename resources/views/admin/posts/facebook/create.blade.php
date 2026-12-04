@@ -756,7 +756,7 @@
         // ---- Upload & Attach (with video thumbnail generation) ----
         uploadBtn.addEventListener('click', function() {
             if (pendingFiles.length === 0) {
-                alert('Please select files to upload.');
+                AppDialog.warning('Please select files to upload.', 'No files selected');
                 return;
             }
 
@@ -815,11 +815,11 @@
                 if (data.success) {
                     window.location.href = data.redirect || '/posts/facebook';
                 } else {
-                    alert('Error: ' + (data.message || 'Something went wrong.'));
+                    AppDialog.error(data.message || 'Something went wrong.', 'Post not saved');
                 }
             })
             .catch(err => {
-                alert('Network error. Please try again.');
+                AppDialog.error('Network error. Please try again.', 'Connection problem');
             });
         });
 

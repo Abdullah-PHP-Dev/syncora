@@ -42,6 +42,7 @@
         }
     </style>
 
+    @include('layouts.partials.app-dialog')
 </head>
 
 <body>
