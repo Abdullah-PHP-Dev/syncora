@@ -35,6 +35,7 @@ class PaymobGateway extends BaseGateway
             return ['status' => 'failed', 'message' => __('Paymob payments are not configured. Please choose another payment method.')];
         }
 
+
         $amount = CouponService::minor($transaction->amount);
         if (($transaction->meta['currency'] ?? null) !== 'SAR' || $amount <= 0) {
             return ['status' => 'failed', 'message' => __('Paymob requires a positive payment amount in SAR.')];
