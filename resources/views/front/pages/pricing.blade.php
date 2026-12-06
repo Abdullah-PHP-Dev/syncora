@@ -167,8 +167,7 @@
                 <img src="{{ asset('assets/img/payment/card.png') }}" alt="Visa / Mastercard" width="120" height="50" loading="lazy">
 
             </div>
-            <div class="pricing-payment-method pricing-payment-coming-soon">
-                <span class="pricing-payment-status">{{ __('Coming soon') }}</span>
+            <div class="pricing-payment-method">
                 <img src="{{ asset('assets/img/payment/tammara.png') }}" alt="Tamara" width="120" height="50" loading="lazy">
             </div>
             <div class="pricing-payment-method pricing-payment-coming-soon">

@@ -1099,5 +1099,20 @@
     "Cookie preferences": "تفضيلات ملفات تعريف الارتباط",
     "We use cookies to measure how our site is used and to improve it. You can accept or reject analytics and advertising cookies.": "نستخدم ملفات تعريف الارتباط لقياس استخدام موقعنا وتحسينه. يمكنك قبول ملفات تعريف الارتباط الخاصة بالتحليلات والإعلانات أو رفضها.",
     "Reject": "رفض",
-    "Accept": "قبول"
+    "Accept": "قبول",
+    "Yes": "نعم",
+    "Ticket": "تذكرة دعم",
+    "Ticket, 48 h": "تذكرة دعم، خلال 48 ساعة",
+    "Ticket, 24 h": "تذكرة دعم، خلال 24 ساعة",
+    "Priority, 8 h, chat or WhatsApp": "أولوية، خلال 8 ساعات، عبر الدردشة أو واتساب",
+    "Included, with sentiment": "متضمن، مع تحليل المشاعر",
+    "All channels": "جميع القنوات",
+    "3 channels": "3 قنوات",
+    "All channels, incl. WhatsApp": "جميع القنوات، بما فيها واتساب",
+    "Not included in trial": "غير متضمن في الفترة التجريبية",
+    "Lite: campaigns, templates, analytics": "نسخة مبسطة: الحملات والقوالب والتحليلات",
+    "Included, with segments": "متضمن، مع تقسيم الجمهور",
+    "Advanced, higher limits": "متقدم، بحدود أعلى",
+    "AI Copilot auto-reply": "الرد التلقائي بمساعد الذكاء الاصطناعي",
+    "Knowledge base only (Copilot on Pro)": "قاعدة المعرفة فقط (المساعد الذكي في باقة Pro)"
 }
