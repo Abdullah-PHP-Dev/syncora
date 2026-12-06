@@ -28,10 +28,9 @@ class PaymobGateway extends BaseGateway
         $transaction = $data['transaction'];
         $mode = config('services.payment.paymob.mode');
         $settings = $this->settings($mode);
-        $keyMode = $mode === 'live' ? 'live' : 'test';
+
         $ids = array_map('trim', explode(',', (string) ($settings['integration_ids'] ?? '')));
-        if (! preg_match('/^(?:sau_)?pk_?'.$keyMode.'[_a-zA-Z0-9-]+$/', $settings['public_key'] ?? '') ||
-            ! preg_match('/^(?:sau_)?sk_?'.$keyMode.'[_a-zA-Z0-9-]+$/', $settings['secret_key'] ?? '') ||
+        if (blank($settings['public_key'] ?? null) || blank($settings['secret_key'] ?? null) ||
             empty($settings['hmac_secret']) || array_filter($ids, fn ($id) => ! $this->isId($id))) {
             return ['status' => 'failed', 'message' => __('Paymob payments are not configured. Please choose another payment method.')];
         }
@@ -69,6 +68,9 @@ class PaymobGateway extends BaseGateway
             'notification_url' => $notification,
             'redirection_url' => $browser,
         ], $settings['secret_key']);
+
+
+
 
         if (in_array($response->status(), [400, 401, 403, 404, 422], true)) {
             return ['status' => 'failed', 'message' => __('Payment gateway could not create checkout.')];
