@@ -5,26 +5,20 @@
         </a>
         <button class="theme-menu-toggle" type="button" aria-controls="primary-navigation" aria-expanded="false" aria-label="{{ __('Toggle menu') }}"><span aria-hidden="true">☰</span></button>
         <nav id="primary-navigation" class="theme-links" aria-label="{{ __('Primary navigation') }}">
-            <details class="theme-product-dropdown" data-product-dropdown>
+            <details class="theme-product-dropdown theme-product-dropdown-wide" data-product-dropdown>
                 <summary>{{ __('Product') }} <span class="theme-dropdown-chevron" aria-hidden="true">@include('front.partials.home-icon', ['icon' => 'chevron-down'])</span></summary>
                 <div class="theme-product-menu">
-                    <p class="theme-product-menu-label">{{ __('EXPLORE SOCIALEAZ') }}</p>
-                    <div class="theme-product-menu-grid">
-                        @foreach ([
-                            ['spark', 'purple', 'Content Creation', 'Craft and customize captions and visuals for every platform.', route('product.content-creation')],
-                            ['spark', 'blue', 'AI Assistant', 'Use our AI assistant to plan your social media strategy.', route('product.ai-assistant')],
-                            ['team', 'pink', 'Engagement', 'Manage your social mentions, comments and DMs efficiently.', route('product.engagement')],
-                            ['chart', 'green', 'Analytics', 'Track your social performance and generate detailed PDF reports.', route('product.analytics')],
-                            ['calendar', 'blue', 'Scheduling & publishing', 'Schedule and repurpose your content for all your accounts.', route('product.scheduling-publishing')],
-                            ['team', 'purple', 'Integrations', 'Find all Socialeaz integrations with your favorite platforms.', route('product.integrations')],
-                            ['team', 'pink', 'Collaboration', 'Invite your team, provide notes and approve posts before publishing.', route('product.collaboration')],
-                        ] as [$icon, $color, $title, $description, $url])
-                            <a class="theme-product-menu-item" href="{{ $url }}">
-                                <span class="theme-icon theme-icon-{{ $color }}">@include('front.partials.home-icon', ['icon' => $icon])</span>
-                                <span class="theme-product-menu-copy"><strong>{{ __($title) }}</strong><small>{{ __($description) }}</small></span>
+                    @foreach(['growth' => __('BUSINESS GROWTH'), 'social' => __('SOCIAL MEDIA')] as $group => $groupLabel)
+                    <p class="theme-product-menu-label">{{ $groupLabel }}</p>
+                    <div class="theme-product-menu-grid theme-product-menu-grid-wide">
+                        @foreach(collect(config('marketing-products'))->where('group', $group) as $slug => $menuProduct)
+                            <a class="theme-product-menu-item" href="{{ route('product.'.$slug) }}" @if(request()->routeIs('product.'.$slug)) aria-current="page" @endif>
+                                <span class="theme-icon theme-icon-{{ $menuProduct['color'] }}">@include('front.partials.home-icon', ['icon' => $menuProduct['icon']])</span>
+                                <span class="theme-product-menu-copy"><strong>{{ $menuProduct['title'][app()->getLocale()] ?? $menuProduct['title']['en'] }}</strong><small>{{ $menuProduct['menu'][app()->getLocale()] ?? $menuProduct['menu']['en'] }}</small></span>
                             </a>
                         @endforeach
                     </div>
+                    @endforeach
                 </div>
             </details>
             <details class="theme-product-dropdown" data-solutions-dropdown>

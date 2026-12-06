@@ -82,6 +82,11 @@ class MarketingSeo
         'product.scheduling-publishing' => ['Social Media Scheduler & Content Calendar', 'جدولة منشورات التواصل الاجتماعي وتقويم المحتوى'],
         'product.integrations' => ['Social Media Integrations & Connected Accounts', 'تكاملات التواصل الاجتماعي والحسابات المتصلة'],
         'product.collaboration' => ['Social Media Team Collaboration Workspace', 'مساحة عمل لتعاون فرق التواصل الاجتماعي'],
+        'product.advertising' => ['Ads Management for Meta, Google & TikTok', 'إدارة إعلانات ميتا وجوجل وتيك توك وسناب شات'],
+        'product.crm' => ['CRM for Leads, Deals & Sales Pipelines', 'نظام CRM للعملاء المحتملين والصفقات والمبيعات'],
+        'product.email-marketing' => ['Email Marketing Campaigns, Templates & Reports', 'التسويق عبر البريد: الحملات والقوالب والتقارير'],
+        'product.ai-business-agent' => ['AI Business Agent: Replies from Your FAQs', 'وكيل أعمال ذكي يرد على عملائك من أسئلتك الشائعة'],
+        'product.google-growth' => ['Google Analytics, Search Console & Profile', 'تحليلات جوجل وSearch Console والملف التجاري'],
         'solutions.creators' => ['Social Media Tools for Content Creators', 'أدوات التواصل الاجتماعي لصنّاع المحتوى'],
         'solutions.teams' => ['Social Media Management for Marketing Teams', 'إدارة التواصل الاجتماعي لفرق التسويق'],
         'solutions.agencies' => ['Social Media Management Platform for Agencies', 'منصة إدارة التواصل الاجتماعي للوكالات'],
@@ -92,18 +97,18 @@ class MarketingSeo
     {
         $arabic = $locale === 'ar';
         $titles = [
-            'home' => ['Socialeaz | AI Social Media Management & Scheduling', 'سوشيال إيز: إدارة وجدولة التواصل الاجتماعي بالذكاء الاصطناعي'],
-            'pricing' => ['Social Media Management Plans & Pricing | Socialeaz', 'خطط وأسعار إدارة التواصل الاجتماعي | سوشيال إيز'],
-            'about' => ['About Socialeaz | Your AI Social Media Workspace', 'عن سوشيال إيز: مساحة عمل التواصل الاجتماعي بالذكاء الاصطناعي'],
+            'home' => ['Socialeaz | All-in-One Business Growth Platform', 'سوشيال إيز | منصة متكاملة لنمو أعمالك'],
+            'pricing' => ['Plans & Pricing in SAR | Socialeaz', 'الخطط والأسعار بالريال السعودي | سوشيال إيز'],
+            'about' => ['About Socialeaz | Your Business Growth Platform', 'عن سوشيال إيز | منصتك لنمو الأعمال'],
             'contact' => ['Contact & Support | Socialeaz', 'التواصل والدعم | سوشيال إيز'],
             'services' => ['Social Media & Marketing Services | Socialeaz', 'خدمات التواصل الاجتماعي والتسويق | سوشيال إيز'],
             'privacy' => ['Privacy Policy | Socialeaz', 'سياسة الخصوصية | سوشيال إيز'],
             'terms' => ['Terms of Service | Socialeaz', 'شروط الخدمة | سوشيال إيز'],
         ];
         $descriptions = [
-            'home' => ['Create content with AI, schedule social posts, manage conversations and track results. Bring your channels and team together with Socialeaz.', 'أنشئ المحتوى بالذكاء الاصطناعي وجدول المنشورات وأدر المحادثات وتابع النتائج. اجمع قنواتك وفريقك في مساحة عمل واحدة مع سوشيال إيز.'],
-            'pricing' => ['Compare Socialeaz plans, features and usage limits. Choose monthly or yearly billing for your social media workspace, team and connected accounts.', 'قارن خطط سوشيال إيز ومزاياها وحدود الاستخدام. اختر الفوترة الشهرية أو السنوية لمساحة عملك وفريقك وحساباتك الاجتماعية المتصلة.'],
-            'about' => ['Meet Socialeaz, a connected workspace for creators, teams, agencies and brands. Explore our approach to social content, collaboration and growth.', 'تعرف على سوشيال إيز، مساحة عمل متصلة لصنّاع المحتوى والفرق والوكالات والعلامات التجارية. اكتشف نهجنا للمحتوى الاجتماعي والتعاون والنمو.'],
+            'home' => ['Social media, ads, CRM, email marketing, an AI business agent and Google tools in one platform for businesses and agencies in Saudi Arabia and the Gulf.', 'إدارة التواصل الاجتماعي والإعلانات وCRM والتسويق عبر البريد ووكيل أعمال ذكي وأدوات جوجل في منصة واحدة للشركات والوكالات في السعودية والخليج.'],
+            'pricing' => ['Compare Socialeaz plans in SAR: social publishing, ads, CRM, email marketing and AI. Monthly or yearly billing, and a 14-day free trial.', 'قارن خطط سوشيال إيز بالريال السعودي: النشر الاجتماعي والإعلانات وCRM والتسويق عبر البريد والذكاء الاصطناعي. فوترة شهرية أو سنوية وتجربة مجانية لمدة 14 يوماً.'],
+            'about' => ['Meet Socialeaz, the all-in-one growth platform for businesses, teams and agencies: social media, ads, CRM, email marketing, AI and Google tools.', 'تعرّف على سوشيال إيز، المنصة المتكاملة لنمو الشركات والفرق والوكالات: التواصل الاجتماعي والإعلانات وCRM والتسويق عبر البريد والذكاء الاصطناعي وأدوات جوجل.'],
             'contact' => ['Contact Socialeaz for workspace support, subscription questions and team enquiries. Reach our team at support@socialeaz.com or open a support ticket.', 'تواصل مع سوشيال إيز لدعم مساحة العمل واستفسارات الاشتراك والفريق. راسل support@socialeaz.com أو افتح تذكرة دعم من حسابك.'],
             'services' => ['Explore social content, community engagement, copywriting, articles, campaigns and website services. Discuss your goals and project scope with Socialeaz.', 'استكشف خدمات المحتوى الاجتماعي والتفاعل وكتابة النصوص والمقالات والحملات والمواقع. ناقش أهدافك ونطاق مشروعك مع سوشيال إيز.'],
             'privacy' => ['Learn how Socialeaz collects, uses and protects account information and connected-platform data, and how to contact us about your privacy choices.', 'تعرف على كيفية جمع سوشيال إيز لمعلومات الحساب وبيانات المنصات المتصلة واستخدامها وحمايتها، وكيفية التواصل معنا بشأن خيارات الخصوصية.'],
@@ -215,7 +220,7 @@ class MarketingSeo
         $app = [
             '@type' => 'SoftwareApplication', '@id' => $this->url().'#software',
             'name' => 'Socialeaz', 'url' => $this->localizedUrl('home', $locale),
-            'applicationCategory' => 'BusinessApplication', 'applicationSubCategory' => 'Social media management',
+            'applicationCategory' => 'BusinessApplication', 'applicationSubCategory' => 'Marketing and business growth platform',
             'operatingSystem' => 'Web', 'inLanguage' => config('seo.locales'), 'publisher' => ['@id' => $organizationId],
         ];
         if ($offers = $this->planOffers()) {

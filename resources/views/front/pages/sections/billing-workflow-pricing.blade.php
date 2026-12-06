@@ -1,11 +1,11 @@
-<section class="se-bwp" id="billing-workflow-pricing" aria-label="{{ __('Billing, workflow and pricing') }}">
+<section class="se-bwp" id="billing-workflow-pricing" aria-label="{{ __('Billing, how it works and pricing') }}">
     <div class="se-bwp-wrap">
-        {{-- WALLET & BILLING --}}
+        {{-- BILLING --}}
         <div class="se-bwp-wallet-grid">
             <div class="se-bwp-intro">
-                <span class="se-bwp-pill">{{ __('WALLET & BILLING') }}</span>
-                <h2>{{ __('Simple billing.') }}<br>{{ __('More freedom to create.') }}</h2>
-                <p>{{ __('Top up your wallet, manage your plan, and keep your content engine running — all in one place.') }}</p>
+                <span class="se-bwp-pill">{{ __('SIMPLE BILLING') }}</span>
+                <h2>{{ __('One subscription.') }}<br>{{ __('Everything in one place.') }}</h2>
+                <p>{{ __('Choose monthly or yearly billing, pay the way that suits you, and follow your usage from your dashboard.') }}</p>
                 <span class="se-bwp-doodle se-bwp-doodle-burst" aria-hidden="true">⌁</span>
             </div>
 
@@ -13,24 +13,18 @@
                 <div class="se-bwp-card-head">
                     <div class="se-bwp-icon purple">▣</div>
                     <div>
-                        <strong>{{ __('Your Wallet') }}</strong>
-                        <small>{{ __('Use balance to pay for AI credits, publishing and more.') }}</small>
+                        <strong>{{ __('Pay your way') }}</strong>
+                        <small>{{ __('Secure checkout for your Socialeaz subscription.') }}</small>
                     </div>
                 </div>
-                <div class="se-bwp-wallet-row">
-                    <div>
-                        <div class="se-bwp-wallet-amount"><small>{{ optional($plans->first())->currency ?? 'SAR' }}</small> 150<sup>.00</sup></div>
-                        <small>{{ __('Available balance') }}</small>
-                    </div>
-                    <a href="{{ route('register') }}" class="se-bwp-gradient-btn">{{ __('Top Up Wallet') }} <span>＋</span></a>
-                </div>
+                <ul class="se-bwp-pay-list">
+                    <li>{{ __('Visa and Mastercard') }}</li>
+                    <li>{{ __('Tamara') }}</li>
+                    <li>{{ __('Tabby') }}</li>
+                </ul>
                 <div class="se-bwp-info-row">
                     <span class="se-bwp-info-icon">▤</span>
-                    <span>{{ __('Wallet credits can be used for AI content, extra publishing, and premium features.') }}</span>
-                    <span>›</span>
-                </div>
-                <div class="se-bwp-hand-note se-bwp-topup-note">{{ __('Top up here') }}
-                    <svg viewBox="0 0 120 85" aria-hidden="true"><path d="M7 5 C80 5 110 25 85 77"/><path d="M78 65 L86 79 L98 68"/></svg>
+                    <span>{{ __('Posts, AI credits and connected accounts are tracked against your plan in Subscription & usage.') }}</span>
                 </div>
             </div>
 
@@ -71,40 +65,40 @@
         <div class="se-bwp-workflow-grid">
             <div class="se-bwp-workflow-copy">
                 <span class="se-bwp-pill">{{ __('HOW IT WORKS') }}</span>
-                <h2>{{ __('From idea to growth') }}</h2>
+                <h2>{{ __('From first post to loyal customer') }}</h2>
                 <div class="se-bwp-title-line"></div>
-                <p>{{ __('Turn your ideas into powerful content — in just a few clicks.') }}</p>
+                <p>{{ __('Every step of your growth, connected in one workspace.') }}</p>
             </div>
 
             <div class="se-bwp-steps">
                 <div class="se-bwp-step">
                     <div class="se-bwp-step-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 20 4-1 12-12-3-3L5 16l-1 4Z"/><path d="m14 7 3 3M13 20h7"/></svg></div>
-                    <b>{{ __('1. Create') }}</b>
-                    <p>{{ __('Generate content with AI') }}<br>{{ __('or start from scratch.') }}</p>
+                    <b>{{ __('1. Connect') }}</b>
+                    <p>{{ __('Link your social, ad') }}<br>{{ __('and Google accounts.') }}</p>
                 </div>
                 <svg class="se-bwp-connector" viewBox="0 0 120 45" aria-hidden="true"><path class="se-bwp-connector-line" d="M4 28 C40 3 80 45 116 18"/><path class="se-bwp-arrowhead" d="M110.40 22.20 L116 18 M111.20 31.60 L116 18 L101.60 18.80"/></svg>
                 <div class="se-bwp-step">
                     <div class="se-bwp-step-icon pink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-13 4h3m3 0h2"/></svg></div>
-                    <b>{{ __('2. Schedule') }}</b>
-                    <p>{{ __('Plan your posts across') }}<br>{{ __('all your social channels.') }}</p>
+                    <b>{{ __('2. Publish') }}</b>
+                    <p>{{ __('Create with AI and schedule') }}<br>{{ __('across your channels.') }}</p>
                 </div>
                 <svg class="se-bwp-connector" viewBox="0 0 120 45" aria-hidden="true"><path class="se-bwp-connector-line" d="M4 18 C40 45 80 3 116 28"/><path class="se-bwp-arrowhead" d="M110.25 24.01 L116 28 M101.58 27.73 L116 28 L110.71 14.58"/></svg>
                 <div class="se-bwp-step">
                     <div class="se-bwp-step-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 3-7 18-4-7-7-4L21 3Z"/><path d="m10 14 6-6"/></svg></div>
-                    <b>{{ __('3. Publish') }}</b>
-                    <p>{{ __('Go live automatically') }}<br>{{ __('at the best times.') }}</p>
+                    <b>{{ __('3. Engage') }}</b>
+                    <p>{{ __('Answer messages and comments') }}<br>{{ __('with help from your AI agent.') }}</p>
                 </div>
                 <svg class="se-bwp-connector" viewBox="0 0 120 45" aria-hidden="true"><path class="se-bwp-connector-line" d="M4 28 C40 3 80 45 116 18"/><path class="se-bwp-arrowhead" d="M110.40 22.20 L116 18 M111.20 31.60 L116 18 L101.60 18.80"/></svg>
                 <div class="se-bwp-step">
                     <div class="se-bwp-step-icon violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v18h17M8 17v-5m5 5V8m5 9V4"/></svg></div>
-                    <b>{{ __('4. Analyze') }}</b>
-                    <p>{{ __('Track performance') }}<br>{{ __('and see what works.') }}</p>
+                    <b>{{ __('4. Convert') }}</b>
+                    <p>{{ __('Turn leads into customers') }}<br>{{ __('with CRM and email.') }}</p>
                 </div>
                 <svg class="se-bwp-connector" viewBox="0 0 120 45" aria-hidden="true"><path class="se-bwp-connector-line" d="M4 18 C40 45 80 3 116 28"/><path class="se-bwp-arrowhead" d="M110.25 24.01 L116 28 M101.58 27.73 L116 28 L110.71 14.58"/></svg>
                 <div class="se-bwp-step">
                     <div class="se-bwp-step-icon amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 6-6 4 4 8-10M15 5h6v6"/></svg></div>
                     <b>{{ __('5. Grow') }}</b>
-                    <p>{{ __('Reach more people') }}<br>{{ __('and build your brand.') }}</p>
+                    <p>{{ __('Measure ads, social and Google') }}<br>{{ __('and invest in what works.') }}</p>
                 </div>
             </div>
 
@@ -118,7 +112,7 @@
             <div class="se-bwp-pricing-copy">
                 <div class="se-home-pricing-heading">
                     <span class="se-bwp-pill">{{ __('PRICING') }}</span>
-                    <h2>{{ __('Plans for every') }} <br>{{ __('creator’s journey') }}</h2>
+                    <h2>{{ __('Plans for every') }} <br>{{ __('stage of your business') }}</h2>
                     <p>{{ $plans->contains('is_free', true) ? __('Start free and scale as you grow. Simple, transparent pricing — no hidden fees.') : __('Simple, transparent pricing. Choose the plan that fits your growth.') }}</p>
                 </div>
                 @if($plans->contains('is_free', false))

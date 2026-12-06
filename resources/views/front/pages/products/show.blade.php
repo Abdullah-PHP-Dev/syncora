@@ -26,12 +26,32 @@
         <article><span class="theme-icon theme-icon-{{ $feature['color'] ?? ['blue', 'purple', 'green'][$loop->index % 3] }}">@include('front.partials.home-icon', ['icon' => $feature['icon']])</span><h2>{{ $copy($feature['title']) }}</h2><p>{{ $copy($feature['text']) }}</p></article>
         @endforeach
     </section>
+    @if(!empty($product['use_cases']))
+    <section class="feature-use-cases" aria-labelledby="feature-use-cases-title">
+        <div class="feature-section-heading"><p class="theme-eyebrow">{{ __('USE CASES') }}</p><h2 id="feature-use-cases-title">{{ __('Built for the way you work.') }}</h2></div>
+        <div class="feature-use-case-grid">
+            @foreach($product['use_cases'] as $case)
+            <article><h3>{{ $copy($case['title']) }}</h3><p>{{ $copy($case['text']) }}</p></article>
+            @endforeach
+        </div>
+    </section>
+    @endif
+    @if(!empty($product['integrations']))
+    <section class="feature-integrations" aria-labelledby="feature-integrations-title">
+        <div class="feature-section-heading"><p class="theme-eyebrow">{{ __('WORKS WITH') }}</p><h2 id="feature-integrations-title">{{ __('Connected to the platforms you use.') }}</h2></div>
+        <ul class="feature-integration-list">
+            @foreach($product['integrations'] as $integration)
+            <li>{{ is_array($integration) ? $copy($integration) : $integration }}</li>
+            @endforeach
+        </ul>
+        @if(!empty($product['integrations_note']))<p class="feature-integrations-note">{{ $copy($product['integrations_note']) }}</p>@endif
+    </section>
+    @endif
     <section class="feature-workflow" aria-labelledby="feature-workflow-title">
         <div class="feature-section-heading"><p class="theme-eyebrow">{{ __('HOW IT WORKS') }}</p><h2 id="feature-workflow-title">{{ $copy($product['workflow_title']) }}</h2><p class="feature-workflow-description">{{ $copy($product['workflow_description']) }}</p></div>
         <div class="feature-steps">
-            @foreach($product['steps'] as $step)
             @php
-                $stepIcons = [
+                $stepIcons = $product['step_icons'] ?? [
                     'content-creation' => ['spark', 'calendar', 'publish'],
                     'ai-assistant' => ['team', 'spark', 'publish'],
                     'engagement' => ['link', 'team', 'publish'],
@@ -39,16 +59,20 @@
                     'scheduling-publishing' => ['spark', 'calendar', 'publish'],
                     'integrations' => ['link', 'shield', 'check'],
                     'collaboration' => ['team', 'shield', 'publish'],
-                ];
+                ][$productKey] ?? ['link', 'spark', 'check'];
             @endphp
+            @foreach($product['steps'] as $step)
             <article class="feature-step-card">
-                <div class="feature-step-top"><span class="theme-icon theme-icon-{{ ['blue', 'purple', 'green'][$loop->index % 3] }}">@include('front.partials.home-icon', ['icon' => $stepIcons[$productKey][$loop->index]])</span><span class="feature-step-number">{{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}</span></div>
+                <div class="feature-step-top"><span class="theme-icon theme-icon-{{ ['blue', 'purple', 'green'][$loop->index % 3] }}">@include('front.partials.home-icon', ['icon' => $stepIcons[$loop->index] ?? 'check'])</span><span class="feature-step-number">{{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}</span></div>
                 <h3>{{ $copy($step['title']) }}</h3><p>{{ $copy($step['text']) }}</p>
                 @unless($loop->last)<span class="feature-step-connector" aria-hidden="true">→</span>@endunless
             </article>
             @endforeach
         </div>
     </section>
+    @if(!empty($product['plan_features']))
+    <x-plan-availability :keys="$product['plan_features']" />
+    @endif
     <section class="feature-faq" aria-labelledby="feature-faq-title">
         <div class="feature-section-heading"><p class="theme-eyebrow">{{ __('THE SMALL DETAILS') }}</p><h2 id="feature-faq-title">{{ __('Your questions, answered.') }}</h2></div>
         <div>@foreach($product['faq'] as $faq)<details @if($loop->first) open @endif><summary>{{ $copy($faq['question']) }}<span aria-hidden="true">+</span></summary><p>{{ $copy($faq['answer']) }}</p></details>@endforeach</div>

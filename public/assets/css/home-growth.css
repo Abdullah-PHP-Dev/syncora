@@ -1,0 +1,66 @@
+/* Home page: business-growth positioning (hero hub, platforms, ecosystem, spotlights, FAQ). */
+/* Section headings and intros use the live home's section type scale (se-bwp h2 / p). */
+.marketing-home .home-growth .feature-section-heading h2 { font-size: clamp(28px,3vw,38px); line-height: 1.15; letter-spacing: -1.5px; }
+.marketing-home .home-growth .feature-section-heading .feature-workflow-description { font-size: 16px; line-height: 1.7; }
+.marketing-home:dir(rtl) .home-growth :is(.feature-section-heading h2, .home-growth-platforms h2, .home-growth-group) { letter-spacing: normal; }
+.home-growth .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.home-growth .theme-icon-amber { background: #fff2dc; color: #cc8200; }
+.home-growth .theme-icon-cyan { background: #dff8fb; color: #0096a5; }
+.marketing-home .home-growth .theme-hero-lead br { display: none; }
+.marketing-home .home-growth-trial { margin-top: 16px; font-size: 13px; color: var(--theme-muted); }
+
+.home-growth-hub { position: relative; padding: 28px; border: 1px solid #e4e5f5 !important; border-radius: 28px; background: radial-gradient(ellipse at 10% 100%,#e0eaff,transparent 60%),linear-gradient(125deg,#f4efff,#eff8ff) !important; box-shadow: 0 20px 50px #6690dc12 !important; }
+.home-growth-hub-core { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0 auto 20px; padding: 14px 22px; width: max-content; max-width: 100%; border-radius: 20px; background: #fff; box-shadow: 0 8px 30px #710aff15; }
+.marketing-home .home-growth-hub-core img { width: 44px; height: 44px; mix-blend-mode: normal; }
+.home-growth-hub-core strong { font-size: 18px; letter-spacing: -.3px; }
+.home-growth-hub-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.home-growth-hub-grid li { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 16px; background: #fff; box-shadow: 0 5px 15px #6690dc0d; }
+.home-growth-hub-grid .theme-icon { width: 40px; height: 40px; flex: 0 0 40px; border-radius: 12px; }
+.home-growth-hub-grid .theme-icon svg { width: 20px; height: 20px; }
+.home-growth-hub-grid div { min-width: 0; }
+.home-growth-hub-grid strong { display: block; font-size: 14px; line-height: 1.4; }
+.home-growth-hub-grid small { display: block; margin-top: 2px; font-size: 12px; line-height: 1.5; color: var(--theme-muted); }
+
+.home-growth-platforms { padding: 28px; border: 1px solid #f0f2fb; border-radius: 20px; background: #fff; box-shadow: 0 8px 28px #6b96dc12; text-align: center; }
+.marketing-home .home-growth-platforms h2 { font-size: 14px; font-weight: 700; line-height: 1.5; color: var(--theme-muted); letter-spacing: -.3px; }
+.home-growth-platforms ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 18px 0; padding: 0; list-style: none; }
+.home-growth-platforms li { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid #eceef8; border-radius: 999px; font-size: 13px; font-weight: 600; background: #fcfcff; }
+.home-growth-platforms li span { color: var(--theme-ink); }
+.marketing-home .home-growth-platforms svg { width: 18px; height: 18px; }
+.home-growth-platforms .theme-learn { justify-content: center; }
+
+.home-growth-ecosystem { margin-top: 64px; }
+.marketing-home .home-growth-ecosystem .feature-section-heading { max-width: 720px; }
+.marketing-home .home-growth-group { margin: 32px 0 14px; font-size: 11px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--theme-purple); }
+.home-growth-modules { display: grid; grid-template-columns: repeat(auto-fill,minmax(230px,1fr)); gap: 14px; }
+.marketing-home .home-growth-module { display: grid; grid-template-columns: 44px minmax(0,1fr); gap: 4px 14px; align-items: start; padding: 18px; border: 1px solid #e9eaf6; border-radius: 18px; background: #fff; white-space: normal; transition: transform .18s, box-shadow .18s, border-color .18s; }
+.home-growth-module .theme-icon { grid-row: span 2; width: 44px; height: 44px; border-radius: 12px; }
+.home-growth-module .theme-icon svg { width: 22px; height: 22px; }
+.home-growth-module strong { font-size: 15px; line-height: 1.4; color: var(--theme-ink); }
+.home-growth-module small { font-size: 12px; line-height: 1.6; color: var(--theme-muted); }
+.home-growth-module:hover, .home-growth-module:focus-visible { transform: translateY(-2px); border-color: #d6cef3; box-shadow: 0 12px 28px #6690dc14; }
+
+.home-growth-spotlights { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 28px; margin-top: 56px; }
+.home-growth-spotlight { display: flex; flex-direction: column; }
+.home-growth-spotlight .feature-preview { flex: 1; display: flex; flex-direction: column; justify-content: center; margin-top: 24px; padding: 22px; }
+.home-growth-spotlight .feature-preview-heading { display: none; }
+.home-growth-spotlight .feature-preview > :first-child, .home-growth-spotlight .feature-preview > .feature-preview-heading + * { margin-top: 0; }
+.home-growth-spotlight .feature-preview > img { width: 100%; height: auto; border-radius: 14px; }
+
+.se-bwp-pay-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; padding: 0; list-style: none; }
+.se-bwp-pay-list li { padding: 8px 14px; border-radius: 12px; background: #f6f3ff; font-size: 13px; font-weight: 700; color: var(--theme-ink); }
+
+.home-growth-faq { margin-top: 64px; }
+
+@media(max-width:900px) { .home-growth-spotlights { gap: 20px; } }
+@media(max-width:700px) {
+ .home-growth-hub { padding: 18px; }
+ .home-growth-hub-grid { gap: 8px; }
+ .home-growth-hub-grid li { padding: 10px; gap: 10px; }
+ .home-growth-hub-grid .theme-icon { width: 34px; height: 34px; flex-basis: 34px; }
+ .home-growth-platforms { padding: 22px 14px; }
+ .home-growth-ecosystem, .home-growth-faq { margin-top: 44px; }
+ .home-growth-spotlights { grid-template-columns: minmax(0,1fr); margin-top: 40px; }
+ .home-growth-spotlight .feature-preview { padding: 16px; }
+}
+@media(prefers-reduced-motion:reduce) { .home-growth-module { transition: none; } .home-growth-module:hover { transform: none; } }

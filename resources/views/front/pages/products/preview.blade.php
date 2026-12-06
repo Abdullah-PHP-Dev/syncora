@@ -11,7 +11,11 @@
         @break
     @case('analytics')
         <div class="feature-preview-heading"><span class="theme-icon theme-icon-green">@include('front.partials.home-icon', ['icon' => 'chart'])</span><div><strong>{{ __('Analytics that drive growth.') }}</strong><small>{{ __('Understand the story behind your results.') }}</small></div></div>
-        <img src="{{ asset('assets/images/home-theme/analytics.webp') }}" width="420" height="226" alt="{{ __('Analytics showing 125K followers, 8.4 percent engagement and an audience growth chart') }}">
+        <div class="mock-card">
+            <div class="mock-metrics">@foreach(['Reach', 'Engagement', 'Followers', 'Posts'] as $metric)<div><small>{{ __($metric) }}</small><span class="mock-line mock-line-strong"></span></div>@endforeach</div>
+            <div class="mock-bars" aria-hidden="true">@foreach([40, 52, 47, 63, 58, 72, 68] as $h)<span style="height: {{ $h }}%"></span>@endforeach</div>
+            <p class="feature-preview-note">{{ __('Illustrative preview. Your dashboard shows your own data.') }}</p>
+        </div>
         @break
     @case('scheduling')
         <div class="feature-preview-heading"><span class="theme-icon theme-icon-blue">@include('front.partials.home-icon', ['icon' => 'calendar'])</span><div><strong>{{ __('Your next month, organized.') }}</strong><small>{{ __('Create today. Publish on your schedule.') }}</small></div></div>
@@ -47,5 +51,48 @@
             <span class="feature-connection-spark feature-connection-spark-two" aria-hidden="true">@include('front.partials.home-icon', ['icon' => 'spark'])</span>
         </div>
         <p class="feature-preview-note">{{ __('Explore available connections in your workspace.') }}</p>
+        @break
+    @case('ads')
+        <div class="feature-preview-heading"><span class="theme-icon theme-icon-pink">@include('front.partials.home-icon', ['icon' => 'megaphone'])</span><div><strong>{{ __('Every ad platform, one view.') }}</strong><small>{{ __('Illustrative workspace preview') }}</small></div></div>
+        <div class="mock-card">
+            <div class="mock-metrics">@foreach(['Spend', 'Conversions', 'Cost per result', 'ROAS'] as $metric)<div><small>{{ __($metric) }}</small><span class="mock-line mock-line-strong"></span></div>@endforeach</div>
+            <div class="mock-bars" aria-hidden="true">@foreach([62, 48, 80, 36, 70, 54] as $h)<span style="height: {{ $h }}%"></span>@endforeach</div>
+            <div class="mock-platforms">@foreach(['Facebook', 'Instagram', 'YouTube', 'TikTok', 'Snapchat', 'X', 'LinkedIn'] as $platform)<span class="feature-platform-icon feature-platform-{{ strtolower($platform) }}" role="img" aria-label="{{ $platform }}" title="{{ $platform }}">@include('front.partials.social-brand-icon', ['platform' => $platform])</span>@endforeach</div>
+        </div>
+        @break
+    @case('crm')
+        <div class="feature-preview-heading"><span class="theme-icon theme-icon-green">@include('front.partials.home-icon', ['icon' => 'contacts'])</span><div><strong>{{ __('Your pipeline at a glance.') }}</strong><small>{{ __('Illustrative workspace preview') }}</small></div></div>
+        <div class="mock-pipeline">
+            @foreach([['New', ['hot', 'warm']], ['Qualified', ['warm']], ['Proposal', ['hot', 'cold']], ['Won', ['hot']]] as [$stage, $cards])
+            <div class="mock-stage"><strong>{{ __($stage) }}</strong>@foreach($cards as $score)<div class="mock-deal"><span class="mock-line"></span><span class="mock-line mock-line-short"></span><em class="mock-score mock-score-{{ $score }}">{{ __(ucfirst($score)) }}</em></div>@endforeach</div>
+            @endforeach
+        </div>
+        @break
+    @case('email')
+        <div class="feature-preview-heading"><span class="theme-icon theme-icon-blue">@include('front.partials.home-icon', ['icon' => 'mail'])</span><div><strong>{{ __('Design it. Send it. Measure it.') }}</strong><small>{{ __('Illustrative workspace preview') }}</small></div></div>
+        <div class="mock-card mock-email">
+            <div class="mock-email-head"><span class="mock-dot"></span><span class="mock-line mock-line-short"></span></div>
+            <div class="mock-email-hero" aria-hidden="true">@include('front.partials.home-icon', ['icon' => 'spark'])</div>
+            <span class="mock-line"></span><span class="mock-line"></span><span class="mock-line mock-line-short"></span>
+            <span class="mock-button">{{ __('Shop the offer') }}</span>
+        </div>
+        <div class="mock-chips"><span>{{ __('Delivered') }}</span><span>{{ __('Opened') }}</span><span>{{ __('Clicked') }}</span></div>
+        @break
+    @case('agent')
+        <div class="feature-preview-heading"><span class="theme-icon theme-icon-purple">@include('front.partials.home-icon', ['icon' => 'bot'])</span><div><strong>{{ __('Answers from your own FAQs.') }}</strong><small>{{ __('Illustrative workspace preview') }}</small></div></div>
+        <div class="mock-chat">
+            <div class="mock-bubble mock-bubble-in">{{ __('What time do you open on Friday?') }}</div>
+            <div class="mock-match"><span>@include('front.partials.home-icon', ['icon' => 'document'])</span><div><small>{{ __('Matched FAQ') }}</small><strong>{{ __('Opening hours') }}</strong></div><em>{{ __('High confidence') }}</em></div>
+            <div class="mock-bubble mock-bubble-out">{{ __('Your published answer, sent word for word.') }}</div>
+        </div>
+        <p class="feature-preview-note">{{ __('Below your thresholds, the agent only suggests or leaves the message to your team.') }}</p>
+        @break
+    @case('google')
+        <div class="feature-preview-heading"><span class="theme-icon theme-icon-blue">@include('front.partials.home-icon', ['icon' => 'globe'])</span><div><strong>{{ __('Your Google presence, together.') }}</strong><small>{{ __('Illustrative workspace preview') }}</small></div></div>
+        <div class="mock-google">
+            @foreach([['chart', 'Google Analytics 4', 'Traffic and engagement'], ['globe', 'Search Console', 'Clicks, impressions and position'], ['megaphone', 'Google Ads', 'Campaign results'], ['browser', 'Website speed', 'Mobile and desktop'], ['building', 'Business Profile', 'Updates and posts']] as [$icon, $name, $hint])
+            <div class="mock-google-row"><span class="theme-icon theme-icon-{{ ['blue', 'green', 'pink', 'purple', 'blue'][$loop->index] }}">@include('front.partials.home-icon', ['icon' => $icon])</span><div><strong>{{ __($name) }}</strong><small>{{ __($hint) }}</small></div><span class="mock-line mock-line-short"></span></div>
+            @endforeach
+        </div>
         @break
 @endswitch

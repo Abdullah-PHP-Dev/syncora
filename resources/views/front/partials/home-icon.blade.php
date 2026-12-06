@@ -36,6 +36,24 @@
         @case('browser')
             <rect x="2" y="3" width="20" height="18" rx="3"/><path d="M2 9h20M6 6h.01M10 6h.01M14 6h.01M7 13h10M7 17h6"/>
             @break
+        @case('megaphone')
+            <path d="M3 11v3a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1Z"/><path d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/>
+            @break
+        @case('contacts')
+            <rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="12" cy="10" r="3"/><path d="M7 18a5 5 0 0 1 10 0"/>
+            @break
+        @case('mail')
+            <rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/>
+            @break
+        @case('bot')
+            <rect x="4" y="8" width="16" height="12" rx="4"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6M2 13v2m20-2v2"/><circle cx="12" cy="3" r="1"/>
+            @break
+        @case('globe')
+            <circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20Z"/>
+            @break
+        @case('layers')
+            <path d="m12 2 10 5-10 5L2 7l10-5Z"/><path d="m2 12 10 5 10-5M2 17l10 5 10-5"/>
+            @break
         @case('chevron-down')
             <path d="m6 9 6 6 6-6"/>
             @break
