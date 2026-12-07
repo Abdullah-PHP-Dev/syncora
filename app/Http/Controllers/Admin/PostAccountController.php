@@ -405,23 +405,7 @@ class PostAccountController extends Controller
         if (!$boardId) {
             return redirect()->route($this->returnRoute())->with('error', 'Connected to Pinterest, but no board could be found or created for posting.');
         }
-        dd(['platform' => 'pinterest', 'platform_account_id' => $profileData['username'], 'user_id' => Auth::id()],
-            [
-                'name'                   => $profileData['username'] ?? 'Pinterest Account',
-                'username'               => $profileData['username'] ?? null,
-                'avatar_url'             => $profileData['profile_image'] ?? null,
-                'followers_count'        => self::pinterestCount($profileData['follower_count'] ?? null),
-                'following_count'        => self::pinterestCount($profileData['following_count'] ?? null),
-                'views_count'            => self::pinterestCount($profileData['monthly_views'] ?? null),
-                'media_count'            => self::pinterestCount($profileData['pin_count'] ?? null),
-                'access_token'           => $tokens['access_token'],
-                'refresh_token'          => $tokens['refresh_token'],
-                'expires_at'             => $tokens['expires_at'],
-                'is_token_valid'         => true,
-                ...GrantedScopes::attributes($grantedScopes),
-                'has_posting_permission' => true,
-                'metadata'               => ['settings' => ['board_id' => $boardId]],
-            ]);
+
         $account = SocialAccount::updateOrCreate(
             ['platform' => 'pinterest', 'platform_account_id' => $profileData['username'], 'user_id' => Auth::id()],
             [
@@ -441,14 +425,7 @@ class PostAccountController extends Controller
                 'metadata'               => ['settings' => ['board_id' => $boardId]],
             ]
         );
-        dd([
-            'provider_app' => 'posts.pinterest',
-            'access_token' => $tokens['access_token'],
-            'refresh_token' => $tokens['refresh_token'],
-            'expires_at' => $tokens['expires_at'],
-            'refresh_expires_at' => $tokens['refresh_expires_at'],
-            'granted_scopes' => $grantedScopes,
-        ], [$account->id]);
+ 
         ConnectionRecorder::record(Auth::id(), 'pinterest', PinterestDriver::LOGIN, $profileData['username'] ?? null, [
             'provider_app' => 'posts.pinterest',
             'access_token' => $tokens['access_token'],
