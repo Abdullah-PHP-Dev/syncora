@@ -349,9 +349,23 @@ class PostAccountController extends Controller
             return redirect()->route($this->returnRoute())->with('error', 'Pinterest connection failed or was cancelled.');
         }
 
+        // Any failure (network, database) ends on the page with a message,
+        // never a 500; the cause is logged without tokens.
+        try {
+            return $this->completePinterestConnect($request, $api);
+        } catch (\Throwable $e) {
+            Log::error('Pinterest connect failed.', ['user_id' => Auth::id(), 'error' => class_basename($e) . ': ' . mb_substr($e->getMessage(), 0, 500)]);
+
+            return redirect()->route($this->returnRoute())->with('error', 'Pinterest could not be connected. Please try again, or contact support if it keeps happening.');
+        }
+    }
+
+    private function completePinterestConnect(Request $request, ApiPostService $api)
+    {
+
         $credentials = base64_encode(adminSetting('posts.pinterest.client_id') . ':' . adminSetting('posts.pinterest.client_secret'));
 
-        $tokenResponse = $api->request('post', adminSetting('posts.pinterest.token_url'), [
+        $tokenResponse = $api->request('post', adminSetting('posts.pinterest.token_url') ?: \App\Support\Ads\PinterestApi::TOKEN_URL, [
             'Authorization' => "Basic {$credentials}",
         ], [
             'grant_type'   => 'authorization_code',
@@ -361,12 +375,14 @@ class PostAccountController extends Controller
             // required for apps created before 2025-09-25 - see PinterestApi.
             'continuous_refresh' => 'true',
         ], 'form');
-
+        dd($tokenResponse->json());
         if (!$tokenResponse->successful()) {
-            return redirect()->route($this->returnRoute())->with('error', $tokenResponse->json()['message'] ?? 'Failed to connect Pinterest.');
+            Log::warning('Pinterest token exchange failed.', ['status' => $tokenResponse->status(), 'code' => $tokenResponse->json('code')]);
+
+            return redirect()->route($this->returnRoute())->with('error', $tokenResponse->json('message') ?: 'Failed to connect Pinterest.');
         }
 
-        $token = $tokenResponse->json();
+        $token = $tokenResponse->json() ?: [];
         if (empty($token['access_token'])) {
             return redirect()->route($this->returnRoute())->with('error', 'Pinterest did not return an access token.');
         }

@@ -278,4 +278,46 @@ class PinterestPublishingTest extends TestCase
         $this->getJson(route('admin.posts.pinterest.boards', ['account' => $foreign->id]))->assertNotFound();
         Http::assertSentCount(1);
     }
+
+    private function fakeConnect(): void
+    {
+        Http::fake([
+            self::API . 'oauth/token' => Http::response(['access_token' => 'cb-access', 'refresh_token' => 'cb-refresh', 'expires_in' => 2592000, 'scope' => 'boards:read,pins:write']),
+            self::API . 'user_account' => Http::response(['username' => 'newpinner', 'follower_count' => 5]),
+            self::API . 'boards*' => Http::response(['items' => [['id' => '333', 'name' => 'Main']]]),
+        ]);
+    }
+
+    public function test_the_posting_callback_connects_the_account(): void
+    {
+        $this->fakeConnect();
+
+        $this->withSession(['pinterest_oauth_state' => 'st-1'])
+            ->get(route('admin.post-accounts.pinterest.callback', ['code' => 'c1', 'state' => 'st-1']))
+            ->assertRedirect()->assertSessionHas('success');
+
+        $account = SocialAccount::where('platform_account_id', 'newpinner')->sole();
+        $this->assertSame(['cb-access', 'cb-refresh', '333'], [$account->access_token, $account->refresh_token, $account->metadata['settings']['board_id']]);
+        Http::assertSent(fn (HttpRequest $r) => str_ends_with($r->url(), 'oauth/token') && $r['continuous_refresh'] === 'true' && $r['grant_type'] === 'authorization_code');
+    }
+
+    public function test_a_database_failure_in_the_callback_shows_a_message_not_a_500(): void
+    {
+        $this->fakeConnect();
+        // Production without the latest migration: a column the connect writes is missing.
+        Schema::table('social_connections', fn ($t) => $t->dropColumn('ads_authorization_failed_at'));
+
+        $this->withSession(['pinterest_oauth_state' => 'st-2'])
+            ->get(route('admin.post-accounts.pinterest.callback', ['code' => 'c2', 'state' => 'st-2']))
+            ->assertRedirect()->assertSessionHas('error', 'Pinterest could not be connected. Please try again, or contact support if it keeps happening.');
+    }
+
+    public function test_a_rejected_code_with_a_non_json_body_shows_a_message(): void
+    {
+        Http::fake([self::API . 'oauth/token' => Http::response('<html>Bad Gateway</html>', 502)]);
+
+        $this->withSession(['pinterest_oauth_state' => 'st-3'])
+            ->get(route('admin.post-accounts.pinterest.callback', ['code' => 'c3', 'state' => 'st-3']))
+            ->assertRedirect()->assertSessionHas('error', 'Failed to connect Pinterest.');
+    }
 }
