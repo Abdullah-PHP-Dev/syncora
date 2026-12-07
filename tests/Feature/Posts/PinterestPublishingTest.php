@@ -283,7 +283,7 @@ class PinterestPublishingTest extends TestCase
     {
         Http::fake([
             self::API . 'oauth/token' => Http::response(['access_token' => 'cb-access', 'refresh_token' => 'cb-refresh', 'expires_in' => 2592000, 'scope' => 'boards:read,pins:write']),
-            self::API . 'user_account' => Http::response(['username' => 'newpinner', 'follower_count' => 5]),
+            self::API . 'user_account' => Http::response(['username' => 'newpinner', 'follower_count' => 5, 'monthly_views' => -1, 'pin_count' => 0]),
             self::API . 'boards*' => Http::response(['items' => [['id' => '333', 'name' => 'Main']]]),
         ]);
     }
@@ -298,6 +298,9 @@ class PinterestPublishingTest extends TestCase
 
         $account = SocialAccount::where('platform_account_id', 'newpinner')->sole();
         $this->assertSame(['cb-access', 'cb-refresh', '333'], [$account->access_token, $account->refresh_token, $account->metadata['settings']['board_id']]);
+        // -1 is Pinterest's "not available": stored as unknown (unsigned column), never as a number.
+        $this->assertNull($account->views_count);
+        $this->assertSame([5, 0], [(int) $account->followers_count, (int) $account->media_count]);
         Http::assertSent(fn (HttpRequest $r) => str_ends_with($r->url(), 'oauth/token') && $r['continuous_refresh'] === 'true' && $r['grant_type'] === 'authorization_code');
     }
 

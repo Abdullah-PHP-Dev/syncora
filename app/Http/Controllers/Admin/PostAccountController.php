@@ -410,10 +410,10 @@ class PostAccountController extends Controller
                 'name'                   => $profileData['username'] ?? 'Pinterest Account',
                 'username'               => $profileData['username'] ?? null,
                 'avatar_url'             => $profileData['profile_image'] ?? null,
-                'followers_count'        => $profileData['follower_count'] ?? null,
-                'following_count'        => $profileData['following_count'] ?? null,
-                'views_count'            => $profileData['monthly_views'] ?? null,
-                'media_count'            => $profileData['pin_count'] ?? null,
+                'followers_count'        => self::pinterestCount($profileData['follower_count'] ?? null),
+                'following_count'        => self::pinterestCount($profileData['following_count'] ?? null),
+                'views_count'            => self::pinterestCount($profileData['monthly_views'] ?? null),
+                'media_count'            => self::pinterestCount($profileData['pin_count'] ?? null),
                 'access_token'           => $tokens['access_token'],
                 'refresh_token'          => $tokens['refresh_token'],
                 'expires_at'             => $tokens['expires_at'],
@@ -428,10 +428,10 @@ class PostAccountController extends Controller
                 'name'                   => $profileData['username'] ?? 'Pinterest Account',
                 'username'               => $profileData['username'] ?? null,
                 'avatar_url'             => $profileData['profile_image'] ?? null,
-                'followers_count'        => $profileData['follower_count'] ?? null,
-                'following_count'        => $profileData['following_count'] ?? null,
-                'views_count'            => $profileData['monthly_views'] ?? null,
-                'media_count'            => $profileData['pin_count'] ?? null,
+                'followers_count'        => self::pinterestCount($profileData['follower_count'] ?? null),
+                'following_count'        => self::pinterestCount($profileData['following_count'] ?? null),
+                'views_count'            => self::pinterestCount($profileData['monthly_views'] ?? null),
+                'media_count'            => self::pinterestCount($profileData['pin_count'] ?? null),
                 'access_token'           => $tokens['access_token'],
                 'refresh_token'          => $tokens['refresh_token'],
                 'expires_at'             => $tokens['expires_at'],
@@ -480,6 +480,16 @@ class PostAccountController extends Controller
         ]);
 
         return $created->successful() ? ($created->json()['id'] ?? null) : null;
+    }
+
+    /**
+     * Pinterest reports -1 for a count it doesn't have (eg. monthly_views
+     * of a non-business account); the count columns are unsigned, so that
+     * is stored as unknown (null), never a made-up number.
+     */
+    private static function pinterestCount($value): ?int
+    {
+        return is_numeric($value) && $value >= 0 ? (int) $value : null;
     }
 
     private function pinterestCallbackUrl(): string
