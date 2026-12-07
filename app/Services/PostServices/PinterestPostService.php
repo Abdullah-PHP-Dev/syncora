@@ -35,6 +35,9 @@ class PinterestPostService
 
     protected $api, $baseUrl, $post, $media;
 
+    /** Why the last client() call had no usable token. */
+    private ?string $tokenError = null;
+
     public function __construct(ApiPostService $api, Post $post, PostMedia $media)
     {
         $this->api = $api;
@@ -46,8 +49,11 @@ class PinterestPostService
     /** A PinterestApi client for the post's account, its token fresh; null when it can't be. */
     protected function client(Post $post): ?PinterestApi
     {
+        $this->tokenError = null;
         $account = $post->socialAccount;
         if (! $account || (! $account->access_token && ! $account->refresh_token)) {
+            $this->tokenError = __('pinterest_builder.post.reconnect');
+
             return null;
         }
 
@@ -58,6 +64,7 @@ class PinterestPostService
             return $client;
         } catch (PinterestApiException $e) {
             Log::info('Pinterest token refresh failed.', ['post_id' => $post->id, 'status' => $e->status]);
+            $this->tokenError = $e->getMessage();
 
             return null;
         }
@@ -209,9 +216,7 @@ class PinterestPostService
 
         $client = $this->client($post);
         if (! $client) {
-            $post->update(['status' => 'failed', 'error_message' => __('pinterest_builder.post.reconnect')]);
-
-            return ['success' => false, 'message' => __('pinterest_builder.post.reconnect')];
+            return $this->fail($post, $this->tokenError ?: __('pinterest_builder.post.reconnect'));
         }
 
         $meta = $post->platform_metadata ?? [];
@@ -290,7 +295,7 @@ class PinterestPostService
         }
         $client = $this->client($post);
         if (! $client) {
-            $this->recordSync($post, [], ['token' => __('pinterest_builder.post.reconnect')]);
+            $this->recordSync($post, [], ['token' => $this->tokenError ?: __('pinterest_builder.post.reconnect')]);
 
             return false;
         }
@@ -431,7 +436,7 @@ class PinterestPostService
     {
         $client = $this->client($post);
         if (! $client) {
-            return ['success' => false, 'message' => __('pinterest_builder.post.reconnect'), 'status' => 401];
+            return ['success' => false, 'message' => $this->tokenError ?: __('pinterest_builder.post.reconnect'), 'status' => 401];
         }
 
         try {

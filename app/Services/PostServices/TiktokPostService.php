@@ -47,46 +47,23 @@ class TiktokPostService
         return false;
     }
 
-    /** Refresh the account's Login Kit token when it's about to expire. False = reconnect needed. */
+    /**
+     * Refresh the account's Login Kit token when it's about to expire.
+     * False = it couldn't be renewed (reason in lastRefreshError). TikTok
+     * rotates the refresh token, so this goes through OAuthTokenManager
+     * (locked, saved atomically, refresh-token expiry recorded).
+     */
     public function refreshAccountToken(SocialAccount $account): bool
     {
-        // Token still valid
-        if (
-            !empty($account->expires_at)
-            && Carbon::parse($account->expires_at)->gt(now()->addMinutes(5))
-        ) {
+        $result = app(\App\Services\Tokens\OAuthTokenManager::class)->ensureFresh($account);
+
+        if ($result->usable()) {
             return true;
         }
 
-        $clientId = adminSetting('posts.tiktok.client_id');
-        $clientSecret = adminSetting('posts.tiktok.client_secret');
+        $this->lastRefreshError = $result->error ?? 'token refresh failed';
 
-        $response = Http::asForm()->post('https://open.tiktokapis.com/v2/oauth/token/', [
-            'client_key' => $clientId,
-            'client_secret' => $clientSecret,
-            'grant_type' => 'refresh_token',
-            'refresh_token' => $account->refresh_token,
-        ]);
-
-        $tokenData = $response->json() ?? [];
-
-        // A rejected refresh (expired/revoked refresh token) comes back as
-        // HTTP 200 with {"error": "invalid_grant", ...} and no access_token.
-        if (!$response->successful() || empty($tokenData['access_token'])) {
-            $account->update(['is_token_valid' => false]);
-            $this->lastRefreshError = $tokenData['error_description'] ?? $tokenData['error'] ?? 'token refresh failed';
-
-            return false;
-        }
-
-        $account->update([
-            'access_token'      => $tokenData['access_token'],
-            'refresh_token'     => $tokenData['refresh_token'] ?? $account->refresh_token,
-            'expires_at'   => now()->addSeconds($tokenData['expires_in'] ?? 86400),
-        ]);
-
-        $account->refresh();
-        return true;
+        return false;
     }
 
     /**

@@ -999,30 +999,22 @@ class SnapchatAdService
         return now()->lt(Carbon::parse($expiresAt));
     }
 
+    /**
+     * Renew through OAuthTokenManager - the same lock SnapchatAdsApi uses, so
+     * the two never spend one refresh token twice. (The old code also wrote
+     * a null refresh token when Snapchat didn't return a new one.)
+     */
     public function refreshToken($account)
     {
-        $endpoint = adminSetting('ads.snapchat.access_token') ?: 'https://accounts.snapchat.com/login/oauth2/access_token';
+        $result = app(\App\Services\Tokens\OAuthTokenManager::class)->ensureFresh($account);
 
-        $response = $this->apiService->post($endpoint, ["Content-Type" => "application/x-www-form-urlencoded"], [
-            'client_id'     => adminSetting('ads.snapchat.client_id'),
-            'client_secret' => adminSetting('ads.snapchat.client_secret'),
-            'refresh_token' => $account->refresh_token,
-            'grant_type'    => 'refresh_token',
-        ], 'form');
+        if ($result->usable() && $account->access_token) {
+            $this->account = $account;
 
-        $data = $response['data'];
-
-        if ($response['success']) {
-            $this->account->access_token = $data['access_token'];
-            $this->account->expires_at = Carbon::now()->addSeconds($data['expires_in']);
-            $this->account->refresh_token = $data['refresh_token'];
-            $this->account->save();
-            $this->account->refresh();
-
-            return $this->successResponse($this->account->access_token);
+            return $this->successResponse($account->access_token);
         }
 
-        return $this->errorResponse($data['error_description'] ?? 'Refresh Token Error');
+        return $this->errorResponse($result->customerMessage('Snapchat'));
     }
 
     private function errorResponse($error)

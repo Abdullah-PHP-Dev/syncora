@@ -85,53 +85,22 @@ class InstagramPostService
         return ['appsecret_proof' => hash_hmac('sha256', $accessToken, (string) adminSetting('posts.facebook.client_secret'))];
     }
 
+    /**
+     * Instagram Login accounts: 60-day token renewed through
+     * OAuthTokenManager (ig_refresh_token; the scheduler renews it 20 days
+     * ahead). Instagram through a Facebook Page uses the Page token, which
+     * has no timer and nothing to refresh - the old fb_exchange_token call
+     * on it failed posts once the borrowed 60-day date passed.
+     */
     protected function ensureValidToken($post)
     {
-        // Resolve socialAccount correctly whether $post is Post model or SocialAccount model
         $account = $post instanceof \App\Models\Post ? $post->socialAccount : $post;
 
         if (!$account) {
             return false;
         }
 
-        // Return true if token is valid for more than 5 minutes
-        if (!empty($account->expires_at) && Carbon::parse($account->expires_at)->gt(now()->addMinutes(5))) {
-            return true;
-        }
-
-        if ($this->isInstagramLoginAccount($account)) {
-            // Instagram Login tokens are refreshed on graph.instagram.com
-            // itself with the current token - no app client_id/secret
-            // involved (unlike the Facebook Page token exchange below).
-            $response = $this->api->request('get', 'https://graph.instagram.com/refresh_access_token', [], [
-                'grant_type'   => 'ig_refresh_token',
-                'access_token' => $account->access_token,
-            ]);
-        } else {
-            // Facebook Page access token, issued by callbackMeta() using
-            // posts.facebook.client_id/secret - must be refreshed with the
-            // same app credentials that issued it.
-            $response = $this->api->request('get', 'https://graph.facebook.com/v20.0/oauth/access_token', [], [
-                'grant_type'        => 'fb_exchange_token',
-                'client_id'         => adminSetting('posts.facebook.client_id'),
-                'client_secret'     => adminSetting('posts.facebook.client_secret'),
-                'fb_exchange_token' => $account->access_token,
-            ]);
-        }
-
-        if (!$response->successful()) {
-            return false;
-        }
-
-        $tokenData = $response->json();
-
-        $account->update([
-            'access_token' => $tokenData['access_token'],
-            'expires_at'   => now()->addSeconds($tokenData['expires_in'] ?? 5184000),
-        ]);
-
-        $account->refresh();
-        return true;
+        return app(\App\Services\Tokens\OAuthTokenManager::class)->ensureFresh($account)->usable();
     }
 
     /**

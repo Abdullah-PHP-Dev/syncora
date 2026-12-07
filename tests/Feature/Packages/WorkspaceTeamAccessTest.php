@@ -56,6 +56,7 @@ class WorkspaceTeamAccessTest extends TestCase
         }
         if (! Schema::hasTable('social_connections')) {
             (require database_path('migrations/2026_10_07_110000_create_social_connections_table.php'))->up();
+            (require database_path('migrations/2026_12_07_100000_add_token_refresh_lifecycle_columns.php'))->up();
         }
         foreach (['admin', 'customer_support', 'seller'] as $role) {
             Role::findOrCreate($role, 'web');

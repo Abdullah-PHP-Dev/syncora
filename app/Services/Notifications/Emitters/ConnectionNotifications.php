@@ -48,6 +48,32 @@ class ConnectionNotifications
         }
     }
 
+    /**
+     * Facebook Login's ads authorization (the user token) is expiring or
+     * lapsed while Pages stay connected - only ad accounts need a sign-in.
+     * Once per expiry date / failure.
+     */
+    public static function adsAuthorization(SocialConnection $connection, string $status): void
+    {
+        $platform = Support::platform($connection->platform);
+        $base = ['workspace' => $connection->user_id, 'subject' => $connection, 'url' => Support::url('admin.connections.index').'#'.$connection->platform];
+        $account = __('connections.health.facebook_ads');
+        $when = optional($connection->ads_authorization_failed_at ?? $connection->expires_at)->toDateString();
+
+        if ($status === SocialConnection::EXPIRING && $connection->expires_at) {
+            $days = max(1, (int) ceil(now()->diffInHours($connection->expires_at, false) / 24));
+            Notify::event('connections.expiring', $base + [
+                'params' => ['platform' => $platform, 'account' => $account, 'days' => $days, 'choice' => $days],
+                'dedup' => 'ads-expiring:'.$when,
+            ]);
+        } elseif ($status === SocialConnection::NEEDS_REAUTH) {
+            Notify::event('connections.reconnect_required', $base + [
+                'params' => ['platform' => $platform, 'account' => $account, 'scheduled' => 0],
+                'dedup' => 'ads-reauth:'.$when,
+            ]);
+        }
+    }
+
     /** Verified impact only: posts waiting to go out on this connection's accounts. */
     public static function scheduledPosts(SocialConnection $connection): int
     {

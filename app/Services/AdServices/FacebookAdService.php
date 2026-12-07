@@ -110,8 +110,21 @@ class FacebookAdService
             'appsecret_proof' => $this->appSecretProof($accessToken),
         ]);
         $grantedScopes = GrantedScopes::fromMetaPermissions($permissionsResponse['success'] ? $permissionsResponse['data'] : null);
-        $expiresIn   = data_get($data, 'expires_in', 3600);
-        $expiresAt   = Carbon::now()->addSeconds($expiresIn);
+        // Code exchange gives a short-lived user token: swap it once for a
+        // long-lived one (Meta's documented server-side exchange). Its expiry
+        // is what Meta reports (expires_in, else debug_token) - never a default.
+        $longLived = $this->apiService->get($endpoint, [], [
+            'grant_type'        => 'fb_exchange_token',
+            'client_id'         => adminSetting('ads.facebook.client_id'),
+            'client_secret'     => adminSetting('ads.facebook.client_secret'),
+            'fb_exchange_token' => $accessToken,
+        ]);
+        $expiresIn = data_get($data, 'expires_in');
+        if ($longLived['success'] && data_get($longLived['data'], 'access_token')) {
+            $accessToken = data_get($longLived['data'], 'access_token');
+            $expiresIn = data_get($longLived['data'], 'expires_in');
+        }
+        $expiresAt = app(\App\Services\Tokens\MetaTokenInspector::class)->expiryFrom($expiresIn, $accessToken, 'ads.facebook');
 
         $accountResponse = $this->getFBAdAccount($accessToken);
 
@@ -1668,25 +1681,23 @@ class FacebookAdService
         );
     }
 
+    /**
+     * The ad account's user token as stored. Meta offers no server-side way
+     * to extend a long-lived user token, so nothing is "refreshed" here: a
+     * token past the expiry Meta reported needs the customer to sign in again.
+     */
     protected function getHeaders()
     {
-        if ($this->tokenIsValid($this->account->expires_at)) {
-            $accessToken = $this->account->access_token;
-        } else {
-            $response = $this->refreshToken($this->account->access_token);
+        $expiresAt = $this->account->expires_at;
 
-            if (!$response['success']) {
-                return $response;
-            }
-
-            $accessToken = $response['data'];
+        if (! $this->account->access_token || ($expiresAt && Carbon::parse($expiresAt)->isPast())) {
+            return $this->errorResponse('Facebook Ads sign-in expired - reconnect it in Connections.');
         }
-
 
         return [
             'success' => true,
             'data' => [
-                'Authorization' => "Bearer $accessToken",
+                'Authorization' => "Bearer {$this->account->access_token}",
                 'Content-Type'  => 'application/json',
             ]
         ];
@@ -1699,33 +1710,6 @@ class FacebookAdService
         }
 
         return now()->lt(Carbon::parse($expiresAt));
-    }
-
-    public function refreshToken($accessToken)
-    {
-        $endpoint = adminSetting('ads.facebook.access_token');
-        $response = $this->apiService->get($endpoint, [], [
-            'grant_type' => 'fb_exchange_token',
-            'client_id' => adminSetting('ads.facebook.client_id'),
-            'client_secret' => adminSetting('ads.facebook.client_secret'),
-            'fb_exchange_token' => $accessToken,
-        ]);
-
-
-        if ($response['success']) {
-            $this->account->access_token = $response['data']['access_token'];
-            $this->account->expires_at = Carbon::now()->addSeconds(3600);
-
-            $this->account->save();
-
-            $this->account->refresh();
-
-            return $this->successResponse($this->account->access_token);
-        }
-
-        if (!$response['success']) {
-            return $this->errorResponse($response['data']['error']['error_user_msg'] ?? $response['data']['error']['message']);
-        }
     }
 
     /**

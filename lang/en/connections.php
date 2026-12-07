@@ -202,7 +202,7 @@ return [
     'attention' => [
         'expiring' => 'Access expires soon. Reconnect to keep everything running.',
         'expired' => 'Access expired.',
-        'needs_reauth' => 'Facebook needs you to log in again.',
+        'needs_reauth' => ':platform needs you to sign in again.',
         'revoked' => 'This connection was disconnected.',
         'error' => 'We couldn’t check this connection.',
         'default' => 'Needs attention',
@@ -988,5 +988,20 @@ return [
     'duplicate' => [
         'one' => "The Page :name is already connected to another organization or workspace. You cannot connect the same Page again.",
         'skipped' => '{1} :names is already connected to another organization or workspace, so it wasn\'t connected here. The same Page or account can\'t be connected twice.|[2,*] These are already connected to another organization or workspace, so they weren\'t connected here: :names. The same Page or account can\'t be connected twice.',
+    ],
+    // Connection health (ConnectionHealth): shown on each connection.
+    'health' => [
+        'connected' => 'Connected',
+        'expiring_soon' => 'Expiring soon',
+        'refreshing' => 'Refreshing',
+        'refresh_failed' => 'Refresh failed - retrying automatically',
+        'reauthorization_required' => 'Reauthorization required',
+        'permission_revoked' => 'Permission revoked',
+        'disconnected' => 'Disconnected',
+        'automatic' => 'Renews automatically',
+        'manual' => 'Reconnect needed when it expires',
+        'facebook_ads' => 'Facebook Ads',
+        'ads_renews' => '{1} Facebook Ads sign-in is valid for 1 more day (Meta requires a new sign-in after that).|[2,*] Facebook Ads sign-in is valid for :count more days (Meta requires a new sign-in after that).',
+        'ads_reauth' => 'Facebook Ads needs a new sign-in; Pages and Instagram stay connected.',
     ],
 ];

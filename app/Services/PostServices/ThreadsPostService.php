@@ -40,47 +40,31 @@ class ThreadsPostService
     }
 
     /**
-     * Threads' long-lived token refresh (grant_type=th_refresh_token) only
-     * needs the current token itself, not client_id/secret - unlike the
-     * initial short->long-lived exchange, which does.
+     * Renews the long-lived token through OAuthTokenManager when it is about
+     * to expire (the scheduler renews it 20 days ahead, so this is a backstop).
      */
     protected function ensureValidToken($post)
     {
         $failed = $this->refreshAccountToken($post->socialAccount);
 
-        return $failed === null ? true : $this->errorResponse($post, $failed);
+        if ($failed === null) {
+            return true;
+        }
+
+        $post->forceFill(['status' => 'failed', 'error_message' => $failed->customerMessage('Threads')])->save();
+
+        return false;
     }
 
     /**
-     * Renews the account's long-lived token when it expires within 5
-     * minutes. Returns the failed response, or null when the token is good -
+     * Returns the failed refresh result, or null when the token is good -
      * without touching any post (a failed reply must not fail its post).
      */
-    private function refreshAccountToken(SocialAccount $account): ?\Illuminate\Http\Client\Response
+    private function refreshAccountToken(SocialAccount $account): ?\App\Services\Tokens\RefreshResult
     {
-        if (!empty($account->expires_at) && Carbon::parse($account->expires_at)->gt(now()->addMinutes(5))) {
-            return null;
-        }
+        $result = app(\App\Services\Tokens\OAuthTokenManager::class)->ensureFresh($account);
 
-        $response = $this->api->request('get', 'https://graph.threads.net/refresh_access_token', [], [
-            'grant_type'   => 'th_refresh_token',
-            'access_token' => $account->access_token,
-        ]);
-
-        if (!$response->successful()) {
-            return $response;
-        }
-
-        $tokenData = $response->json();
-
-        $account->update([
-            'access_token' => $tokenData['access_token'],
-            'expires_at'   => now()->addSeconds($tokenData['expires_in'] ?? 5184000), // 60 days
-        ]);
-
-        $account->refresh();
-
-        return null;
+        return $result->usable() ? null : $result;
     }
 
     public function publishPost($post)
@@ -366,7 +350,7 @@ class ThreadsPostService
             return ['success' => false, 'message' => 'This Threads post is not published yet, so it cannot be replied to.'];
         }
         if ($failed = $this->refreshAccountToken($account)) {
-            return ['success' => false, 'message' => 'Threads connection expired - reconnect Threads in Connections. (' . ($failed->json('error.message') ?? 'HTTP ' . $failed->status()) . ')'];
+            return ['success' => false, 'message' => $failed->customerMessage('Threads')];
         }
 
         $container = $this->api->request('post', $this->baseUrl . 'me/threads', [], [

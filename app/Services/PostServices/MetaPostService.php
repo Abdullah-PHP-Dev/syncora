@@ -39,46 +39,19 @@ class MetaPostService
         $this->baseUrl = adminSetting('posts.facebook.base_url');
     }
 
+    /**
+     * Facebook Page tokens have no timer, and Meta offers no server-side
+     * way to extend a user token (MetaRefresher) - so there is nothing to
+     * refresh. The old code called fb_exchange_token with the Page token
+     * once the borrowed 60-day date passed, which failed posts that would
+     * have worked. A token that really stopped working surfaces as Graph
+     * error 190 from the call itself, and the daily connection validation
+     * asks the customer to reconnect.
+     */
     protected function ensureValidToken($post, bool $markFailed = true)
     {
-        $account = $post->socialAccount;
-        if (
-            !empty($account->expires_at)
-            && Carbon::parse($account->expires_at)->gt(now()->addMinutes(5))
-        ) {
-            return true;
-        }
-
-        $clientId = adminSetting('posts.facebook.client_id');
-        $clientSecret = adminSetting('posts.facebook.client_secret');
-        $endpoint = 'https://graph.facebook.com/v23.0/oauth/access_token';
-       
-        $payload = [
-            'grant_type'        => 'fb_exchange_token',
-            'client_id'         => (string) $clientId,
-            'client_secret'     => $clientSecret,
-            'fb_exchange_token' => $account->access_token,
-        ];
-
-        $response = $this->api->request('get', $endpoint, [], $payload);
-
-        if (!$response->successful()) {
-            return $this->errorResponse($post, $response, $markFailed);
-        }
-
-        $tokenData = $response->json();
-
-        $account->update([
-            'access_token'       => $tokenData['access_token'],
-            'refresh_token'      => $tokenData['refresh_token'] ?? $account->refresh_token,
-            'expires_at'    => now()->addSeconds($tokenData['expires_in'] ?? 3600),
-        ]);
-
-        $account->refresh();
         return true;
     }
-
-
 
     /**
      * Store post to multiple Facebook pages using queue

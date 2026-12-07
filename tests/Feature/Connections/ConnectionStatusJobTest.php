@@ -99,12 +99,41 @@ class ConnectionStatusJobTest extends TestCase
 
     public function test_broken_connection_marks_its_assets_invalid(): void
     {
-        $expired = $this->connection(['expires_at' => now()->subHour()]);
-        $asset = SocialAccount::create(['user_id' => $this->user->id, 'platform' => 'facebook', 'platform_account_id' => 'p', 'name' => 'P', 'is_token_valid' => true, 'social_connection_id' => $expired->id]);
+        $expired = $this->connection(['platform' => 'linkedin', 'step' => 'linkedin.pages', 'expires_at' => now()->subHour()]);
+        $asset = SocialAccount::create(['user_id' => $this->user->id, 'platform' => 'linkedin', 'platform_account_id' => 'o', 'name' => 'O', 'is_token_valid' => true, 'social_connection_id' => $expired->id]);
 
         $this->artisan('connections:check-status')->assertSuccessful();
 
+        $this->assertSame(SocialConnection::NEEDS_REAUTH, $expired->fresh()->status);
         $this->assertFalse($asset->fresh()->is_token_valid);
+    }
+
+    // D1: a lapsed Facebook user token stops ad accounts only; Pages keep working.
+    public function test_lapsed_facebook_sign_in_stops_ads_but_keeps_pages(): void
+    {
+        $meta = $this->connection(['expires_at' => now()->subHour()]);
+        $page = SocialAccount::create(['user_id' => $this->user->id, 'platform' => 'facebook', 'platform_account_id' => 'p', 'name' => 'P', 'account_type' => 'page', 'is_token_valid' => true, 'social_connection_id' => $meta->id, 'expires_at' => null]);
+        $ads = SocialAccount::create(['user_id' => $this->user->id, 'platform' => 'facebook', 'platform_account_id' => 'act_1', 'name' => 'A', 'account_type' => 'ad_account', 'is_token_valid' => true, 'social_connection_id' => $meta->id, 'expires_at' => now()->subHour()]);
+
+        $this->artisan('connections:check-status')->assertSuccessful();
+
+        $meta->refresh();
+        $this->assertSame(SocialConnection::ACTIVE, $meta->status);
+        $this->assertSame(SocialConnection::NEEDS_REAUTH, $meta->adsAuthorizationStatus());
+        $this->assertTrue($page->fresh()->is_token_valid);
+        $this->assertFalse($ads->fresh()->is_token_valid);
+    }
+
+    // D1: a Page token Meta reports as expiring does lapse the Pages.
+    public function test_page_with_a_verified_past_expiry_needs_reauth(): void
+    {
+        $meta = $this->connection(['expires_at' => now()->addDays(30)]);
+        $page = SocialAccount::create(['user_id' => $this->user->id, 'platform' => 'facebook', 'platform_account_id' => 'p', 'name' => 'P', 'account_type' => 'page', 'is_token_valid' => true, 'social_connection_id' => $meta->id, 'expires_at' => now()->subHour()]);
+
+        $this->artisan('connections:check-status')->assertSuccessful();
+
+        $this->assertSame(SocialConnection::NEEDS_REAUTH, $meta->fresh()->status);
+        $this->assertFalse($page->fresh()->is_token_valid);
     }
 
     public function test_validation_pass_checks_only_stale_connections_up_to_the_limit(): void

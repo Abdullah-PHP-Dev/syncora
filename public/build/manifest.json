@@ -40,7 +40,7 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-D2O0FNuP.js",
+    "file": "assets/app-BwO1NrHy.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -48,7 +48,7 @@
       "__plugin-vue2_normalizer-DA92qRM-.js"
     ],
     "css": [
-      "assets/app-BKDvwdfH.css"
+      "assets/app-BpazguMg.css"
     ]
   },
   "resources/js/apps.js": {

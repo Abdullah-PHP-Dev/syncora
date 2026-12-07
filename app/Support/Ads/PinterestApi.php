@@ -3,12 +3,12 @@
 namespace App\Support\Ads;
 
 use App\Models\SocialAccount;
-use App\Models\SocialConnection;
+use App\Services\Tokens\OAuthTokenManager;
+use App\Services\Tokens\RefreshResult;
 use App\Support\AdAccountSelection;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 /**
@@ -225,84 +225,48 @@ class PinterestApi
         return $this->token();
     }
 
+    /**
+     * Refreshing is OAuthTokenManager's job (one lock per consent, the
+     * rotated refresh token saved on every row that shares it) - the same
+     * path the token scheduler uses, so the two never spend one refresh
+     * token twice. Refreshes a day before expiry; a token with no known
+     * expiry is used as-is (a 401 then forces one refresh).
+     */
     private function token(): string
     {
-        $expires = $this->account->expires_at ? Carbon::parse($this->account->expires_at) : null;
-
-        // Refresh a day early; a token with no known expiry is used as-is
-        // (a 401 then forces one refresh).
-        if ($this->account->refresh_token && (! $this->account->access_token || ($expires && $expires->lte(now()->addDay())))) {
-            $this->refresh(false);
+        if ($this->account->exists && $this->account->refresh_token) {
+            $this->check(app(OAuthTokenManager::class)->ensureFresh($this->account, 86400));
         }
 
         return (string) $this->account->access_token;
     }
 
     /**
-     * Refresh the OAuth token (continuous refresh). Under a lock, re-reading
-     * the row first, so two requests don't both spend the same refresh
-     * token. The rotated tokens go to every Pinterest row of this user that
-     * shared the old refresh token, and to their Connection Hub rows.
+     * Refresh now (after a 401) or when due. $force passes the rejected
+     * token, so a token another worker already replaced is reused.
      */
     public function refresh(bool $force): void
     {
-        $old = (string) $this->account->refresh_token;
-        if ($old === '') {
+        if (! $this->account->exists || ! $this->account->refresh_token) {
             throw new PinterestApiException(__('pinterest_builder.server.reconnect', ['reason' => 'no refresh token']), 401);
         }
-        $lock = Cache::lock('pinterest-token:' . $this->account->user_id . ':' . sha1($old), 30);
 
-        try {
-            $lock->block(20);
-        } catch (\Throwable) {
-            throw new PinterestApiException(__('pinterest_builder.server.token_busy'));
+        $manager = app(OAuthTokenManager::class);
+        $this->check($force
+            ? $manager->forceRefresh($this->account, (string) $this->account->access_token)
+            : $manager->ensureFresh($this->account, 86400));
+    }
+
+    private function check(RefreshResult $result): void
+    {
+        if ($result->usable()) {
+            return;
+        }
+        if ($result->needsCustomer()) {
+            throw new PinterestApiException(__('pinterest_builder.server.reconnect', ['reason' => $result->error ?: 'refresh rejected']), 401);
         }
 
-        try {
-            $fresh = $this->account->fresh();
-            if ($fresh && $fresh->access_token && $fresh->access_token !== $this->account->access_token) {
-                $this->account = $fresh;
-
-                return;
-            }
-            if (! $force && $fresh && $fresh->expires_at && Carbon::parse($fresh->expires_at)->gt(now()->addDay())) {
-                $this->account = $fresh;
-
-                return;
-            }
-
-            $app = $this->account->has_ads_permission && ! $this->account->has_posting_permission ? 'ads' : 'posts';
-            $response = Http::asForm()->acceptJson()->timeout(30)
-                ->withBasicAuth((string) self::setting('client_id', $app), (string) self::setting('client_secret', $app))
-                ->post(self::tokenUrl($app), [
-                    'grant_type' => 'refresh_token',
-                    'refresh_token' => $old,
-                    'continuous_refresh' => 'true',
-                ]);
-            $data = $response->json() ?: [];
-
-            if (! $response->successful() || empty($data['access_token'])) {
-                $this->markInvalid($old);
-                throw new PinterestApiException(__('pinterest_builder.server.reconnect', ['reason' => $data['message'] ?? $data['error_description'] ?? 'refresh failed']), 401);
-            }
-
-            $tokens = self::tokenAttributes($data, $old);
-            $accountAttributes = array_intersect_key($tokens, array_flip(['access_token', 'refresh_token', 'expires_at'])) + ['is_token_valid' => true];
-
-            // Tokens are encrypted at rest, so the shared ones are matched in PHP.
-            $shared = SocialAccount::where('user_id', $this->account->user_id)->where('platform', 'pinterest')->get()
-                ->filter(fn ($a) => $a->id === $this->account->id || (string) $a->refresh_token === $old);
-            $shared->each(fn ($a) => $a->forceFill($accountAttributes)->save());
-            $this->account->forceFill($accountAttributes);
-
-            $connectionIds = $shared->pluck('social_connection_id')->filter()->unique();
-            if ($connectionIds->isNotEmpty()) {
-                SocialConnection::whereIn('id', $connectionIds)->get()
-                    ->each(fn ($c) => $c->forceFill(array_filter($tokens, fn ($v) => $v !== null) + ['last_refreshed_at' => now(), 'status' => 'active', 'last_error' => null])->save());
-            }
-        } finally {
-            $lock->release();
-        }
+        throw new PinterestApiException($result->customerMessage('Pinterest'), $result->httpStatus ?: 503);
     }
 
     /**
@@ -326,12 +290,5 @@ class PinterestApi
             'expires_at' => ! empty($data['expires_in']) && is_numeric($data['expires_in']) ? now()->addSeconds((int) $data['expires_in']) : null,
             'refresh_expires_at' => $refreshExpires,
         ];
-    }
-
-    private function markInvalid(string $old): void
-    {
-        SocialAccount::where('user_id', $this->account->user_id)->where('platform', 'pinterest')->get()
-            ->filter(fn ($a) => $a->id === $this->account->id || (string) $a->refresh_token === $old)
-            ->each(fn ($a) => $a->forceFill(['is_token_valid' => false])->save());
     }
 }

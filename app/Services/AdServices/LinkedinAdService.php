@@ -1328,28 +1328,18 @@ class LinkedinAdService
         return now()->lt(Carbon::parse($expiresAt));
     }
 
+    /** Renew through OAuthTokenManager (locked; saved to every row of the consent). */
     public function refreshToken($account)
     {
-        $response = $this->apiService->post('https://www.linkedin.com/oauth/v2/accessToken', [], [
-            'grant_type'    => 'refresh_token',
-            'refresh_token' => $account->refresh_token,
-            'client_id'     => adminSetting('ads.linkedin.client_id'),
-            'client_secret' => adminSetting('ads.linkedin.client_secret'),
-        ], 'form');
+        $result = app(\App\Services\Tokens\OAuthTokenManager::class)->ensureFresh($account);
 
-        $data = $response['data'];
+        if ($result->usable() && $account->access_token) {
+            $this->account = $account;
 
-        if ($response['success']) {
-            $this->account->access_token = $data['access_token'];
-            $this->account->refresh_token = $data['refresh_token'] ?? $account->refresh_token;
-            $this->account->expires_at = Carbon::now()->addSeconds($data['expires_in'] ?? 3600);
-            $this->account->save();
-            $this->account->refresh();
-
-            return $this->successResponse($this->account->access_token);
+            return $this->successResponse($account->access_token);
         }
 
-        return $this->errorResponse($data['error_description'] ?? 'Refresh Token Error');
+        return $this->errorResponse($result->customerMessage('LinkedIn'));
     }
 
     private function errorResponse($error)
