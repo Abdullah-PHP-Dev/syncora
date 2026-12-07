@@ -25,58 +25,28 @@ class XPostService
     }
 
     /**
-     * Ensure valid access token by refreshing if needed
+     * Ensure a valid access token. The refresh goes through
+     * OAuthTokenManager: X rotates the refresh token on every use and X DMs
+     * refresh the same account row, so the two must never refresh at once.
+     * Accepts a Post or the SocialAccount itself.
      */
     protected function ensureValidToken($post)
     {
-        $account = $post->socialAccount;
-        if (
-            $account->expires_at &&
-            now()->lt(Carbon::parse($account->expires_at)->subMinutes(5))
-        ) {
+        $account = $post instanceof \App\Models\SocialAccount ? $post : $post?->socialAccount;
+        if (! $account) {
+            return false;
+        }
+
+        $result = app(\App\Services\Tokens\OAuthTokenManager::class)->ensureFresh($account);
+        if ($result->usable()) {
             return true;
         }
 
-        if (empty($account->refresh_token)) {
-            return false;
+        if ($post instanceof Post) {
+            $post->forceFill(['status' => 'failed', 'error_message' => $result->customerMessage('X')])->save();
         }
 
-        $endpoint = rtrim($this->baseUrl ?: 'https://api.x.com/2/', '/') . '/oauth2/token';
-
-        // The X app is a confidential client: the token endpoint requires
-        // HTTP Basic client authentication (same as the initial code
-        // exchange in PostAccountController::callbackX()) - credentials in
-        // the form body are rejected.
-        $response = $this->api->request('post', $endpoint, [
-            'Authorization' => 'Basic ' . base64_encode(
-                adminSetting('posts.x.client_id') . ':' . adminSetting('posts.x.client_secret')
-            ),
-        ], [
-            'grant_type'    => 'refresh_token',
-            'refresh_token' => $account->refresh_token,
-            'client_id'     => adminSetting('posts.x.client_id'),
-        ], 'form');
-
-        if (!$response->successful()) {
-            // Returning errorResponse()'s array here was truthy, so
-            // publishPost() carried on with the expired token.
-            $this->errorResponse($post, $response);
-            $account->update(['is_token_valid' => false]);
-
-            return false;
-        }
-
-        $token = $response->json();
-
-        $account->update([
-            'access_token'   => $token['access_token'],
-            'refresh_token'  => $token['refresh_token'] ?? $account->refresh_token,
-            'expires_at'     => now()->addSeconds($token['expires_in'] ?? 7200),
-            'is_token_valid' => true,
-        ]);
-
-        $account->refresh();
-        return true;
+        return false;
     }
 
     /**

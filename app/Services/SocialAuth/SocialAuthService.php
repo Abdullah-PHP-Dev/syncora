@@ -263,7 +263,10 @@ class SocialAuthService
         ]);
 
         $userToken = $longLivedResponse['success'] ? $longLivedResponse['data']['access_token'] : $shortLivedToken;
-        $expiresAt = Carbon::now()->addDays(60);
+        // The user token's real expiry (it gates ad accounts only): Meta's
+        // expires_in, else debug_token, else unknown - never a guessed 60 days.
+        $inspector = app(\App\Services\Tokens\MetaTokenInspector::class);
+        $expiresAt = $inspector->expiryFrom($longLivedResponse['success'] ? ($longLivedResponse['data']['expires_in'] ?? null) : null, $userToken);
         $userId = Auth::id();
 
         // What the user actually granted (they can untick permissions in the
@@ -291,6 +294,9 @@ class SocialAuthService
             if (! AccountOwnership::allows('facebook', $page['id'], $userId, $page['name'] ?? null)) {
                 continue;
             }
+            // A Page token has its own lifetime (none, when issued from a
+            // long-lived user token): ask Meta rather than borrow the user's.
+            $pageExpiresAt = $inspector->expiresAt($page['access_token'] ?? null);
             $pageAccount = SocialAccount::updateOrCreate(
                 ['platform' => 'facebook', 'platform_account_id' => $page['id'], 'user_id' => $userId],
                 [
@@ -310,7 +316,7 @@ class SocialAuthService
                     'token_type' => 'page',
                     'is_token_valid' => true,
                     ...GrantedScopes::attributes($grantedScopes),
-                    'expires_at' => $expiresAt,
+                    'expires_at' => $pageExpiresAt, // the Page token's own (Meta debug_token), not the user's
                     'has_posting_permission' => true,
                     'has_messaging_permission' => true,
                 ]
@@ -377,7 +383,7 @@ class SocialAuthService
                         'token_type' => 'page',
                         'is_token_valid' => true,
                         ...GrantedScopes::attributes($grantedScopes),
-                        'expires_at' => $expiresAt,
+                        'expires_at' => $pageExpiresAt, // posts with the Page token
                         'has_posting_permission' => true,
                         'has_messaging_permission' => true,
                         'metadata' => ['linked_page_id' => $page['id']],
@@ -923,7 +929,8 @@ class SocialAuthService
         $token = $tokenResponse['data'];
         $accessToken = $token['access_token'];
         $grantedScopes = GrantedScopes::fromTokenResponse($token);
-        $expiresAt = Carbon::now()->addSeconds($token['expires_in'] ?? 5184000);
+        // Only what LinkedIn reports - never a guessed 60 days.
+        $expiresAt = is_numeric($token['expires_in'] ?? null) ? Carbon::now()->addSeconds((int) $token['expires_in']) : null;
         $assetIds = [];
         $userId = Auth::id();
         $baseUrl = adminSetting('posts.linkedin.base_url') ?: 'https://api.linkedin.com/rest/';

@@ -170,21 +170,16 @@ class MetaAdsGraph
     }
 
     /**
-     * A token that hasn't expired - refreshed through FacebookAdService
-     * (same exchange the rest of the ads module uses).
+     * The ad account's user token. Meta offers no server-side way to extend
+     * it, so nothing is refreshed: past the expiry Meta reported (or when
+     * Meta rejects it with error 190) the customer signs in again.
      */
     private function token(): string
     {
         $expires = $this->account->expires_at;
-        if ($expires && Carbon::parse($expires)->gt(now())) {
-            return (string) $this->account->access_token;
-        }
-
-        $refreshed = app(FacebookAdService::class)->refreshToken((string) $this->account->access_token);
-        if (! ($refreshed['success'] ?? false)) {
+        if (! $this->account->access_token || ($expires && Carbon::parse($expires)->isPast())) {
             throw new MetaApiException(__('ads_builder.server.token_expired'), 190);
         }
-        $this->account->refresh();
 
         return (string) $this->account->access_token;
     }

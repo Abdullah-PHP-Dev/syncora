@@ -41,41 +41,28 @@ class PinterestPostService
         $this->baseUrl = adminSetting('posts.pinterest.base_url') ?: 'https://api.pinterest.com/v5/';
     }
 
+    /**
+     * Pinterest rotates the refresh token on every refresh; the old code
+     * dropped the new one, so the next refresh failed. Now handled by
+     * OAuthTokenManager (locked, rotated token saved).
+     */
     protected function ensureValidToken($post)
     {
-        $account = $post->socialAccount;
-
-        if (!empty($account->expires_at) && Carbon::parse($account->expires_at)->gt(now()->addMinutes(5))) {
-            return true;
-        }
-
-        if (empty($account->refresh_token)) {
+        $account = $post instanceof \App\Models\SocialAccount ? $post : $post?->socialAccount;
+        if (! $account) {
             return false;
         }
 
-        $credentials = base64_encode(adminSetting('posts.pinterest.client_id') . ':' . adminSetting('posts.pinterest.client_secret'));
-
-        $response = $this->api->request('post', adminSetting('posts.pinterest.token_url'), [
-            'Authorization' => "Basic {$credentials}",
-        ], [
-            'grant_type'    => 'refresh_token',
-            'refresh_token' => $account->refresh_token,
-        ], 'form');
-
-        if (!$response->successful()) {
-            return $this->errorResponse($post, $response);
+        $result = app(\App\Services\Tokens\OAuthTokenManager::class)->ensureFresh($account);
+        if ($result->usable()) {
+            return true;
         }
 
-        $tokenData = $response->json();
+        if ($post instanceof \App\Models\Post) {
+            $post->forceFill(['status' => 'failed', 'error_message' => $result->customerMessage('Pinterest')])->save();
+        }
 
-        $account->update([
-            'access_token' => $tokenData['access_token'],
-            'expires_at'   => now()->addSeconds($tokenData['expires_in'] ?? 2592000),
-        ]);
-
-        $account->refresh();
-
-        return true;
+        return false;
     }
 
     public function store($data, $pages)

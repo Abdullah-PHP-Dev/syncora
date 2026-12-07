@@ -63,6 +63,11 @@ class ConnectionService
             return null;
         }
 
+        // Facebook ad accounts use the user token, tracked apart from the Page tokens.
+        if ($asset->account_type === 'ad_account' && ! $connection->adsAuthorizationUsable()) {
+            return null;
+        }
+
         return $asset->asset_token ?: ($asset->access_token ?: $connection->access_token);
     }
 
@@ -87,7 +92,10 @@ class ConnectionService
             ->get()
             ->reject(fn ($c) => $c->status === SocialConnection::REVOKED && $c->last_error === SocialConnection::DISCONNECTED_BY_USER);
 
-        if ($ok = $connections->first(fn ($c) => $c->isUsable() && $c->hasCapability($capability))) {
+        $usableFor = fn (SocialConnection $c) => $c->isUsable() && $c->hasCapability($capability)
+            && ($capability !== 'ads' || $c->adsAuthorizationUsable());
+
+        if ($ok = $connections->first($usableFor)) {
             return ['ok' => true, 'reason' => null, 'url' => null, 'connection' => $ok];
         }
 

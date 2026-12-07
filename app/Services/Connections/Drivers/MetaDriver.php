@@ -136,6 +136,8 @@ class MetaDriver extends BaseDriver
         };
 
         if ($response->successful()) {
+            $connection->ads_authorization_failed_at = null; // the user token works again
+
             return $this->markHealthy($connection, $connection->step === self::LOGIN
                 ? GrantedScopes::fromMetaPermissions($response->json())
                 : null);
@@ -143,6 +145,14 @@ class MetaDriver extends BaseDriver
 
         $error = $response->json('error') ?? [];
         $message = $error['message'] ?? ('HTTP ' . $response->status());
+
+        // Facebook Login: the user token (ad accounts only) was rejected, but
+        // unless the app was removed (458) the Page tokens may still work -
+        // then Pages and Instagram stay connected and only ads need a sign-in.
+        if ($connection->step === self::LOGIN && (int) ($error['code'] ?? 0) === 190 && (int) ($error['error_subcode'] ?? 0) !== 458
+            && $this->pageTokenWorks($connection)) {
+            return $this->adsAuthorizationFailed($connection, $message);
+        }
 
         // Graph error 190 = access token problem. Subcode 458 = the user
         // removed the app; 460/463/464/467 = a fresh login fixes it.
@@ -182,6 +192,36 @@ class MetaDriver extends BaseDriver
         return $otherApp
             ? $this->mark($connection, SocialConnection::NEEDS_REAUTH, 'Connected through a different Meta app than the one configured now - reconnect.')
             : $this->mark($connection, SocialConnection::ERROR, $message . ' - check the Meta app secret in settings (posts.facebook).');
+    }
+
+    /** One cheap call with a linked Page's own token: does it still work? */
+    private function pageTokenWorks(SocialConnection $connection): bool
+    {
+        $page = $connection->pageAssets()->whereNotNull('asset_token')->where('platform', 'facebook')->latest('updated_at')->first();
+
+        if (! $page || ! $page->asset_token) {
+            return false;
+        }
+
+        return Http::get($this->graph($page->platform_account_id), $this->auth($page->asset_token) + ['fields' => 'id'])->successful();
+    }
+
+    /** Pages keep working; ad accounts wait for the customer to sign in again. */
+    private function adsAuthorizationFailed(SocialConnection $connection, string $message): SocialConnection
+    {
+        $connection->forceFill([
+            'ads_authorization_failed_at' => $connection->ads_authorization_failed_at ?? now(),
+            'last_error' => mb_substr('Facebook Ads sign-in expired: ' . $message, 0, 250),
+            'last_checked_at' => now(),
+        ]);
+        $connection->status = $connection->timeStatus();
+        $connection->save();
+
+        \Illuminate\Support\Facades\DB::table('social_accounts')
+            ->where('social_connection_id', $connection->id)->where('account_type', 'ad_account')
+            ->update(['is_token_valid' => false]);
+
+        return $connection;
     }
 
     public function disconnect(SocialConnection $connection): void

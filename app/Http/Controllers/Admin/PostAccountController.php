@@ -272,7 +272,9 @@ class PostAccountController extends Controller
         ]);
 
         $accessToken = $longLivedResponse->successful() ? $longLivedResponse->json()['access_token'] : $shortLived['access_token'];
-        $expiresIn = $longLivedResponse->successful() ? ($longLivedResponse->json()['expires_in'] ?? 5184000) : 3600;
+        // Only the expiry Threads reports - never a guessed 60 days / 1 hour.
+        $expiresIn = $longLivedResponse->successful() ? ($longLivedResponse->json()['expires_in'] ?? null) : ($shortLived['expires_in'] ?? null);
+        $expiresAt = is_numeric($expiresIn) && (int) $expiresIn > 0 ? Carbon::now()->addSeconds((int) $expiresIn) : null;
 
         $profile = $api->request('get', "https://graph.threads.net/v1.0/{$threadsUserId}", [], [
             'fields'       => 'username,threads_profile_picture_url',
@@ -288,7 +290,7 @@ class PostAccountController extends Controller
                 'username'               => $profileData['username'] ?? null,
                 'avatar_url'             => $profileData['threads_profile_picture_url'] ?? null,
                 'access_token'           => $accessToken,
-                'expires_at'             => Carbon::now()->addSeconds($expiresIn),
+                'expires_at'             => $expiresAt,
                 'is_token_valid'         => true,
                 'has_posting_permission' => true,
             ]
@@ -298,7 +300,7 @@ class PostAccountController extends Controller
         ConnectionRecorder::record(Auth::id(), 'threads', ThreadsDriver::LOGIN, (string) $threadsUserId, [
             'provider_app' => 'posts.threads',
             'access_token' => $accessToken,
-            'expires_at' => Carbon::now()->addSeconds($expiresIn),
+            'expires_at' => $expiresAt,
         ], [$account->id]);
 
         return redirect()->route($this->returnRoute())->with('success', 'Threads account connected.');
@@ -621,13 +623,14 @@ class PostAccountController extends Controller
         ]);
 
         $accessToken = $shortToken;
-        $expiresIn   = 5184000; // Default: 60 days in seconds
+        $expiresIn   = null; // only what Instagram reports - never a guessed 60 days
 
         if ($longLivedResponse->successful()) {
             $longLivedData = $longLivedResponse->json();
             $accessToken   = $longLivedData['access_token'] ?? $accessToken;
-            $expiresIn     = $longLivedData['expires_in'] ?? $expiresIn;
+            $expiresIn     = $longLivedData['expires_in'] ?? null;
         }
+        $expiresAt = is_numeric($expiresIn) && (int) $expiresIn > 0 ? Carbon::now()->addSeconds((int) $expiresIn) : null;
 
         // 4. Fetch Connected Instagram Business / Creator Account Profile
         $userResponse = $api->request('get', "https://graph.instagram.com/v20.0/me", [], [
@@ -662,7 +665,7 @@ class PostAccountController extends Controller
                 // Now correctly targets avatar_url.
                 'avatar_url'             => $igUser['profile_picture_url'] ?? null,
                 'access_token'           => $accessToken,
-                'expires_at'             => Carbon::now()->addSeconds($expiresIn),
+                'expires_at'             => $expiresAt,
                 'is_token_valid'         => true,
                 ...GrantedScopes::attributes($grantedScopes),
                 'has_posting_permission' => true,
@@ -679,7 +682,7 @@ class PostAccountController extends Controller
         ConnectionRecorder::record(Auth::id(), 'meta', MetaDriver::INSTAGRAM_LOGIN, (string) $accId, [
             'provider_app' => 'posts.instagram',
             'access_token' => $accessToken,
-            'expires_at' => Carbon::now()->addSeconds($expiresIn),
+            'expires_at' => $expiresAt,
             'granted_scopes' => $grantedScopes,
         ], [$instagramAccount->id]);
 

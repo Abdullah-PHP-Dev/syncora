@@ -357,36 +357,14 @@ class TiktokCommentsService
     // Token + HTTP
     // ------------------------------------------------------------------
 
-    /** tt_user/oauth2/refresh_token/ when the token is about to expire. False = reconnect needed. */
+    /**
+     * Renew the comments token (tt_user/oauth2/refresh_token/) when it is
+     * about to expire, through OAuthTokenManager (rotating refresh token:
+     * locked and saved atomically). False = it couldn't be renewed.
+     */
     public function refreshToken(SocialAccount $account): bool
     {
-        if ($account->access_token && $account->expires_at && Carbon::parse($account->expires_at)->gt(now()->addMinutes(5))) {
-            return true;
-        }
-
-        $response = Http::acceptJson()->post($this->base() . 'tt_user/oauth2/refresh_token/', [
-            'client_id' => (string) adminSetting('ads.tiktok.client_id'),
-            'client_secret' => (string) adminSetting('ads.tiktok.client_secret'),
-            'grant_type' => 'refresh_token',
-            'refresh_token' => (string) $account->refresh_token,
-        ]);
-        $token = $response->json('data') ?? [];
-
-        if (! $this->ok($response) || empty($token['access_token'])) {
-            $account->update(['is_token_valid' => false]);
-            Log::warning('TikTok comments token refresh failed.', ['account_id' => $account->id, 'body' => $response->json()]);
-
-            return false;
-        }
-
-        $account->update([
-            'access_token' => $token['access_token'],
-            'refresh_token' => $token['refresh_token'] ?? $account->refresh_token,
-            'expires_at' => now()->addSeconds((int) ($token['expires_in'] ?? 86400)),
-            'is_token_valid' => true,
-        ]);
-
-        return true;
+        return app(\App\Services\Tokens\OAuthTokenManager::class)->ensureFresh($account)->usable();
     }
 
     private function get(SocialAccount $account, string $path, array $params): Response

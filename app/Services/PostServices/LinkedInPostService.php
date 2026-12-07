@@ -27,43 +27,28 @@ class LinkedInPostService
         $this->baseUrl = adminSetting('posts.linkedin.base_url') ?: 'https://api.linkedin.com/rest/';
     }
 
+    /**
+     * Ensure a valid token before acting for a post (or an account). The
+     * refresh goes through OAuthTokenManager (locked, saved to the account,
+     * its sibling organization rows and the connection).
+     */
     protected function ensureValidToken($post)
     {
-        $account = $post->socialAccount;
-        // Token still valid
-        if (
-            !empty($account->expires_at)
-            && Carbon::parse($account->expires_at)->gt(now()->addMinutes(5))
-        ) {
+        $account = $post instanceof SocialAccount ? $post : $post?->socialAccount;
+        if (! $account) {
+            return false;
+        }
+
+        $result = app(\App\Services\Tokens\OAuthTokenManager::class)->ensureFresh($account);
+        if ($result->usable()) {
             return true;
         }
 
-        $clientId = adminSetting('posts.linkedin.client_id');
-        $clientSecret = adminSetting('posts.linkedin.client_secret');
-        $endpoint = 'https://www.linkedin.com/oauth/v2/accessToken';
-        $payload = [
-            'client_id' => $clientId,
-            'client_secret' => $clientSecret,
-            'grant_type' => 'refresh_token',
-            'refresh_token' => $account->refresh_token,
-        ];
-
-        $response = $this->api->request('post', $endpoint, [], $payload, 'form');
-    
-        if (!$response->successful()) {
-            return $this->errorResponse($post, $response);
+        if ($post instanceof Post) {
+            $post->forceFill(['status' => 'failed', 'error_message' => $result->customerMessage('LinkedIn')])->save();
         }
 
-        $tokenData = $response->json();
-
-        $account->update([
-            'access_token'       => $tokenData['access_token'],
-            'refresh_token' => $tokenData['refresh_token'] ?? $account->refresh_token,
-            'expires_at'    => now()->addSeconds($tokenData['expires_in']),
-        ]);
-
-        $account->refresh();
-        return true;
+        return false;
     }
 
     /**
@@ -1125,31 +1110,7 @@ class LinkedInPostService
      */
     private function refreshAccountToken(SocialAccount $account): bool
     {
-        if (! empty($account->expires_at) && Carbon::parse($account->expires_at)->gt(now()->addMinutes(5))) {
-            return true;
-        }
-        if (empty($account->refresh_token)) {
-            return false;
-        }
-
-        $response = $this->api->request('post', 'https://www.linkedin.com/oauth/v2/accessToken', [], [
-            'client_id' => adminSetting('posts.linkedin.client_id'),
-            'client_secret' => adminSetting('posts.linkedin.client_secret'),
-            'grant_type' => 'refresh_token',
-            'refresh_token' => $account->refresh_token,
-        ], 'form');
-        if (! $response->successful() || ! $response->json('access_token')) {
-            return false;
-        }
-
-        $account->update([
-            'access_token' => $response->json('access_token'),
-            'refresh_token' => $response->json('refresh_token') ?? $account->refresh_token,
-            'expires_at' => now()->addSeconds((int) ($response->json('expires_in') ?? 3600)),
-        ]);
-        $account->refresh();
-
-        return true;
+        return app(\App\Services\Tokens\OAuthTokenManager::class)->ensureFresh($account)->usable();
     }
 
     public static function permalink(string $postUrn): string

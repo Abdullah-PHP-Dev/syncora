@@ -452,37 +452,23 @@ class XMessagingService
         ]);
     }
 
+    /**
+     * The X account's current access token, refreshed when about to expire.
+     * Shares OAuthTokenManager's lock with X posting: X rotates the refresh
+     * token on every use, and two unlocked refreshes spent each other's
+     * token (the account then had to be reconnected).
+     */
     public function ensureFreshToken(MessageChannel $channel): string
     {
-        if ($channel->expires_at && now()->lt($channel->expires_at)) {
-            return $channel->socialAccount->access_token;
+        $account = $channel->socialAccount;
+
+        $result = app(\App\Services\Tokens\OAuthTokenManager::class)->ensureFresh($account);
+
+        if ($result->status === \App\Services\Tokens\RefreshResult::REFRESHED && $account->expires_at) {
+            $channel->update(['expires_at' => $account->expires_at]);
         }
 
-        if (!$channel->socialAccount->refresh_token) {
-            return $channel->socialAccount->access_token;
-        }
-
-        $response = $this->apiService->post(adminSetting('messaging.x.token_url') ?: 'https://api.x.com/2/oauth2/token', $this->basicAuthHeader(), [
-            'grant_type'    => 'refresh_token',
-            'refresh_token' => $channel->socialAccount->refresh_token,
-            'client_id'     => adminSetting('posts.x.client_id'),
-        ], 'form');
-
-        if ($response['success']) {
-            $channel->socialAccount->update([
-                'access_token'  => $response['data']['access_token'],
-                'refresh_token' => $response['data']['refresh_token'] ?? $channel->socialAccount->refresh_token,
-                'expires_at'    => Carbon::now()->addSeconds($response['data']['expires_in'] ?? 7200),
-            ]);
-
-            $channel->update([
-                'expires_at' => Carbon::now()->addSeconds($response['data']['expires_in'] ?? 7200),
-            ]);
-
-            return $response['data']['access_token'];
-        }
-
-        return $channel->socialAccount->access_token;
+        return (string) $account->access_token;
     }
 
     public function sendMessage(Conversation $conversation, array $data)

@@ -107,6 +107,12 @@ return tap(
             // the Hub's warnings and the notification bell - see
             // CheckConnectionStatus.
             $schedule->command('connections:check-status')->hourly()->withoutOverlapping();
+            // Token lifecycle: renew tokens before they lapse (provider
+            // policies in app/Services/Tokens/Refreshers) - see
+            // RefreshConnectionTokens. Queues one job per due consent.
+            // Gated: off until TOKEN_REFRESH_SCHEDULED=true (rollout approval).
+            $schedule->command('connections:refresh-tokens')->everyThirtyMinutes()->withoutOverlapping(20)->onOneServer()
+                ->when(fn () => (bool) config('token_refresh.scheduled_enabled'));
 
             // Platform notifications (config/notifications.php): time-based events, digests in each
             // person's local slot, and retention. All emits are deduplicated, so overlaps are harmless.
