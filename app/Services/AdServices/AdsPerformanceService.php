@@ -23,8 +23,8 @@ class AdsPerformanceService
     /** Platforms whose campaigns run on the Google Ads customer. */
     private const GOOGLE_PLATFORMS = ['google', 'youtube'];
 
-    /** Platforms read through their insights service (FacebookAdService, TiktokInsightsService, SnapchatInsightsService, XInsightsService). */
-    private const INSIGHTS_PLATFORMS = ['facebook', 'tiktok', 'snapchat', 'x', 'linkedin'];
+    /** Platforms read through their insights service (FacebookAdService, TiktokInsightsService, SnapchatInsightsService, XInsightsService, PinterestInsightsService). */
+    private const INSIGHTS_PLATFORMS = ['facebook', 'tiktok', 'snapchat', 'x', 'linkedin', 'pinterest'];
 
     public function __construct(private int $userId)
     {
@@ -179,6 +179,7 @@ class AdsPerformanceService
             'snapchat' => SnapchatInsightsService::forUser($this->userId),
             'x' => XInsightsService::forUser($this->userId),
             'linkedin' => LinkedinInsightsService::forUser($this->userId),
+            'pinterest' => PinterestInsightsService::forUser($this->userId),
         };
         $label = AdsDashboardService::PLATFORMS[$platform]['label'];
         $result = $service ? $service->insights($days) : ['success' => false, 'error' => "Connect a {$label} ad account first."];

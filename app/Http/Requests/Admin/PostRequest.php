@@ -92,6 +92,14 @@ class PostRequest extends FormRequest
                 'max:255',
             ],
             'whatsapp_template_language' => ['nullable', 'string', 'max:10'],
+
+            // Pinterest: the board each selected account pins to (keyed by
+            // social account id), the Pin's destination link and alt text.
+            // Boards are checked against the account in PinterestPostService.
+            'pinterest_boards'   => ['nullable', 'array', 'max:50'],
+            'pinterest_boards.*' => ['nullable', 'string', 'regex:/^\d{1,30}$/'],
+            'pinterest_link'     => ['nullable', 'url:http,https', 'max:2048'],
+            'pinterest_alt_text' => ['nullable', 'string', 'max:500'],
         ];
 
         // Add validation rules for each platform's pages

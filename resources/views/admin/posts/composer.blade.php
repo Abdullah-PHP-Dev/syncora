@@ -22,6 +22,7 @@
             :messages='@json(__('composer'))'
             :media-messages='@json(__('media_gallery'))'
             locale="{{ app()->getLocale() }}"
+            pinterest-boards-url="{{ route('admin.posts.pinterest.boards', ['account' => '__ACCOUNT__']) }}"
     ></post-composer>
 
 @stop

@@ -93,6 +93,39 @@
             @update:items="mediaItems = $event"
             @update:useAsFirstComment="useAsFirstComment = $event" />
 
+        <template v-if="pinterestAccounts.length">
+          <hr class="composer-divider">
+
+          <h6 class="composer-section-label"><i class="bx bxl-pinterest" style="color:#E60023"></i> {{ t('pinterest.title') }}</h6>
+          <p class="composer-pin-hint">{{ t('pinterest.hint') }}</p>
+
+          <div v-for="account in pinterestAccounts" :key="account.id" class="composer-pin-board">
+            <label class="composer-field-label" :for="'pinBoard' + account.id">{{ t('pinterest.board_for', { account: account.name }) }}</label>
+            <div class="composer-category">
+              <select :id="'pinBoard' + account.id" v-model="pinterestBoards[account.id]" class="form-control"
+                      :disabled="boardState[account.id]?.loading">
+                <option value="">{{ boardState[account.id]?.loading ? t('pinterest.loading') : t('pinterest.choose_board') }}</option>
+                <option v-for="board in boardState[account.id]?.boards || []" :key="board.id" :value="board.id">
+                  {{ board.name }}<template v-if="board.privacy === 'SECRET'"> ({{ t('pinterest.secret') }})</template>
+                </option>
+              </select>
+              <button type="button" class="composer-category-btn" :disabled="boardState[account.id]?.loading" :title="t('pinterest.reload')" @click="loadBoards(account, true)">
+                <i class="bx bx-refresh"></i>
+              </button>
+            </div>
+            <p v-if="boardState[account.id]?.error" class="composer-category-error">{{ boardState[account.id].error }}</p>
+          </div>
+
+          <label class="composer-field-label mt-3" for="pinLink">{{ t('pinterest.link') }} <span class="text-muted fw-normal">{{ t('optional') }}</span></label>
+          <input id="pinLink" v-model="pinterestLink" type="url" class="form-control" maxlength="2048" placeholder="https://" dir="ltr">
+
+          <label class="composer-field-label mt-3" for="pinAlt">{{ t('pinterest.alt_text') }} <span class="text-muted fw-normal">{{ t('optional') }}</span></label>
+          <div class="composer-input-wrap">
+            <input id="pinAlt" v-model="pinterestAltText" type="text" class="form-control" maxlength="500" :placeholder="t('pinterest.alt_placeholder')" dir="auto">
+            <span class="composer-counter">{{ pinterestAltText.length }}/500</span>
+          </div>
+        </template>
+
         <hr class="composer-divider">
 
         <h6 class="composer-section-label">{{ t('options') }}</h6>
@@ -179,7 +212,7 @@
 // fetch("#", ...) placeholder) - see saveAsDraft() and
 // AiAssistantPanel.vue for how each surfaces that instead of faking
 // success.
-import { ref, computed, onMounted, onBeforeUnmount, nextTick, provide } from 'vue';
+import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick, provide } from 'vue';
 import AccountSelector from './AccountSelector.vue';
 import MediaGrid from './MediaGrid.vue';
 import AiAssistantPanel from './AiAssistantPanel.vue';
@@ -247,6 +280,9 @@ const props = defineProps({
   messages: { type: Object, default: () => ({}) },
   mediaMessages: { type: Object, default: () => ({}) },
   locale: { type: String, default: 'en' },
+
+  // Boards of a Pinterest account: URL with __ACCOUNT__ for the account id.
+  pinterestBoardsUrl: { type: String, default: '' },
 
 });
 
@@ -329,6 +365,47 @@ const platformLimits = computed(() => {
 });
 
 const limitProblems = computed(() => platformLimits.value.flatMap(item => item.problems));
+
+// ---- Pinterest: a board per selected account, destination link, alt text ----
+const pinterestAccounts = computed(() => props.accounts.filter(account => account.platform === 'pinterest' && selectedAccountIds.value.includes(account.id)));
+const pinterestBoards = ref({});
+const boardState = ref({});
+const pinterestLink = ref('');
+const pinterestAltText = ref('');
+
+async function loadBoards(account, force = false) {
+  if (!props.pinterestBoardsUrl || (!force && boardState.value[account.id])) return;
+  boardState.value = { ...boardState.value, [account.id]: { loading: true, boards: [], error: '' } };
+  try {
+    const { data } = await window.axios.get(props.pinterestBoardsUrl.replace('__ACCOUNT__', account.id));
+    const boards = data.boards || [];
+    boardState.value = { ...boardState.value, [account.id]: { loading: false, boards, error: boards.length ? '' : t('pinterest.no_boards') } };
+    const current = pinterestBoards.value[account.id];
+    if (!current || !boards.some(board => board.id === current)) {
+      const fallback = boards.some(board => board.id === data.default_board_id) ? data.default_board_id : (boards[0]?.id || '');
+      pinterestBoards.value = { ...pinterestBoards.value, [account.id]: fallback };
+    }
+  } catch (error) {
+    boardState.value = { ...boardState.value, [account.id]: { loading: false, boards: [], error: error.response?.data?.message || t('pinterest.boards_failed') } };
+  }
+}
+
+watch(pinterestAccounts, accounts => accounts.forEach(account => loadBoards(account)), { immediate: true });
+
+// Pinterest takes one image, 2-5 images (a carousel) or one video - never text only.
+const pinterestProblems = computed(() => {
+  if (!pinterestAccounts.value.length) return [];
+  const problems = [];
+  const videos = mediaItems.value.filter(item => item.type === 'video').length;
+  if (!mediaItems.value.length) problems.push(t('pinterest.needs_media'));
+  else if (videos && mediaItems.value.length > 1) problems.push(t('pinterest.one_video'));
+  else if (!videos && mediaItems.value.length > 5) problems.push(t('pinterest.max_images', { max: 5 }));
+  pinterestAccounts.value.forEach(account => {
+    if (!pinterestBoards.value[account.id]) problems.push(t('pinterest.board_missing', { account: account.name }));
+  });
+  if (pinterestLink.value && !/^https?:\/\/\S+$/i.test(pinterestLink.value.trim())) problems.push(t('pinterest.bad_link'));
+  return problems;
+});
 
 const useAsFirstComment = ref(false);
 const showEmojiPicker = ref(false);
@@ -625,6 +702,14 @@ function buildFormData(mode) {
   }
   if (mode === 'draft') formData.append('save_as_draft', '1');
 
+  if (grouped.pinterest) {
+    grouped.pinterest.forEach(id => {
+      if (pinterestBoards.value[id]) formData.append(`pinterest_boards[${id}]`, pinterestBoards.value[id]);
+    });
+    if (pinterestLink.value.trim()) formData.append('pinterest_link', pinterestLink.value.trim());
+    if (pinterestAltText.value.trim()) formData.append('pinterest_alt_text', pinterestAltText.value.trim());
+  }
+
   return formData;
 }
 
@@ -644,6 +729,11 @@ async function submit(mode) {
   // YouTube only publishes videos - catch it here instead of at publish time.
   if (selectedPlatforms.value.includes('youtube') && !mediaItems.value.some(item => item.type === 'video')) {
     showError('check', t('errors.youtube_video'), { platform: 'youtube' });
+    return;
+  }
+
+  if (pinterestProblems.value.length) {
+    showErrors('check', pinterestProblems.value.map(message => ({ platform: 'pinterest', message })));
     return;
   }
 
@@ -1081,6 +1171,16 @@ async function submit(mode) {
 .composer-scheduler {
   display: flex;
   gap: 10px;
+  margin-top: 10px;
+}
+
+.composer-pin-hint {
+  margin: -4px 0 10px;
+  font-size: .78rem;
+  color: #6b7280;
+}
+
+.composer-pin-board + .composer-pin-board {
   margin-top: 10px;
 }
 

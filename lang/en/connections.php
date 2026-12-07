@@ -278,6 +278,7 @@ return [
         'tiktok_comments' => ['title' => 'TikTok', 'subtitle' => 'Comments', 'id' => 'Business ID'],
         'threads_profile' => ['title' => 'Threads', 'subtitle' => 'Profile', 'id' => 'Profile ID'],
         'pinterest_account' => ['title' => 'Pinterest', 'subtitle' => 'Account', 'id' => 'Account ID'],
+        'pinterest_ads' => ['title' => 'Pinterest Ads', 'subtitle' => 'Ad Account', 'id' => 'Account ID'],
         'ad_account' => ['title' => 'Meta Ads', 'subtitle' => 'Ad Account', 'id' => 'Account ID'],
         'google_ads' => ['title' => 'Google Ads', 'subtitle' => 'Ad Account', 'id' => 'Customer ID'],
         'x_ads' => ['title' => 'X Ads', 'subtitle' => 'Ad Account', 'id' => 'Account ID'],
@@ -427,6 +428,7 @@ return [
         'pinterest' => [
             'posting' => ['account' => 'A Pinterest account.'],
             'insights' => ['account' => 'A Pinterest account.'],
+            'ads' => ['account' => 'A Pinterest ad account you can access.', 'note' => 'Uses a separate Pinterest sign-in. Your Pinterest app needs Ads API access.'],
         ],
     ],
 
@@ -526,17 +528,22 @@ return [
             ],
         ],
         'pinterest' => [
-            'subtitle' => 'Pins and boards',
+            'subtitle' => 'Pins, boards and ads',
             'connect_label' => 'Connect with Pinterest',
             'empty_title' => 'Connect your Pinterest account',
             'empty_text' => 'Publish Pins to your boards. To fully remove access later, also remove SocialEaz in your Pinterest settings.',
             'groups' => [
                 'pinterest_account' => 'Pinterest accounts',
+                'pinterest_ads' => 'Ad accounts',
             ],
             'steps' => [
                 'login' => [
                     'label' => 'Pinterest account',
                     'description' => 'Publish Pins to your boards.',
+                ],
+                'ads' => [
+                    'label' => 'Pinterest Ads',
+                    'description' => 'Ad accounts, campaigns and reporting.',
                 ],
             ],
         ],
@@ -803,7 +810,7 @@ return [
             'business_profile' => ['name' => 'Business Profile', 'subtitle' => 'Google · Locations & reviews', 'description' => 'Post updates and track performance for each business location.', 'unit' => '{1} 1 location|[2,*] :count locations'],
             'whatsapp' => ['name' => 'WhatsApp', 'subtitle' => 'Business numbers · Inbox', 'description' => 'Answer WhatsApp messages in Inbox.', 'unit' => '{1} 1 number|[2,*] :count numbers'],
             'google' => ['name' => 'Google Ads & Analytics', 'subtitle' => 'Ads, Analytics & Search Console', 'description' => 'Run Google Ads and bring Analytics and Search Console into Reports.', 'unit' => '{1} 1 account|[2,*] :count accounts'],
-            'pinterest' => ['name' => 'Pinterest', 'subtitle' => 'Boards · Pins', 'description' => 'Publish Pins to your boards.', 'unit' => '{1} 1 account|[2,*] :count accounts'],
+            'pinterest' => ['name' => 'Pinterest', 'subtitle' => 'Boards · Pins & Ads', 'description' => 'Publish Pins to your boards and run Pinterest ads.', 'unit' => '{1} 1 account|[2,*] :count accounts'],
             'openai' => ['name' => 'ChatGPT Ads', 'subtitle' => 'API key · Ads', 'description' => 'Run ChatGPT ad campaigns from Ads Manager.', 'unit' => '{1} 1 ad account|[2,*] :count ad accounts'],
         ],
         'units' => [

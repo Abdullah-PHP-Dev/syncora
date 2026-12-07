@@ -484,9 +484,9 @@ const props = defineProps({
   csrf: { type: String, default: '' },
 });
 
-const pf = ['instagram', 'tiktok', 'snapchat', 'x'].includes(props.data.platform) ? props.data.platform : 'facebook';
+const pf = ['instagram', 'tiktok', 'snapchat', 'x', 'pinterest'].includes(props.data.platform) ? props.data.platform : 'facebook';
 const isIg = pf === 'instagram';
-// TikTok, Snapchat and X: their own ad account and report API (no Meta campaign ids in Ads Manager links).
+// TikTok, Snapchat, X and Pinterest: their own ad account and report API (no Meta campaign ids in Ads Manager links).
 const isMeta = pf === 'facebook' || isIg;
 // Any key can be reworded per page under meta.scope.<platform>.over (TikTok: ad groups, TikTok Ads Manager...).
 const base = createTranslator(props.messages, props.locale);
@@ -501,6 +501,7 @@ const BRAND = {
   // Snap yellow is the logo tile; charts and bars use a deeper gold that reads on white.
   x: { name: 'X', icon: 'bxl-twitter', accent: '#1D9BF0', soft: '#E8F5FD', ink: '#0F5F99', glow: 'rgba(29, 155, 240, .07)', hover: '#F5FAFE', bg: '#000000', on: '#FFFFFF' },
   snapchat: { name: 'Snapchat', icon: 'bxl-snapchat', accent: '#E0B400', soft: '#FFFBD6', ink: '#7A5C00', glow: 'rgba(224, 180, 0, .08)', hover: '#FFFDEB', bg: '#FFFC00', on: '#111111' },
+  pinterest: { name: 'Pinterest', icon: 'bxl-pinterest', accent: '#E60023', soft: '#FFE8EB', ink: '#B5001C', glow: 'rgba(230, 0, 35, .07)', hover: '#FFF6F7', bg: '#E60023', on: '#FFFFFF' },
 }[pf];
 const brandVars = { '--pf': BRAND.accent, '--pf-soft': BRAND.soft, '--pf-ink': BRAND.ink, '--pf-glow': BRAND.glow, '--pf-hover': BRAND.hover, ...(BRAND.bg ? { '--pf-bg': BRAND.bg, '--pf-on': BRAND.on } : {}) };
 function ps(key, params) { return t('meta.scope.' + pf + '.' + key, params); }

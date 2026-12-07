@@ -36,6 +36,7 @@ class AdsDashboardService
         'snapchat'  => ['label' => 'Snapchat',        'icon' => 'bxl-snapchat',        'color' => '#FFFC00'],
         'x'         => ['label' => 'X',               'icon' => 'bxl-twitter',         'color' => '#111827'],
         'linkedin'  => ['label' => 'LinkedIn',        'icon' => 'bxl-linkedin',        'color' => '#0A66C2'],
+        'pinterest' => ['label' => 'Pinterest',       'icon' => 'bxl-pinterest',       'color' => '#E60023'],
         'openai'    => ['label' => 'ChatGPT Ads',     'icon' => 'bxs-bot',             'color' => '#10A37F'],
     ];
 

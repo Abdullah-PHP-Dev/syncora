@@ -21,8 +21,8 @@ class WorkContext
 
     /** Platforms each module can open directly. */
     public const MODULE_PLATFORMS = [
-        'ads'   => ['facebook', 'instagram', 'tiktok', 'x', 'snapchat', 'google', 'youtube', 'linkedin'],
-        'posts' => ['facebook', 'instagram', 'tiktok', 'x', 'snapchat', 'google', 'youtube', 'linkedin'],
+        'ads'   => ['facebook', 'instagram', 'tiktok', 'x', 'snapchat', 'google', 'youtube', 'linkedin', 'pinterest'],
+        'posts' => ['facebook', 'instagram', 'tiktok', 'x', 'snapchat', 'google', 'youtube', 'linkedin', 'pinterest'],
         'comments' => ['facebook', 'instagram', 'tiktok', 'x', 'linkedin', 'youtube', 'google', 'threads', 'pinterest'],
         'inbox' => ['facebook', 'instagram', 'whatsapp', 'telegram', 'x', 'line', 'zalo', 'discord', 'slack', 'teams', 'google_chat', 'matrix', 'tiktok'],
     ];

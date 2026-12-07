@@ -623,6 +623,20 @@ Route::group(['prefix' => LaravelLocalization::setLocale(), 'middleware' => [
 						Route::post('submit', 'submit')->name('submit')->middleware('throttle:10,1');
 					});
 
+				// Pinterest campaign builder (PinterestCampaignBuilder): same
+				// pattern as the builders above.
+				Route::prefix('ads/pinterest/builder')->name('ads.pinterest.builder.')
+					->controller(\App\Http\Controllers\Admin\PinterestAdBuilderController::class)->group(function () {
+						Route::get('bootstrap', 'bootstrap')->name('bootstrap');
+						Route::get('campaigns', 'campaigns')->name('campaigns');
+						Route::get('boards', 'boards')->name('boards');
+						Route::get('pins', 'pins')->name('pins');
+						Route::get('audiences', 'audiences')->name('audiences');
+						Route::get('countries', 'countries')->name('countries');
+						Route::get('options/{type}', 'options')->name('options')->where('type', '[a-z_]+');
+						Route::post('submit', 'submit')->name('submit')->middleware('throttle:10,1');
+					});
+
 				// Google campaign builder (GoogleCampaignBuilder): Search,
 				// Display and Performance Max - same pattern as above.
 				Route::prefix('ads/google/builder')->name('ads.google.builder.')
@@ -687,6 +701,7 @@ Route::group(['prefix' => LaravelLocalization::setLocale(), 'middleware' => [
 				// admin.posts.store PostController::store() the legacy
 				// page already uses.
 				Route::get('posts/composer', [PostController::class, 'composer'])->middleware('connected')->name('posts.composer');
+				Route::get('posts/pinterest/accounts/{account}/boards', [PostController::class, 'pinterestBoards'])->whereNumber('account')->middleware('throttle:30,1')->name('posts.pinterest.boards');
 				Route::post('posts/generate-ai-content', [PostController::class, 'generateAiContent'])->name('posts.generate-ai-content');
 				Route::post('posts/generate-ai-image', [PostController::class, 'generateAiImage'])->name('posts.generate-ai-image');
 					Route::get('posts/{post}/quick-view', [PostController::class, 'quickView'])->name('posts.quick-view');

@@ -74,6 +74,7 @@
                     'google'    => ['Google',    'bxl-google'],
                     'youtube'   => ['YouTube',   'bxl-youtube'],
                     'linkedin'  => ['LinkedIn',  'bxl-linkedin-square'],
+                    'pinterest' => ['Pinterest', 'bxl-pinterest'],
                 ];
 
                 $adsPlatform = request()->routeIs('admin.ads.campaigns.*', 'admin.ads.identities') ? request()->route('platform') : null;

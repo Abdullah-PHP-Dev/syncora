@@ -10,15 +10,15 @@ use App\Models\SocialAccount;
 use App\Support\AdAccountSelection;
 
 /**
- * Read model for the TikTok, Snapchat and X campaigns pages - the same shape
+ * Read model for the TikTok, Snapchat, X and Pinterest campaigns pages - the same shape
  * as FacebookCampaignsPageService, so MetaCampaigns.vue renders them.
  * Scoped to the seller's selected ad account on that platform; spend and
  * results load separately (TiktokInsightsService, SnapchatInsightsService,
- * XInsightsService).
+ * XInsightsService, PinterestInsightsService).
  */
 class CampaignsPageService
 {
-    public const PLATFORMS = ['tiktok', 'snapchat', 'x'];
+    public const PLATFORMS = ['tiktok', 'snapchat', 'x', 'pinterest'];
 
     public function __construct(private int $userId, private string $platform, private bool $memberCanWrite = true)
     {
@@ -60,8 +60,8 @@ class CampaignsPageService
             'instagram' => null,
             'account' => $account ? $this->accountRow($account, $account) : null,
             'accounts' => $options->map(fn ($a) => $this->accountRow($a, $account))->values()->all(),
-            'can_manage' => $this->memberCanWrite && $account && ! $expired,
-            'manage_blocker' => ! $this->memberCanWrite ? 'member_read_only' : (! $account ? 'no_account' : ($expired ? 'token_expired' : null)),
+            'can_manage' => $this->memberCanWrite && $account && ! $expired && ! $this->readOnly($account),
+            'manage_blocker' => ! $this->memberCanWrite ? 'member_read_only' : (! $account ? 'no_account' : ($expired ? 'token_expired' : ($this->readOnly($account) ? 'role_read_only' : null))),
             'counts' => ['campaigns' => $campaigns->count(), 'adsets' => $adGroups->count(), 'ads' => $ads->count(), 'creatives' => $creatives->count()],
             'summary' => $this->summary($rows->all()),
             'campaigns' => $rows->all(),
@@ -125,10 +125,24 @@ class CampaignsPageService
         return strtolower((string) $value);
     }
 
-    /** Snap access tokens live ~30 minutes and SnapchatAdsApi refreshes them, so a refresh token keeps the account usable. */
+    /**
+     * Snap access tokens live ~30 minutes and SnapchatAdsApi refreshes them;
+     * Pinterest's are refreshed by PinterestApi (continuous refresh), so a
+     * refresh token keeps those accounts usable.
+     */
     private function healthy(SocialAccount $a): bool
     {
-        return (bool) $a->is_token_valid && (! $a->expires_at || $a->expires_at->isFuture() || ($this->platform === 'snapchat' && $a->refresh_token));
+        return (bool) $a->is_token_valid && (! $a->expires_at || $a->expires_at->isFuture() || (in_array($this->platform, ['snapchat', 'pinterest'], true) && $a->refresh_token));
+    }
+
+    /** Pinterest reports the user's roles on the ad account; only these may change campaigns. */
+    public const PINTEREST_WRITE_ROLES = ['OWNER', 'ADMIN', 'CAMPAIGN_MANAGER'];
+
+    private function readOnly(SocialAccount $a): bool
+    {
+        $roles = $this->platform === 'pinterest' ? ($a->metadata['permissions'] ?? null) : null;
+
+        return is_array($roles) && $roles && ! array_intersect(self::PINTEREST_WRITE_ROLES, $roles);
     }
 
     private function accountRow(SocialAccount $a, ?SocialAccount $selected): array
@@ -146,8 +160,8 @@ class CampaignsPageService
             'last_synced_at' => optional($a->adDetails->last_synced_at ?? null)->toIso8601String(),
             'insights_synced_at' => $a->metadata['insights_synced_at'] ?? null,
             'healthy' => $this->healthy($a),
-            'read_only' => false,
-            'role_known' => false,
+            'read_only' => $this->readOnly($a),
+            'role_known' => $this->platform === 'pinterest' && is_array($a->metadata['permissions'] ?? null),
             'selected' => $selected && $selected->id === $a->id,
         ];
     }

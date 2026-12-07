@@ -27,6 +27,7 @@ class SocialAdManagerService
         'x'         => XAdService::class,
         'linkedin'  => LinkedinAdService::class,
         'openai'    => OpenAiAdService::class,
+        'pinterest' => PinterestAdService::class,
     ];
 
     /**

@@ -355,6 +355,9 @@ class PostAccountController extends Controller
             'grant_type'   => 'authorization_code',
             'code'         => $request->query('code'),
             'redirect_uri' => $this->pinterestCallbackUrl(),
+            // Continuous refresh tokens (60 days, renewed on every refresh);
+            // required for apps created before 2025-09-25 - see PinterestApi.
+            'continuous_refresh' => 'true',
         ], 'form');
 
         if (!$tokenResponse->successful()) {
@@ -362,7 +365,12 @@ class PostAccountController extends Controller
         }
 
         $token = $tokenResponse->json();
+        if (empty($token['access_token'])) {
+            return redirect()->route($this->returnRoute())->with('error', 'Pinterest did not return an access token.');
+        }
         $grantedScopes = GrantedScopes::fromTokenResponse($token);
+        // Expiry times only as Pinterest returned them, never guessed.
+        $tokens = \App\Support\Ads\PinterestApi::tokenAttributes($token);
         $baseUrl = adminSetting('posts.pinterest.base_url') ?: 'https://api.pinterest.com/v5/';
 
         $profile = $api->request('get', $baseUrl . 'user_account', [
@@ -370,6 +378,9 @@ class PostAccountController extends Controller
         ]);
 
         $profileData = $profile->successful() ? $profile->json() : [];
+        if (empty($profileData['username'])) {
+            return redirect()->route($this->returnRoute())->with('error', 'Connected to Pinterest, but your Pinterest profile could not be read. Please try again.');
+        }
 
         $boardId = $this->resolveDefaultPinterestBoard($api, $baseUrl, $token['access_token'], $profileData['username'] ?? null);
 
@@ -378,7 +389,7 @@ class PostAccountController extends Controller
         }
 
         $account = SocialAccount::updateOrCreate(
-            ['platform' => 'pinterest', 'platform_account_id' => $profileData['username'] ?? $token['access_token'], 'user_id' => Auth::id()],
+            ['platform' => 'pinterest', 'platform_account_id' => $profileData['username'], 'user_id' => Auth::id()],
             [
                 'name'                   => $profileData['username'] ?? 'Pinterest Account',
                 'username'               => $profileData['username'] ?? null,
@@ -387,9 +398,9 @@ class PostAccountController extends Controller
                 'following_count'        => $profileData['following_count'] ?? null,
                 'views_count'            => $profileData['monthly_views'] ?? null,
                 'media_count'            => $profileData['pin_count'] ?? null,
-                'access_token'           => $token['access_token'],
-                'refresh_token'          => $token['refresh_token'] ?? null,
-                'expires_at'             => Carbon::now()->addSeconds($token['expires_in'] ?? 2592000),
+                'access_token'           => $tokens['access_token'],
+                'refresh_token'          => $tokens['refresh_token'],
+                'expires_at'             => $tokens['expires_at'],
                 'is_token_valid'         => true,
                 ...GrantedScopes::attributes($grantedScopes),
                 'has_posting_permission' => true,
@@ -399,10 +410,10 @@ class PostAccountController extends Controller
 
         ConnectionRecorder::record(Auth::id(), 'pinterest', PinterestDriver::LOGIN, $profileData['username'] ?? null, [
             'provider_app' => 'posts.pinterest',
-            'access_token' => $token['access_token'],
-            'refresh_token' => $token['refresh_token'] ?? null,
-            'expires_at' => Carbon::now()->addSeconds($token['expires_in'] ?? 2592000),
-            'refresh_expires_at' => isset($token['refresh_token_expires_in']) ? Carbon::now()->addSeconds($token['refresh_token_expires_in']) : null,
+            'access_token' => $tokens['access_token'],
+            'refresh_token' => $tokens['refresh_token'],
+            'expires_at' => $tokens['expires_at'],
+            'refresh_expires_at' => $tokens['refresh_expires_at'],
             'granted_scopes' => $grantedScopes,
         ], [$account->id]);
 

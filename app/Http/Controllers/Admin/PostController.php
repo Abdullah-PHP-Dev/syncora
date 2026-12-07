@@ -753,6 +753,7 @@ class PostController extends Controller
             'instagram' => $this->instagramService,
             'tiktok' => $this->tiktokService,
             'linkedin' => $this->linkedinService,
+            'pinterest' => $this->pinterestService,
             default => null,
         };
 
@@ -1112,6 +1113,43 @@ class PostController extends Controller
      * media-library sidebar needs and this one doesn't. Submits to the
      * same store() below.
      */
+    /**
+     * Boards of one of the seller's Pinterest posting accounts, for the
+     * composer's board picker. The account is looked up for the current
+     * workspace (not route-bound), so another tenant's id is a 404.
+     */
+    public function pinterestBoards(int $account)
+    {
+        $socialAccount = SocialAccount::whereUserId(Auth::id())
+            ->where('platform', 'pinterest')
+            ->where('has_posting_permission', true)
+            ->find($account);
+
+        if (! $socialAccount) {
+            return response()->json(['message' => __('pinterest_builder.post.not_account')], 404);
+        }
+
+        try {
+            $items = \App\Support\Ads\PinterestApi::forAccount($socialAccount)->all('boards', ['privacy' => 'PUBLIC_AND_SECRET'], 5);
+        } catch (\App\Support\Ads\PinterestApiException $e) {
+            return response()->json(['message' => __('pinterest_builder.post.boards_failed') . ' ' . $e->getMessage()], 422);
+        }
+
+        $boards = collect($items)
+            ->filter(fn ($board) => ! empty($board['id']))
+            ->map(fn ($board) => [
+                'id' => (string) $board['id'],
+                'name' => (string) ($board['name'] ?? $board['id']),
+                'privacy' => $board['privacy'] ?? null,
+            ])
+            ->values();
+
+        return response()->json([
+            'boards' => $boards,
+            'default_board_id' => (string) ($socialAccount->metadata['settings']['board_id'] ?? ''),
+        ]);
+    }
+
     public function composer()
     {
         $userId = Auth::id();

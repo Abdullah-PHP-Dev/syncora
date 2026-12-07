@@ -7,15 +7,17 @@ use App\Models\SocialAccount;
 use App\Services\PostServices\InstagramPostService;
 use App\Services\PostServices\LinkedInPostService;
 use App\Services\PostServices\MetaPostService;
+use App\Services\PostServices\PinterestPostService;
 use App\Services\PostServices\TiktokPostService;
 use Illuminate\Console\Command;
 
 /**
  * Re-reads likes, shares, comments and views for recent Facebook,
- * Instagram, TikTok and LinkedIn posts, and TikTok account totals. Facebook
+ * Instagram, TikTok, LinkedIn and Pinterest posts, and TikTok account totals. Facebook
  * sends no webhook for shares to people's own timelines; Instagram none for
  * insights; TikTok none for counts; LinkedIn's webhook (where subscribed)
- * carries no counts and none for impressions or clicks.
+ * carries no counts and none for impressions or clicks; Pinterest has no
+ * webhooks for Pin analytics.
  */
 class SyncPostEngagement extends Command
 {
@@ -23,11 +25,11 @@ class SyncPostEngagement extends Command
                             {--days=30 : Posts published within this many days}
                             {--post= : Only this post (app post id)}';
 
-    protected $description = 'Refresh likes, shares, comments and views for recent Facebook, Instagram, TikTok and LinkedIn posts';
+    protected $description = 'Refresh likes, shares, comments and views for recent Facebook, Instagram, TikTok, LinkedIn and Pinterest posts';
 
-    public function handle(MetaPostService $meta, InstagramPostService $instagram, TiktokPostService $tiktok, LinkedInPostService $linkedin): int
+    public function handle(MetaPostService $meta, InstagramPostService $instagram, TiktokPostService $tiktok, LinkedInPostService $linkedin, PinterestPostService $pinterest): int
     {
-        $services = ['facebook' => $meta, 'instagram' => $instagram, 'tiktok' => $tiktok, 'linkedin' => $linkedin];
+        $services = ['facebook' => $meta, 'instagram' => $instagram, 'tiktok' => $tiktok, 'linkedin' => $linkedin, 'pinterest' => $pinterest];
 
         $posts = Post::with('socialAccount')
             ->whereIn('platform', array_keys($services))

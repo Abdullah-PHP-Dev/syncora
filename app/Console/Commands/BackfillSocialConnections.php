@@ -104,9 +104,9 @@ class BackfillSocialConnections extends Command
 
             $this->perConsent((int) $userId, 'snapchat', 'snapchat.marketing', 'ads.snapchat', $userRows->where('platform', 'snapchat'), $dryRun);
 
-            // One sign-in per Threads / Pinterest account.
+            // One sign-in per Threads / Pinterest account (Pinterest ad accounts have their own consent, recorded at connect).
             foreach (['threads' => ['threads.login', 'posts.threads'], 'pinterest' => ['pinterest.login', 'posts.pinterest']] as $platform => [$step, $app]) {
-                foreach ($userRows->where('platform', $platform) as $account) {
+                foreach ($userRows->where('platform', $platform)->reject(fn ($a) => $platform === 'pinterest' && $a->has_ads_permission && ! $a->has_posting_permission) as $account) {
                     $this->perConsent((int) $userId, $platform, $step, $app, collect([$account]), $dryRun, $account->platform_account_id);
                 }
             }

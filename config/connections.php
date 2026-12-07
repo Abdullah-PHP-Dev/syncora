@@ -99,7 +99,7 @@ return [
         'pinterest' => [
             'posting' => ['pins:write'],
             'messaging' => [],
-            'ads' => [],
+            'ads' => ['ads:read'],
             'insights' => ['user_accounts:read'],
         ],
 
@@ -184,6 +184,7 @@ return [
         'pinterest' => [
             'posting' => ['step' => App\Services\Connections\Drivers\PinterestDriver::LOGIN],
             'insights' => ['step' => App\Services\Connections\Drivers\PinterestDriver::LOGIN],
+            'ads' => ['step' => App\Services\Connections\Drivers\PinterestDriver::ADS],
         ],
 
     ],
@@ -206,6 +207,15 @@ return [
         ],
         App\Services\Connections\Drivers\LinkedInDriver::ADS => [
             'ads' => ['rw_ads', 'r_ads', 'r_ads_reporting'],
+        ],
+        // The ads consent also asks for pins:write (to create the Pin an ad
+        // promotes); that must not mark the ad account as a posting account.
+        App\Services\Connections\Drivers\PinterestDriver::LOGIN => [
+            'posting' => ['pins:write'],
+            'insights' => ['user_accounts:read'],
+        ],
+        App\Services\Connections\Drivers\PinterestDriver::ADS => [
+            'ads' => ['ads:read'],
         ],
     ],
 

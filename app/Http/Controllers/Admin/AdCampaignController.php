@@ -16,6 +16,7 @@ use App\Services\AdServices\CampaignsPageService;
 use App\Services\AdServices\SnapchatInsightsService;
 use App\Services\AdServices\TiktokInsightsService;
 use App\Services\AdServices\XInsightsService;
+use App\Services\AdServices\PinterestInsightsService;
 use App\Services\AdServices\FacebookCampaignsPageService;
 use App\Services\AdServices\FacebookAiInsightsService;
 use App\Services\AdServices\SocialAdManagerService;
@@ -195,12 +196,14 @@ class AdCampaignController extends Controller
         'tiktok' => 'https://ads.tiktok.com/i18n/perf/campaign?aadvid=',
         'snapchat' => 'https://ads.snapchat.com/',
         'x' => 'https://ads.x.com/',
+        'pinterest' => 'https://ads.pinterest.com/',
     ];
 
     /** Reporting for the TikTok and Snapchat pages, or null when the platform has no ad account here. */
-    private function insightsService(string $platform): TiktokInsightsService|SnapchatInsightsService|XInsightsService|null
+    private function insightsService(string $platform): TiktokInsightsService|SnapchatInsightsService|XInsightsService|PinterestInsightsService|null
     {
         return match ($platform) {
+            'pinterest' => PinterestInsightsService::forUser(Auth::id()),
             'tiktok' => TiktokInsightsService::forUser(Auth::id()),
             'snapchat' => SnapchatInsightsService::forUser(Auth::id()),
             'x' => XInsightsService::forUser(Auth::id()),
@@ -261,7 +264,8 @@ class AdCampaignController extends Controller
             'upgrade'     => route('admin.subscription.select'),
             'status'      => route('admin.ads.campaigns.status', $p + ['id' => 'CAMPAIGN_ID']),
             'duplicate'   => null,
-            'edit'        => route('admin.ads.campaigns.edit', $p + ['campaign' => 'CAMPAIGN_ID']),
+            // Pinterest: no in-app edit form yet - pause, activate and archive here, the rest in Pinterest Ads Manager.
+            'edit'        => $platform === 'pinterest' ? null : route('admin.ads.campaigns.edit', $p + ['campaign' => 'CAMPAIGN_ID']),
             'destroy'     => route('admin.ads.campaigns.destroy', $p + ['campaign' => 'CAMPAIGN_ID']),
             'switch'      => route('admin.ads.campaigns.index', $p) . '?account=ACCOUNT_ID',
             'connections' => route('admin.connections.index'),
@@ -430,6 +434,11 @@ class AdCampaignController extends Controller
             return view('admin.ads.snapchat.campaigns.builder', compact('platform', 'account', 'adAccounts', 'promotePost'));
         }
 
+        // Pinterest: the campaign builder (PinterestCampaignBuilder) - there is no legacy form.
+        if ($platform === 'pinterest') {
+            return view('admin.ads.pinterest.campaigns.builder', compact('platform', 'account', 'adAccounts', 'promotePost'));
+        }
+
         // Google + YouTube: the campaign builder (GoogleCampaignBuilder - Search,
         // Display, Performance Max; YouTube = Demand Gen on the same Google Ads
         // account); the previous forms stay at ?legacy=1.
@@ -531,6 +540,11 @@ class AdCampaignController extends Controller
      */
     public function edit($platform, string $id)
     {
+        if ($platform === 'pinterest') {
+            $this->ownCampaign($platform, $id);
+
+            return redirect()->route('admin.ads.campaigns.index', ['platform' => $platform]);
+        }
         $campaign = $this->ownCampaign($platform, $id)->load(['socialAccount', 'adGroups', 'adGroups.creatives', 'adGroups.creatives.media', 'ads']);
         $account = $this->adAccountModel->where('user_id', Auth::id())->usableFor('ads')->where('platform', $platform === 'youtube' ? 'google' : $platform)->with('adDetails')->first();
         $countries = $this->countryModel->all();
