@@ -205,3 +205,17 @@
 .pricing-additional-benefits{margin-top:14px;font-size:11px}
 @media(max-width:1180px){.pricing-plan-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}.pricing-plan-header p{min-height:41px}}
 @media(max-width:640px){.pricing-plan-grid{grid-template-columns:minmax(0,1fr)}.pricing-plan{padding:24px}.pricing-plan-header p{min-height:0}.pricing-amount-line strong{font-size:34px}}
+
+/* Home page type scale (matches socialeaz.com home) */
+.marketing-home .pricing-intro h1 { font-size: clamp(46px,5.5vw,72px); font-weight: 800; line-height: 1.06; letter-spacing: -2.8px; }
+.marketing-home .pricing-intro-copy { font-size: 19px; line-height: 1.6; letter-spacing: -.3px; }
+.marketing-home :is(.pricing-scale, .pricing-comparison, .pricing-payments, .pricing-questions) h2 { font-size: clamp(28px,3vw,38px); line-height: 1.15; letter-spacing: -1.5px; }
+.marketing-home .pricing-scale p, .pricing-comparison-heading > p:last-child, .marketing-home .pricing-payments-copy > p, .marketing-home .pricing-questions-copy > p { font-size: 16px; line-height: 1.7; }
+.pricing-comparison-heading .theme-eyebrow { font-size: 12px; letter-spacing: 2.5px; }
+.pricing-scale .theme-label, .pricing-payments .theme-label, .pricing-eyebrow { font-size: 13px; }
+@media(max-width:700px) { .marketing-home .pricing-intro h1 { font-size: clamp(42px,11vw,60px); line-height: 1.08; letter-spacing: -2px; } .marketing-home .pricing-intro-copy { font-size: 18px; line-height: 1.65; } }
+.marketing-home:dir(rtl) :is(.pricing-intro h1, .pricing-intro-copy, :is(.pricing-scale, .pricing-comparison, .pricing-payments, .pricing-questions) h2) { letter-spacing: normal; }
+.pricing-questions-copy .pricing-section-label, .pricing-bottom-inner > div > span { font-size: 12px; font-weight: 800; letter-spacing: 2.5px; }
+.marketing-home .pricing-faq p { font-size: 14px; }
+.marketing-home .pricing-bottom h2 { font-size: clamp(28px,3vw,38px); line-height: 1.15; letter-spacing: -1.5px; }
+.marketing-home:dir(rtl) :is(.pricing-bottom h2, .pricing-section-label, .pricing-bottom-inner > div > span) { letter-spacing: normal; }

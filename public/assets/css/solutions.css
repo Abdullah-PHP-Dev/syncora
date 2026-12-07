@@ -50,3 +50,13 @@
  .solution-faq { gap: 16px; margin-top: 44px; }
  .solution-explore { margin-top: 40px; padding: 28px 20px; }
 }
+
+/* Home page type scale (matches socialeaz.com home) */
+.marketing-home .solution-hero h1 { font-size: clamp(46px,5.5vw,72px); font-weight: 800; line-height: 1.06; letter-spacing: -2.8px; }
+.solution-hero > div > p { font-size: 19px; line-height: 1.6; letter-spacing: -.3px; }
+.marketing-home .solution-section-heading h2 { font-size: clamp(28px,3vw,38px); line-height: 1.15; letter-spacing: -1.5px; }
+.solution-section-heading > p:not(.theme-eyebrow) { font-size: 16px; line-height: 1.7; }
+.solution-section-heading .theme-eyebrow { font-size: 12px; letter-spacing: 2.5px; }
+.solution-hero .theme-label { font-size: 13px; }
+@media(max-width:700px) { .marketing-home .solution-hero h1 { font-size: clamp(42px,11vw,60px); line-height: 1.08; letter-spacing: -2px; } .solution-hero > div > p { font-size: 18px; line-height: 1.65; } }
+.marketing-home:dir(rtl) :is(.solution-hero h1, .solution-hero > div > p, .solution-section-heading h2) { letter-spacing: normal; }

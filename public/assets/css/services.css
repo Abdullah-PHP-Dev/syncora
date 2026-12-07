@@ -59,3 +59,13 @@
 .services-page .theme-final-cta { margin-top: 56px; }
 @media(max-width:1000px) { .services-hero { gap: 24px; } .service-detail { gap: 36px; } .service-detail-visual { padding: 28px 20px; } .services-process { padding: 32px; } .services-process-grid article { padding: 24px; } }
 @media(max-width:700px) { .services-hero { grid-template-columns: minmax(0,1fr); gap: 28px; padding: 40px 0 36px; } .marketing-home .services-hero h1 { font-size: 40px; } .services-hero > div > p { font-size: 15px; } .services-category-nav { padding: 16px; gap: 8px; justify-content: start; } .service-detail { grid-template-columns: minmax(0,1fr); gap: 28px; padding: 40px 0; scroll-margin-top: 180px; } .service-detail:nth-child(even) .service-detail-copy,.service-detail:nth-child(even) .service-detail-visual { order: initial; } .services-process { margin-top: 40px; padding: 28px 20px; } .services-process-grid,.services-faq { grid-template-columns: minmax(0,1fr); } .services-brief { flex-direction: column; align-items: start; margin-top: 40px; padding: 28px 20px; } .services-faq { margin-top: 44px; gap: 16px; } }
+
+/* Home page type scale (matches socialeaz.com home) */
+.marketing-home .services-hero h1 { font-size: clamp(46px,5.5vw,72px); font-weight: 800; line-height: 1.06; letter-spacing: -2.8px; }
+.services-hero > div > p { font-size: 19px; line-height: 1.6; letter-spacing: -.3px; }
+.marketing-home :is(.services-section-heading, .service-detail) h2 { font-size: clamp(28px,3vw,38px); line-height: 1.15; letter-spacing: -1.5px; }
+.services-section-heading > p:not(.theme-eyebrow), .service-detail-copy > p { font-size: 16px; line-height: 1.7; }
+.services-section-heading .theme-eyebrow { font-size: 12px; letter-spacing: 2.5px; }
+.services-page .theme-label { font-size: 13px; }
+@media(max-width:700px) { .marketing-home .services-hero h1 { font-size: clamp(42px,11vw,60px); line-height: 1.08; letter-spacing: -2px; } .services-hero > div > p { font-size: 18px; line-height: 1.65; } }
+.marketing-home:dir(rtl) :is(.services-hero h1, .services-hero > div > p, :is(.services-section-heading, .service-detail) h2) { letter-spacing: normal; }
