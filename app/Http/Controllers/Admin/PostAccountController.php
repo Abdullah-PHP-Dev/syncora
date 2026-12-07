@@ -375,7 +375,7 @@ class PostAccountController extends Controller
             // required for apps created before 2025-09-25 - see PinterestApi.
             'continuous_refresh' => 'true',
         ], 'form');
-        dd($tokenResponse->json());
+     
         if (!$tokenResponse->successful()) {
             Log::warning('Pinterest token exchange failed.', ['status' => $tokenResponse->status(), 'code' => $tokenResponse->json('code')]);
 
@@ -394,7 +394,7 @@ class PostAccountController extends Controller
         $profile = $api->request('get', $baseUrl . 'user_account', [
             'Authorization' => 'Bearer ' . $token['access_token'],
         ]);
-
+        dd($profile->json());
         $profileData = $profile->successful() ? $profile->json() : [];
         if (empty($profileData['username'])) {
             return redirect()->route($this->returnRoute())->with('error', 'Connected to Pinterest, but your Pinterest profile could not be read. Please try again.');
