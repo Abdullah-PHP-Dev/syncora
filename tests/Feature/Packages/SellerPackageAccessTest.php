@@ -377,6 +377,7 @@ class SellerPackageAccessTest extends TestCase
         // The picker shows each workspace's connection health.
         if (! \Illuminate\Support\Facades\Schema::hasTable('social_connections')) {
             (require database_path('migrations/2026_10_07_110000_create_social_connections_table.php'))->up();
+            (require database_path('migrations/2026_12_07_100000_add_token_refresh_lifecycle_columns.php'))->up();
         }
         $this->get('/workspaces')->assertOk();
     }

@@ -207,59 +207,26 @@ class SnapchatAdsApi
     }
 
     /**
-     * Refresh the OAuth token. Under a lock, and re-reading the row first, so
-     * two requests don't both spend the same refresh token; the new tokens
-     * are copied to every ad account row that shared the old one.
+     * Refresh the OAuth token through OAuthTokenManager: one locked refresh
+     * per consent, re-reading the row first so two requests don't both
+     * spend the same refresh token; the new tokens are saved to every ad
+     * account row that shared the old one and to the connection.
      */
     private function refresh(bool $force): void
     {
-        $old = (string) $this->account->refresh_token;
-        $lock = Cache::lock('snapchat-token:' . $this->account->user_id . ':' . sha1($old), 30);
+        $tokens = app(\App\Services\Tokens\OAuthTokenManager::class);
+        $result = $force
+            ? $tokens->forceRefresh($this->account, (string) $this->account->access_token)
+            : $tokens->ensureFresh($this->account, 60);
 
-        try {
-            $lock->block(20);
-        } catch (\Throwable) {
+        if ($result->usable()) {
+            return; // $this->account was reloaded with the current token
+        }
+
+        if ($result->status === \App\Services\Tokens\RefreshResult::FAILED && str_contains((string) $result->error, 'still running')) {
             throw new SnapchatApiException(__('snapchat_builder.server.token_busy'));
         }
 
-        try {
-            $fresh = $this->account->fresh();
-            if ($fresh && $fresh->access_token && $fresh->access_token !== $this->account->access_token
-                && $fresh->expires_at && Carbon::parse($fresh->expires_at)->gt(now()->addMinute())) {
-                $this->account = $fresh;
-
-                return;
-            }
-            if (! $force && $fresh && $fresh->expires_at && Carbon::parse($fresh->expires_at)->gt(now()->addMinute())) {
-                $this->account = $fresh;
-
-                return;
-            }
-
-            $response = Http::asForm()->acceptJson()->timeout(30)->post(adminSetting('ads.snapchat.access_token') ?: self::TOKEN_URL, [
-                'client_id' => adminSetting('ads.snapchat.client_id'),
-                'client_secret' => adminSetting('ads.snapchat.client_secret'),
-                'refresh_token' => $old,
-                'grant_type' => 'refresh_token',
-            ]);
-            $data = $response->json() ?: [];
-
-            if (! $response->successful() || empty($data['access_token'])) {
-                throw new SnapchatApiException(__('snapchat_builder.server.reconnect', ['reason' => $data['error_description'] ?? $data['error'] ?? 'refresh failed']), 401);
-            }
-
-            $attributes = [
-                'access_token' => $data['access_token'],
-                'refresh_token' => $data['refresh_token'] ?? $old,
-                'expires_at' => now()->addSeconds((int) ($data['expires_in'] ?? 1800)),
-            ];
-            // Tokens are encrypted at rest, so the shared ones are matched in PHP.
-            SocialAccount::where('user_id', $this->account->user_id)->where('platform', 'snapchat')->get()
-                ->filter(fn ($a) => $a->id === $this->account->id || (string) $a->refresh_token === $old)
-                ->each(fn ($a) => $a->forceFill($attributes)->save());
-            $this->account->forceFill($attributes);
-        } finally {
-            $lock->release();
-        }
+        throw new SnapchatApiException(__('snapchat_builder.server.reconnect', ['reason' => $result->error ?? 'refresh failed']), 401);
     }
 }

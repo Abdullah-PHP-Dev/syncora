@@ -139,7 +139,9 @@ trait InstagramMessagingTrait
         ]);
 
         $userToken = $longLivedResponse['success'] ? ($longLivedResponse['data']['access_token'] ?? $shortLivedToken) : $shortLivedToken;
-        $expiresIn = $longLivedResponse['success'] ? ($longLivedResponse['data']['expires_in'] ?? 5184000) : 3600;
+        // Only what Meta reports (expires_in, else debug_token) - never a guessed 60 days / 1 hour.
+        $expiresAt = app(\App\Services\Tokens\MetaTokenInspector::class)
+            ->expiryFrom($longLivedResponse['success'] ? ($longLivedResponse['data']['expires_in'] ?? null) : null, $userToken);
 
         // Granted (not requested) permissions (docs/connection-hub-design.md §1b).
         $permissionsResponse = $this->apiService->get($this->graphApiUrl('me/permissions'), [], [
@@ -189,7 +191,7 @@ trait InstagramMessagingTrait
                     ['platform' => 'instagram', 'external_id' => $ig['id']],
                     [
                         'social_account_id' => $account->id,
-                        'expires_at'        => now()->addSeconds($expiresIn),
+                        'expires_at'        => $expiresAt,
                         'meta'              => ['auth_type' => 'instagram_business'],
                     ]
                 );
@@ -212,7 +214,7 @@ trait InstagramMessagingTrait
         ConnectionRecorder::record((int) Auth::id(), 'meta', MetaDriver::LOGIN, $me['success'] ? ($me['data']['id'] ?? null) : null, [
             'provider_app'   => 'posts.facebook',
             'access_token'   => $userToken,
-            'expires_at'     => now()->addSeconds($expiresIn),
+            'expires_at'     => $expiresAt,
             'granted_scopes' => $grantedScopes,
         ], $assetIds);
 

@@ -83,6 +83,12 @@ class HubPresenter
         $expiresAt = ($driver->presentation()['expiry_follows_refresh'] ?? false) && $connection->refresh_token
             ? $connection->refresh_expires_at
             : $connection->expires_at;
+        // Facebook Login: the connection follows its Page tokens (usually no
+        // timer); the user token's date belongs to health.ads_authorization.
+        if ($connection->separatesAdsAuthorization() && $connection->pageAssets()->exists()) {
+            $earliest = $connection->pageAssets()->whereNotNull('expires_at')->min('expires_at');
+            $expiresAt = $earliest ? \Illuminate\Support\Carbon::parse($earliest) : null;
+        }
 
         return [
             'id' => $connection->id,
@@ -106,6 +112,8 @@ class HubPresenter
             'expires_in_days' => $expiresAt ? (int) floor(now()->diffInDays($expiresAt, false)) : null,
             'last_checked_at' => $connection->last_checked_at?->toIso8601String(),
             'last_error' => $connection->last_error,
+            // Token lifecycle (ConnectionHealth): state, whether it renews by itself, last renewal. No tokens.
+            'health' => app(\App\Services\Tokens\ConnectionHealth::class)->present($connection),
             'reconnect_url' => $reconnectUrl,
             'assets' => $this->assets($driver, $connection, $connection->assets),
         ];

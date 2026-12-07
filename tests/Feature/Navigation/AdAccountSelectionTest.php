@@ -24,6 +24,7 @@ class AdAccountSelectionTest extends TestCase
             '2026_08_28_100000_create_social_account_post_details_table.php',
             '2026_10_07_100000_add_asset_and_user_tokens_to_social_accounts_table.php',
             '2026_10_07_110000_create_social_connections_table.php',
+            '2026_12_07_100000_add_token_refresh_lifecycle_columns.php',
         ] as $migration) {
             (require database_path('migrations/' . $migration))->up();
         }

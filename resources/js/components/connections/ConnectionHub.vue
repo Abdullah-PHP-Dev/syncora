@@ -778,7 +778,10 @@ export default {
       if (!m) return this.t('hub.meta.body_new');
       if (!m.ok) return this.t('hub.meta.reconnect');
       const who = m.label ? this.t('hub.meta.body', { name: m.label }) : this.t('hub.meta.body_plain');
-      return m.days !== null && m.days >= 0 ? who + ' ' + this.tc('hub.meta.renews', Math.max(1, m.days)) : who;
+      const base = m.days !== null && m.days >= 0 ? who + ' ' + this.tc('hub.meta.renews', Math.max(1, m.days)) : who;
+      // Facebook Ads sign-in (user token) is tracked apart from the Pages.
+      const ads = m.conn.health && m.conn.health.ads_authorization;
+      return ads ? base + ' ' + ads.note : base;
     },
 
     lastChecked() {
@@ -1242,10 +1245,16 @@ export default {
         const tone = conn.status === 'expiring' ? 'is-warn' : 'is-bad';
         return { tone, icon: 'bx-error-circle', label: this.attentionTitle(conn) };
       }
+      // Token lifecycle states that need no action (ConnectionHealth).
+      const health = conn.health || {};
+      if (health.state === 'refreshing') return { tone: 'is-ok', icon: 'bx-loader-alt bx-spin', label: health.label };
+      if (health.state === 'refresh_failed') return { tone: 'is-warn', icon: 'bx-time-five', label: health.label };
       return { tone: 'is-ok', icon: 'bx-check-shield', label: this.t('ui.manage.healthy') };
     },
 
     renewLabel(conn) {
+      // Renewed by the platform without the customer: no countdown to worry about.
+      if (conn.health && conn.health.automatic_refresh && !conn.needs_attention) return conn.health.renewal;
       const d = conn.expires_in_days;
       if (d === null || d === undefined) return this.t('ui.manage.auto');
       return d >= 0 ? this.tc('ui.manage.renews', Math.max(1, d)) : null;

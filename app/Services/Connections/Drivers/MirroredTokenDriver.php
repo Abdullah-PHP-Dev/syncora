@@ -34,6 +34,7 @@ abstract class MirroredTokenDriver extends BaseDriver
             'access_token' => $asset->access_token,
             'refresh_token' => $asset->refresh_token,
             'expires_at' => $asset->expires_at,
+            'refresh_expires_at' => $asset->refresh_expires_at ?? $connection->refresh_expires_at,
         ]);
 
         $stillValid = $asset->access_token && ($asset->expires_at === null || $asset->expires_at->isFuture());

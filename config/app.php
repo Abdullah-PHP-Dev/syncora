@@ -67,6 +67,12 @@ return [
 
     'timezone' => env('APP_TIMEZONE', 'UTC'),
 
+    /*
+    | Customer-facing display only (dates shown in the Hub, notifications).
+    | Storage, the database and the scheduler stay on 'timezone' (UTC).
+    */
+    'display_timezone' => env('APP_DISPLAY_TIMEZONE', 'Asia/Riyadh'),
+
 
     /*
     |--------------------------------------------------------------------------

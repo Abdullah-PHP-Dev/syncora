@@ -52,6 +52,30 @@ class CheckConnectionStatus extends Command
                 }
             });
 
+        // 1b. Facebook Ads authorization (Facebook Login's user token): Pages
+        // stay connected; only ad accounts stop, and the customer is told once.
+        SocialConnection::where(['platform' => 'meta', 'step' => 'meta.login'])
+            ->whereIn('status', SocialConnection::USABLE)
+            ->orderBy('id')
+            ->chunkById(200, function ($chunk) use ($dryRun) {
+                foreach ($chunk as $connection) {
+                    $ads = $connection->adsAuthorizationStatus();
+                    if (! in_array($ads, [SocialConnection::EXPIRING, SocialConnection::NEEDS_REAUTH], true)
+                        || ! $connection->assets()->where('account_type', 'ad_account')->exists()) {
+                        continue;
+                    }
+                    $this->recordChange($connection, 'ads', 'ads:'.$ads, 'expiry');
+                    if ($dryRun) {
+                        continue;
+                    }
+                    if ($ads === SocialConnection::NEEDS_REAUTH) {
+                        DB::table('social_accounts')->where('social_connection_id', $connection->id)
+                            ->where('account_type', 'ad_account')->update(['is_token_valid' => false]);
+                    }
+                    rescue(fn () => \App\Services\Notifications\Emitters\ConnectionNotifications::adsAuthorization($connection, $ads), null, false);
+                }
+            });
+
         // 2. Validation pass
         $validated = 0;
 

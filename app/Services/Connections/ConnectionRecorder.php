@@ -58,12 +58,19 @@ class ConnectionRecorder
                 'last_error' => null,
                 'revoked_at' => null,
                 'last_checked_at' => now(),
+                // A fresh sign-in restores the Facebook Ads authorization.
+                'ads_authorization_failed_at' => null,
             ]))->save();
 
             if ($assetIds->isNotEmpty()) {
                 // Query builder: SocialAccount's model hooks write stat
                 // tables, which linking must not touch.
                 DB::table('social_accounts')->whereIn('id', $assetIds)->update(['social_connection_id' => $connection->id]);
+            }
+
+            // Facebook Login: status follows the Page tokens now linked, not the user token.
+            if ($connection->separatesAdsAuthorization()) {
+                $connection->forceFill(['status' => $connection->timeStatus()])->save();
             }
 
             return $connection;
