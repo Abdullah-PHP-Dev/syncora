@@ -394,14 +394,14 @@ class PostAccountController extends Controller
         $profile = $api->request('get', $baseUrl . 'user_account', [
             'Authorization' => 'Bearer ' . $token['access_token'],
         ]);
-        dd($profile->json());
+      
         $profileData = $profile->successful() ? $profile->json() : [];
         if (empty($profileData['username'])) {
             return redirect()->route($this->returnRoute())->with('error', 'Connected to Pinterest, but your Pinterest profile could not be read. Please try again.');
         }
 
         $boardId = $this->resolveDefaultPinterestBoard($api, $baseUrl, $token['access_token'], $profileData['username'] ?? null);
-
+  dd($boardId);
         if (!$boardId) {
             return redirect()->route($this->returnRoute())->with('error', 'Connected to Pinterest, but no board could be found or created for posting.');
         }
