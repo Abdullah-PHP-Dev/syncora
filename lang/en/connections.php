@@ -202,7 +202,7 @@ return [
     'attention' => [
         'expiring' => 'Access expires soon. Reconnect to keep everything running.',
         'expired' => 'Access expired.',
-        'needs_reauth' => 'Facebook needs you to log in again.',
+        'needs_reauth' => ':platform needs you to sign in again.',
         'revoked' => 'This connection was disconnected.',
         'error' => 'We couldn’t check this connection.',
         'default' => 'Needs attention',
