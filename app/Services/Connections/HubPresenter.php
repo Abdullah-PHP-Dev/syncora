@@ -93,6 +93,10 @@ class HubPresenter
         return [
             'id' => $connection->id,
             'step' => $connection->step,
+            // Whose sign-in this is, for messages like "X needs you to sign in again".
+            'platform_label' => $connection->platform === 'meta'
+                ? ($connection->step === MetaDriver::INSTAGRAM_LOGIN ? 'Instagram' : 'Facebook')
+                : $driver->label(),
             // Which provider account granted it (e.g. the Google account email), when known.
             'account_label' => $connection->provider_account_label,
             'step_label' => $steps[$connection->step]['label'] ?? ($legacy['label'] ?? $connection->step),

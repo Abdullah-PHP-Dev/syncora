@@ -1309,7 +1309,7 @@ export default {
 
     attentionTitle(conn) {
       const known = ['expiring', 'expired', 'needs_reauth', 'revoked', 'error'];
-      return this.t('attention.' + (known.includes(conn.status) ? conn.status : 'default'));
+      return this.t('attention.' + (known.includes(conn.status) ? conn.status : 'default'), { platform: conn.platform_label || '' });
     },
 
     ago(iso) {
