@@ -39,6 +39,31 @@ class MarketingRoutesTest extends TestCase
         $this->assertFileDoesNotExist(resource_path('views/front/pages/product.blade.php'));
     }
 
+    public function test_ecosystem_cards_link_to_their_localized_product_pages(): void
+    {
+        $products = [
+            'advertising-management', 'crm-sales', 'email-marketing', 'ai-business-agent',
+            'google-business-website-growth', 'content-creation', 'ai-assistant', 'engagement',
+            'analytics', 'scheduling-publishing', 'integrations', 'collaboration',
+        ];
+
+        foreach (['en', 'ar'] as $locale) {
+            $this->bootLocale($locale);
+            $html = $this->get("https://socialeaz.com/{$locale}/home-option-1")
+                ->assertOk()
+                ->assertDontSee('class="theme-feature-strip"', false)
+                ->getContent();
+            preg_match_all('#<a class="home-option-ecosystem-feature" href="([^"]+)"#', $html, $links);
+            $paths = array_map(fn ($link) => parse_url($link, PHP_URL_PATH), $links[1]);
+            $this->assertSame(array_map(fn ($slug) => "/{$locale}/product/{$slug}", $products), $paths);
+
+            foreach ($paths as $index => $path) {
+                $title = config('marketing-products.'.$products[$index].'.title.'.$locale);
+                $this->get('https://socialeaz.com'.$path)->assertOk()->assertSeeText($title);
+            }
+        }
+    }
+
     public function test_public_marketing_pages_are_never_rate_limited(): void
     {
         $this->bootLocale('en');

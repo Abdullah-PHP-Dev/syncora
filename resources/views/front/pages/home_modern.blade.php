@@ -9,25 +9,15 @@
 
 @section('content')
 <div class="theme-page">
-    <section class="theme-hero" aria-labelledby="hero-title">
-        <div class="theme-hero-copy">
-            <p class="theme-eyebrow">{{ __('CREATE · COLLABORATE · GROW') }}</p>
-            <h1 id="hero-title">{{ __('Social media') }} <br>{{ __('made') }} <span>{{ __('eaz.') }}</span></h1>
-            <p class="theme-hero-lead">{{ __('The all-in-one AI social media workspace') }}<br class="theme-desktop-break"> {{ __('for creators, teams and agencies.') }}</p>
-            <div class="theme-actions">
-                <a href="{{ route('register') }}" class="theme-button theme-button-primary">{{ __('Start for free') }} <span>→</span></a>
-                <a target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=sZ7QQ071v8Q" class="theme-button theme-button-outline">@include('front.partials.home-icon', ['icon' => 'play']) {{ __('Watch demo') }}</a>
-            </div>
-            <div class="theme-proof">
-                <img src="{{ asset('assets/images/home-theme/avatars.webp') }}" width="137" height="45" alt="{{ __('Creators using Socialeaz') }}">
-                <div><span class="theme-stars" aria-label="{{ __('5 stars') }}">★★★★★</span><p>{{ __('10K+ creators and teams') }}<br>{{ __('already growing with Socialeaz') }}</p></div>
-            </div>
-        </div>
-        <div class="theme-hero-art">
-            <img class="hero-illustration" src="{{ asset('assets/images/home-theme/hero.webp') }}" width="546" height="309" alt="{{ __('Creator surrounded by social platforms, engagement and follower growth') }}" fetchpriority="high">
-        </div>
-    </section>
+    @hasSection('home_hero')
+        @yield('home_hero')
+    @else
+        @include('front.pages.sections.home-social-hero')
+    @endif
 
+    @yield('home_platforms')
+
+    @section('home_feature_strip')
     <section class="theme-feature-strip" aria-label="{{ __('Everything in your workspace') }}">
         @foreach ([['spark', 'purple', 'AI Content Creation', 'Create amazing content', 'in seconds.'], ['calendar', 'blue', 'Post Scheduling', 'Plan and automate', 'across all platforms.'], ['chart', 'pink', 'Analytics & Insights', 'Track performance', 'and get insights.'], ['team', 'blue', 'Team Collaboration', 'Work together with', 'approvals and roles.']] as [$icon, $color, $title, $line1, $line2])
             <article class="theme-feature-pill">
@@ -36,13 +26,16 @@
             </article>
         @endforeach
     </section>
+    @show
 
     <section class="theme-copilot" id="copilot" aria-labelledby="copilot-title">
         <div class="theme-copilot-copy">
             <span class="theme-label">@include('front.partials.home-icon', ['icon' => 'spark']) {{ __('AI COPILOT') }}</span>
             <h2 id="copilot-title">{{ __('Your creative partner') }}<br>{{ __('for') }} <span>{{ __('social media.') }}</span></h2>
+            @section('home_copilot_copy')
             <p>{{ __('Get captions, ideas, hashtags and') }}<br class="theme-desktop-break"> {{ __('full content in seconds with AI.') }}</p>
             <a href="{{ route('register') }}" class="theme-button theme-button-primary">{{ __('Try AI Copilot') }} <span>→</span></a>
+            @show
         </div>
         <div class="theme-copilot-art">
             <span class="theme-copilot-note" aria-hidden="true">{{ __('Create amazing') }}<br>{{ __('content in seconds') }} <span>⤵</span></span>
@@ -51,6 +44,9 @@
         </div>
     </section>
 
+    @yield('home_growth_planning')
+
+    @section('home_product_grid')
     <section class="theme-product-grid" id="product" aria-label="{{ __('Planning and analytics') }}">
         <article class="theme-product-card" id="planner">
             <div class="theme-card-heading">
@@ -69,9 +65,11 @@
             <img src="{{ asset('assets/images/home-theme/analytics.webp') }}" width="420" height="226" alt="{{ __('Analytics showing 125K followers, 8.4 percent engagement and an audience growth chart') }}" loading="lazy">
         </article>
     </section>
+    @show
 
     <section class="theme-collaboration" id="solutions" aria-labelledby="collaboration-title">
         <div class="theme-collaboration-copy">
+            @section('home_collaboration_copy')
             <div class="theme-card-heading">
                 <span class="theme-icon theme-icon-blue">@include('front.partials.home-icon', ['icon' => 'team'])</span>
                 <div><h2 id="collaboration-title">{{ __('Built for creators, teams, and agencies.') }}</h2><p>{{ __('Work together, get approvals and manage all your social media') }}<br class="theme-desktop-break"> {{ __('in one place.') }}</p></div>
@@ -83,11 +81,14 @@
                 <li>{{ __('Keep everyone in sync') }}</li>
             </ul>
             <a href="{{ route('register') }}" class="theme-learn">{{ __('Learn more') }} <span>→</span></a>
+            @show
         </div>
         <img src="{{ asset('assets/images/home-theme/approvals.webp') }}" width="516" height="155" alt="{{ __('Team workspace showing content approvals and review requests') }}" loading="lazy">
     </section>
 
     @include('front.pages.sections.billing-workflow-pricing')
+
+    @yield('home_faq')
 
     <section class="theme-testimonials" aria-labelledby="testimonials-title">
         <div class="theme-testimonial-heading">

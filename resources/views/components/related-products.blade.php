@@ -20,7 +20,7 @@
                         'integrations' => ['cyan', 'link'],
                         'collaboration' => ['violet', 'team'],
                     ];
-                    [$relatedColor, $relatedIcon] = $relatedStyles[$slug];
+                    [$relatedColor, $relatedIcon] = $relatedStyles[$slug] ?? [$related['color'], $related['icon']];
                 @endphp
                 <a class="feature-related-card feature-related-card-{{ $relatedColor }}" href="{{ route('product.'.$slug) }}">
                     <span class="theme-icon theme-icon-{{ $relatedColor }}">@include('front.partials.home-icon', ['icon' => $relatedIcon])</span>
