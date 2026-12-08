@@ -42,8 +42,8 @@ class MarketingRoutesTest extends TestCase
     public function test_ecosystem_cards_link_to_their_localized_product_pages(): void
     {
         $products = [
-            'advertising-management', 'crm-sales', 'email-marketing', 'ai-business-agent',
-            'google-business-website-growth', 'content-creation', 'ai-assistant', 'engagement',
+            'advertising', 'crm', 'email-marketing', 'ai-business-agent',
+            'google-growth', 'content-creation', 'ai-assistant', 'engagement',
             'analytics', 'scheduling-publishing', 'integrations', 'collaboration',
         ];
 

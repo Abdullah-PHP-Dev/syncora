@@ -1,15 +1,9 @@
-<<<<<<< HEAD
-<section class="se-bwp" id="billing-workflow-pricing" aria-label="{{ __('Billing, how it works and pricing') }}">
-    <div class="se-bwp-wrap">
-        {{-- BILLING --}}
-=======
-<section class="se-bwp" id="billing-workflow-pricing" aria-label="{{ __('Billing, workflow and pricing') }}" @hasSection('home_simple_billing') data-pricing-page @endif>
+<section class="se-bwp" id="billing-workflow-pricing" aria-label="{{ __('Billing, how it works and pricing') }}" @hasSection('home_simple_billing') data-pricing-page @endif>
     <div class="se-bwp-wrap">
         @hasSection('home_simple_billing')
             @yield('home_simple_billing')
         @else
-        {{-- WALLET & BILLING --}}
->>>>>>> homepage-option-one-redesign
+        {{-- BILLING --}}
         <div class="se-bwp-wallet-grid">
             <div class="se-bwp-intro">
                 <span class="se-bwp-pill">{{ __('SIMPLE BILLING') }}</span>
@@ -76,71 +70,40 @@
         <div class="se-bwp-workflow-grid">
             <div class="se-bwp-workflow-copy">
                 <span class="se-bwp-pill">{{ __('HOW IT WORKS') }}</span>
-<<<<<<< HEAD
-                <h2>{{ __('From first post to loyal customer') }}</h2>
+                <h2>{{ $homeWorkflowCopy['title'] ?? __('From first post to loyal customer') }}</h2>
                 <div class="se-bwp-title-line"></div>
-                <p>{{ __('Every step of your growth, connected in one workspace.') }}</p>
-=======
-                <h2>{{ $homeWorkflowCopy['title'] ?? __('From idea to growth') }}</h2>
-                <div class="se-bwp-title-line"></div>
-                <p>{{ $homeWorkflowCopy['description'] ?? __('Turn your ideas into powerful content — in just a few clicks.') }}</p>
->>>>>>> homepage-option-one-redesign
+                <p>{{ $homeWorkflowCopy['description'] ?? __('Every step of your growth, connected in one workspace.') }}</p>
             </div>
 
             <div class="se-bwp-steps">
                 <div class="se-bwp-step">
                     <div class="se-bwp-step-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 20 4-1 12-12-3-3L5 16l-1 4Z"/><path d="m14 7 3 3M13 20h7"/></svg></div>
-<<<<<<< HEAD
-                    <b>{{ __('1. Connect') }}</b>
-                    <p>{{ __('Link your social, ad') }}<br>{{ __('and Google accounts.') }}</p>
-=======
-                    <b>{{ $homeWorkflowCopy['steps'][0][0] ?? __('1. Create') }}</b>
-                    <p>{{ $homeWorkflowCopy['steps'][0][1] ?? __('Generate content with AI') }}<br>{{ $homeWorkflowCopy['steps'][0][2] ?? __('or start from scratch.') }}</p>
->>>>>>> homepage-option-one-redesign
+                    <b>{{ $homeWorkflowCopy['steps'][0][0] ?? __('1. Connect') }}</b>
+                    <p>{{ $homeWorkflowCopy['steps'][0][1] ?? __('Link your social, ad') }}<br>{{ $homeWorkflowCopy['steps'][0][2] ?? __('and Google accounts.') }}</p>
                 </div>
                 <svg class="se-bwp-connector" viewBox="0 0 120 45" aria-hidden="true"><path class="se-bwp-connector-line" d="M4 28 C40 3 80 45 116 18"/><path class="se-bwp-arrowhead" d="M110.40 22.20 L116 18 M111.20 31.60 L116 18 L101.60 18.80"/></svg>
                 <div class="se-bwp-step">
                     <div class="se-bwp-step-icon pink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-13 4h3m3 0h2"/></svg></div>
-<<<<<<< HEAD
-                    <b>{{ __('2. Publish') }}</b>
-                    <p>{{ __('Create with AI and schedule') }}<br>{{ __('across your channels.') }}</p>
-=======
-                    <b>{{ $homeWorkflowCopy['steps'][1][0] ?? __('2. Schedule') }}</b>
-                    <p>{{ $homeWorkflowCopy['steps'][1][1] ?? __('Plan your posts across') }}<br>{{ $homeWorkflowCopy['steps'][1][2] ?? __('all your social channels.') }}</p>
->>>>>>> homepage-option-one-redesign
+                    <b>{{ $homeWorkflowCopy['steps'][1][0] ?? __('2. Publish') }}</b>
+                    <p>{{ $homeWorkflowCopy['steps'][1][1] ?? __('Create with AI and schedule') }}<br>{{ $homeWorkflowCopy['steps'][1][2] ?? __('across your channels.') }}</p>
                 </div>
                 <svg class="se-bwp-connector" viewBox="0 0 120 45" aria-hidden="true"><path class="se-bwp-connector-line" d="M4 18 C40 45 80 3 116 28"/><path class="se-bwp-arrowhead" d="M110.25 24.01 L116 28 M101.58 27.73 L116 28 L110.71 14.58"/></svg>
                 <div class="se-bwp-step">
                     <div class="se-bwp-step-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 3-7 18-4-7-7-4L21 3Z"/><path d="m10 14 6-6"/></svg></div>
-<<<<<<< HEAD
-                    <b>{{ __('3. Engage') }}</b>
-                    <p>{{ __('Answer messages and comments') }}<br>{{ __('with help from your AI agent.') }}</p>
-=======
-                    <b>{{ $homeWorkflowCopy['steps'][2][0] ?? __('3. Publish') }}</b>
-                    <p>{{ $homeWorkflowCopy['steps'][2][1] ?? __('Go live automatically') }}<br>{{ $homeWorkflowCopy['steps'][2][2] ?? __('at the best times.') }}</p>
->>>>>>> homepage-option-one-redesign
+                    <b>{{ $homeWorkflowCopy['steps'][2][0] ?? __('3. Engage') }}</b>
+                    <p>{{ $homeWorkflowCopy['steps'][2][1] ?? __('Answer messages and comments') }}<br>{{ $homeWorkflowCopy['steps'][2][2] ?? __('with help from your AI agent.') }}</p>
                 </div>
                 <svg class="se-bwp-connector" viewBox="0 0 120 45" aria-hidden="true"><path class="se-bwp-connector-line" d="M4 28 C40 3 80 45 116 18"/><path class="se-bwp-arrowhead" d="M110.40 22.20 L116 18 M111.20 31.60 L116 18 L101.60 18.80"/></svg>
                 <div class="se-bwp-step">
                     <div class="se-bwp-step-icon violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v18h17M8 17v-5m5 5V8m5 9V4"/></svg></div>
-<<<<<<< HEAD
-                    <b>{{ __('4. Convert') }}</b>
-                    <p>{{ __('Turn leads into customers') }}<br>{{ __('with CRM and email.') }}</p>
-=======
-                    <b>{{ $homeWorkflowCopy['steps'][3][0] ?? __('4. Analyze') }}</b>
-                    <p>{{ $homeWorkflowCopy['steps'][3][1] ?? __('Track performance') }}<br>{{ $homeWorkflowCopy['steps'][3][2] ?? __('and see what works.') }}</p>
->>>>>>> homepage-option-one-redesign
+                    <b>{{ $homeWorkflowCopy['steps'][3][0] ?? __('4. Convert') }}</b>
+                    <p>{{ $homeWorkflowCopy['steps'][3][1] ?? __('Turn leads into customers') }}<br>{{ $homeWorkflowCopy['steps'][3][2] ?? __('with CRM and email.') }}</p>
                 </div>
                 <svg class="se-bwp-connector" viewBox="0 0 120 45" aria-hidden="true"><path class="se-bwp-connector-line" d="M4 18 C40 45 80 3 116 28"/><path class="se-bwp-arrowhead" d="M110.25 24.01 L116 28 M101.58 27.73 L116 28 L110.71 14.58"/></svg>
                 <div class="se-bwp-step">
                     <div class="se-bwp-step-icon amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 6-6 4 4 8-10M15 5h6v6"/></svg></div>
-<<<<<<< HEAD
-                    <b>{{ __('5. Grow') }}</b>
-                    <p>{{ __('Measure ads, social and Google') }}<br>{{ __('and invest in what works.') }}</p>
-=======
                     <b>{{ $homeWorkflowCopy['steps'][4][0] ?? __('5. Grow') }}</b>
-                    <p>{{ $homeWorkflowCopy['steps'][4][1] ?? __('Reach more people') }}<br>{{ $homeWorkflowCopy['steps'][4][2] ?? __('and build your brand.') }}</p>
->>>>>>> homepage-option-one-redesign
+                    <p>{{ $homeWorkflowCopy['steps'][4][1] ?? __('Measure ads, social and Google') }}<br>{{ $homeWorkflowCopy['steps'][4][2] ?? __('and invest in what works.') }}</p>
                 </div>
             </div>
 

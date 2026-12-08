@@ -26,7 +26,6 @@
         <article><span class="theme-icon theme-icon-{{ $feature['color'] ?? ['blue', 'purple', 'green'][$loop->index % 3] }}">@include('front.partials.home-icon', ['icon' => $feature['icon']])</span><h2>{{ $copy($feature['title']) }}</h2><p>{{ $copy($feature['text']) }}</p></article>
         @endforeach
     </section>
-<<<<<<< HEAD
     @if(!empty($product['use_cases']))
     <section class="feature-use-cases" aria-labelledby="feature-use-cases-title">
         <div class="feature-section-heading"><p class="theme-eyebrow">{{ __('USE CASES') }}</p><h2 id="feature-use-cases-title">{{ __('Built for the way you work.') }}</h2></div>
@@ -48,9 +47,6 @@
         @if(!empty($product['integrations_note']))<p class="feature-integrations-note">{{ $copy($product['integrations_note']) }}</p>@endif
     </section>
     @endif
-=======
-    @if (!empty($product['steps']))
->>>>>>> homepage-option-one-redesign
     <section class="feature-workflow" aria-labelledby="feature-workflow-title">
         <div class="feature-section-heading"><p class="theme-eyebrow">{{ __('HOW IT WORKS') }}</p><h2 id="feature-workflow-title">{{ $copy($product['workflow_title']) }}</h2><p class="feature-workflow-description">{{ $copy($product['workflow_description']) }}</p></div>
         <div class="feature-steps">
@@ -74,19 +70,13 @@
             @endforeach
         </div>
     </section>
-<<<<<<< HEAD
     @if(!empty($product['plan_features']))
     <x-plan-availability :keys="$product['plan_features']" />
     @endif
-=======
-    @endif
-    @if (!empty($product['faq']))
->>>>>>> homepage-option-one-redesign
     <section class="feature-faq" aria-labelledby="feature-faq-title">
         <div class="feature-section-heading"><p class="theme-eyebrow">{{ __('THE SMALL DETAILS') }}</p><h2 id="feature-faq-title">{{ __('Your questions, answered.') }}</h2></div>
         <div>@foreach($product['faq'] as $faq)<details @if($loop->first) open @endif><summary>{{ $copy($faq['question']) }}<span aria-hidden="true">+</span></summary><p>{{ $copy($faq['answer']) }}</p></details>@endforeach</div>
     </section>
-    @endif
     <x-related-products :exclude="$productKey" />
     <section class="theme-final-cta"><div><h2>{{ __('Ready for your next chapter?') }}</h2><p>{{ __('Bring your ideas, channels and team together with Socialeaz.') }}</p></div><a href="{{ route('register') }}" class="theme-button theme-button-white">{{ __('Start for free') }} <span aria-hidden="true">→</span></a></section>
 </div>

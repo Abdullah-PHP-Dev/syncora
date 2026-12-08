@@ -1,10 +1,6 @@
 <?php
 
-<<<<<<< HEAD
 $products = ['content-creation' => ['workflow_title' => ['en' => 'From a blank page to a post worth sharing.', 'ar' => 'من صفحة بيضاء إلى منشور يستحق المشاركة.'],
-=======
-$socialProducts = ['content-creation' => ['workflow_title' => ['en' => 'From a blank page to a post worth sharing.', 'ar' => 'من صفحة بيضاء إلى منشور يستحق المشاركة.'],
->>>>>>> homepage-option-one-redesign
 'workflow_description' => ['en' => 'Shape your idea, add your visuals and prepare content for your channels.', 'ar' => 'صغ فكرتك وأضف تصاميمك وجهّز المحتوى لقنواتك.'],
 'icon' => 'spark',
 'color' => 'purple',
@@ -341,7 +337,6 @@ $socialProducts = ['content-creation' => ['workflow_title' => ['en' => 'From a b
 'ar' => 'استخدم أدوات إدارة الفريق لتنظيم وصول الأعضاء ومسؤولياتهم.']]],
 'visual' => 'collaboration']];
 
-<<<<<<< HEAD
 /*
  * Additions to the original seven pages: navigation group and menu text,
  * named platforms and the live plan rows (package_features keys) each page
@@ -601,6 +596,3 @@ $products += [
 ];
 
 return $products;
-=======
-return $socialProducts + require __DIR__.'/marketing-business-products.php';
->>>>>>> homepage-option-one-redesign

@@ -1,11 +1,4 @@
 @switch($visual)
-    @case('business')
-        <div class="feature-preview-heading">
-            <span class="theme-icon theme-icon-{{ $product['color'] }}">@include('front.partials.home-icon', ['icon' => $product['icon']])</span>
-            <div><strong>{{ $copy($product['title']) }}</strong><small>{{ __('home_option_one.business_suite') }}</small></div>
-        </div>
-        <img src="{{ asset('assets/images/home-theme/option-one-business-hero.webp') }}" width="1200" height="800" alt="{{ __('home_option_one.business_art_alt') }}">
-        @break
     @case('content')
         <div class="feature-preview-heading"><span class="theme-icon theme-icon-purple">@include('front.partials.home-icon', ['icon' => 'spark'])</span><div><strong>{{ __('Create something worth sharing.') }}</strong><small>{{ __('From first draft to your next post.') }}</small></div></div>
         <img src="{{ asset('assets/images/home-theme/copilot-composer.webp') }}" width="438" height="113" alt="{{ __('AI Copilot composer with Generate, Rewrite, Social ideas and Hashtags tools') }}">

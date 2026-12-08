@@ -1,11 +1,11 @@
 @php
     $products = config('marketing-products');
     $businessFeatures = [
-        'ads' => 'advertising-management',
-        'crm' => 'crm-sales',
+        'ads' => 'advertising',
+        'crm' => 'crm',
         'email' => 'email-marketing',
         'agent' => 'ai-business-agent',
-        'google' => 'google-business-website-growth',
+        'google' => 'google-growth',
     ];
     $socialFeatures = [
         'content-creation', 'ai-assistant', 'engagement', 'analytics',

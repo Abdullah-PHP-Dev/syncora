@@ -109,6 +109,11 @@ Route::group(['prefix' => LaravelLocalization::setLocale(), 'middleware' => [
             ->name('product.'.$productKey);
     }
 
+    foreach (['advertising-management' => 'advertising', 'crm-sales' => 'crm', 'google-business-website-growth' => 'google-growth'] as $alias => $productKey) {
+        Route::get('/product/'.$alias, fn () => redirect()->route('product.'.$productKey, [], 301))
+            ->name('product.'.$alias);
+    }
+
 	// The old "marketplace" product page was retired; it was still indexed,
 	// so keep the URL alive as a permanent redirect to the services page.
 	Route::get('/product', function () {
