@@ -1,0 +1,460 @@
+.home-option-subscription {
+    --subscription-soft: #f6f8ff;
+    --subscription-tint: color-mix(in srgb, var(--theme-blue) 9%, white);
+    --subscription-border: color-mix(in srgb, var(--theme-blue) 32%, var(--theme-border));
+    --subscription-shadow: color-mix(in srgb, var(--theme-blue) 12%, transparent);
+    display: grid;
+    grid-template-columns: minmax(0, 27fr) minmax(0, 45fr) minmax(0, 28fr);
+    gap: clamp(.85rem, 1.4vw, 1rem);
+    align-items: start;
+    padding-block: clamp(1rem, 3.35vw, 2.85rem) clamp(1rem, 2.75vw, 2.2rem);
+    padding-inline: clamp(0rem, 2.5vw, 2.1rem) clamp(0rem, 1.4vw, 1.1rem);
+    color: var(--theme-ink);
+}
+
+.option-subscription-plan {
+    position: relative;
+}
+
+.option-subscription-eyebrow,
+.option-subscription-badge,
+.option-subscription-saving {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .47rem;
+    min-height: 1.85rem;
+    padding: .3rem .82rem;
+    border-radius: 999px;
+    background: var(--subscription-tint);
+    color: var(--theme-blue);
+    font-size: .91rem;
+    font-weight: 750;
+    line-height: 1.23;
+}
+
+.option-subscription-badge {
+    position: absolute;
+    inset-block-start: -.95rem;
+    inset-inline-end: 1.35rem;
+    background: var(--theme-blue);
+    color: white;
+}
+
+.option-subscription-eyebrow svg,
+.option-subscription-badge svg {
+    width: 1.05rem;
+    height: 1.05rem;
+}
+
+.home-option-subscription .option-subscription-underline {
+    color: var(--theme-blue);
+}
+
+.option-subscription-arrow:dir(rtl) {
+    transform: scaleX(-1);
+}
+
+.home-option-subscription .option-subscription-underline {
+    width: 5.7rem;
+    height: .75rem;
+    margin-block: .13rem 1.15rem;
+    margin-inline-start: 26%;
+}
+
+.home-option-subscription .option-subscription-intro h2 {
+    margin: clamp(.75rem, 1.3vw, 1.12rem) 0 0;
+    font-size: clamp(1.54rem, 2.55vw, 2.22rem);
+    font-weight: 780;
+    line-height: 1.12;
+    letter-spacing: -.045em;
+}
+
+.home-option-subscription:dir(rtl) h2 {
+    letter-spacing: normal;
+}
+
+.option-subscription-intro h2 span {
+    display: block;
+    max-inline-size: 10.75ch;
+}
+
+.home-option-subscription .option-subscription-intro p,
+.home-option-subscription .option-subscription-payment p,
+.home-option-subscription .option-subscription-usage p,
+.home-option-subscription .option-subscription-plan p {
+    margin: 0;
+    color: var(--theme-muted);
+    font-size: clamp(.8rem, 1.14vw, .96rem);
+    line-height: 1.44;
+}
+
+.option-subscription-benefits,
+.option-subscription-logos {
+    display: grid;
+    gap: .65rem;
+    margin: 1.55rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.option-subscription-benefits li {
+    display: flex;
+    align-items: flex-start;
+    gap: .58rem;
+    font-size: clamp(.76rem, 1.04vw, .9rem);
+    font-weight: 650;
+    line-height: 1.38;
+}
+
+.option-subscription-check,
+.option-subscription-icon,
+.option-subscription-crown {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.65rem;
+    aspect-ratio: 1;
+    border-radius: .68rem;
+    background: var(--subscription-tint);
+    color: var(--theme-blue);
+}
+
+.option-subscription-check {
+    width: 1.28rem;
+    margin-block-start: .03rem;
+    background: none;
+}
+
+.option-subscription-crown {
+    width: clamp(2.65rem, 4vw, 3.3rem);
+    border-radius: .85rem;
+    background: #fff5db;
+    color: #f3a400;
+}
+
+.option-subscription-icon svg,
+.option-subscription-check svg,
+.option-subscription-crown svg {
+    width: 57%;
+    height: 57%;
+}
+
+.option-subscription-check svg {
+    width: 100%;
+    height: 100%;
+}
+
+.option-subscription-plan,
+.option-subscription-payment,
+.option-subscription-usage {
+    min-width: 0;
+    border: 1px solid var(--theme-border);
+    border-radius: clamp(.85rem, 1.6vw, 1.3rem);
+    background: white;
+    box-shadow: 0 .15rem .45rem color-mix(in srgb, var(--theme-ink) 6%, transparent);
+}
+
+.option-subscription-plan {
+    container: subscription-plan / inline-size;
+    display: grid;
+    gap: clamp(.85rem, 2vw, 1.38rem);
+    padding: clamp(.85rem, 1.7vw, 1.25rem);
+    border-color: var(--subscription-border);
+    box-shadow: 0 .42rem 1.24rem var(--subscription-shadow);
+}
+
+.option-subscription-plan-heading,
+.option-subscription-payment header,
+.option-subscription-usage {
+    display: flex;
+    align-items: flex-start;
+    gap: clamp(.55rem, 1.08vw, .9rem);
+}
+
+.option-subscription-plan-heading {
+    align-items: center;
+}
+
+.home-option-subscription .option-subscription-plan-heading h3 {
+    margin: 0 0 .16rem;
+    font-size: clamp(1.14rem, 1.65vw, 1.43rem);
+    font-weight: 750;
+    line-height: 1.2;
+}
+
+.option-subscription-plan-heading p bdi {
+    font-weight: 700;
+}
+
+.option-subscription-plan-top,
+.option-subscription-plan-body {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .55rem .65rem;
+    padding-inline: clamp(0rem, .7vw, .62rem);
+}
+
+.option-subscription-period {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    flex: 1 1 11rem;
+    max-width: 15rem;
+    min-width: 0;
+    padding: .07rem;
+    border: 1px solid var(--theme-border);
+    border-radius: 999px;
+    background: var(--subscription-soft);
+    text-align: center;
+}
+
+.option-subscription-period a {
+    padding: .54rem .44rem;
+    border-radius: 999px;
+    color: var(--theme-muted);
+    font-size: clamp(.76rem, 1.13vw, 1rem);
+    font-weight: 750;
+    line-height: 1.15;
+}
+
+.option-subscription-period .is-selected {
+    background: var(--theme-blue);
+    color: white;
+}
+
+.option-subscription-saving {
+    min-height: 1.64rem;
+    background: #eafaf2;
+    color: #08754c;
+    font-size: clamp(.69rem, 1vw, .87rem);
+}
+
+.option-subscription-saving[hidden] {
+    display: inline-flex;
+    visibility: hidden;
+}
+
+.option-subscription-plan-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+}
+
+.option-subscription-plan-price {
+    container-type: inline-size;
+}
+
+.option-subscription-rate {
+    display: flex;
+    align-items: baseline;
+    gap: .22rem .3rem;
+    font-size: clamp(.81rem, 1.2vw, 1.15rem);
+    font-weight: 750;
+    line-height: 1.13;
+    white-space: nowrap;
+}
+
+.option-subscription-rate bdi {
+    font-size: clamp(1.55rem, 3.25vw, 2.82rem);
+    font-size: clamp(1.2rem, calc((100cqi - 3.65rem) / 5.05), 2.82rem);
+    font-weight: 790;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.04em;
+}
+
+.home-option-subscription .option-subscription-billing-note {
+    display: grid;
+    margin: .3rem 0 0;
+}
+
+.option-subscription-billing-note > span {
+    grid-area: 1 / 1;
+}
+
+.option-subscription-note-size {
+    visibility: hidden;
+}
+
+.option-subscription-manage.theme-button-primary {
+    min-height: 2.7rem;
+    padding: .61rem 1.05rem;
+    border-color: var(--theme-blue);
+    border-radius: 999px;
+    background: var(--theme-blue);
+    box-shadow: none;
+    font-size: clamp(.79rem, 1.12vw, .93rem);
+    white-space: normal;
+    text-align: center;
+}
+
+.option-subscription-arrow {
+    display: inline-block;
+}
+
+@container subscription-plan (max-width: 22rem) {
+    .option-subscription-plan-body {
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: start;
+    }
+
+    .option-subscription-plan-price {
+        width: 100%;
+    }
+}
+
+.option-subscription-allowances {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    margin: 0;
+    padding: .98rem .14rem;
+    border-radius: .9rem;
+    background: var(--subscription-soft);
+}
+
+.option-subscription-allowances:empty {
+    display: none;
+}
+
+.option-subscription-allowances > div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .2rem;
+    min-width: 0;
+    padding-inline: .27rem;
+    text-align: center;
+}
+
+.option-subscription-allowances > div + div {
+    border-inline-start: 1px solid var(--subscription-border);
+}
+
+.option-subscription-allowances dt {
+    display: contents;
+}
+
+.option-subscription-allowances dt > span:last-child {
+    order: 2;
+    max-width: 10ch;
+    color: var(--theme-muted);
+    font-size: clamp(.66rem, 1vw, .91rem);
+    line-height: 1.22;
+}
+
+.option-subscription-allowances .option-subscription-icon {
+    width: clamp(1.9rem, 3.35vw, 2.42rem);
+    margin-block-end: .15rem;
+}
+
+.option-subscription-allowances dd {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .13rem;
+    margin: 0;
+    font-size: clamp(1.18rem, 2.1vw, 1.82rem);
+    font-weight: 780;
+    line-height: 1.14;
+}
+
+.option-subscription-allowances dd small {
+    color: var(--theme-muted);
+    font-size: .62rem;
+    font-weight: 580;
+}
+
+.option-subscription-payment-column {
+    display: grid;
+    gap: clamp(.72rem, 1.66vw, 1.23rem);
+}
+
+.option-subscription-payment,
+.option-subscription-usage {
+    padding: clamp(.72rem, 1.45vw, 1.18rem);
+}
+
+.home-option-subscription .option-subscription-payment h3 {
+    margin: 0 0 .2rem;
+    font-size: clamp(1rem, 1.45vw, 1.24rem);
+    font-weight: 750;
+    line-height: 1.2;
+}
+
+.home-option-subscription .option-subscription-payment p,
+.home-option-subscription .option-subscription-usage p {
+    font-size: clamp(.76rem, 1.05vw, .89rem);
+}
+
+.option-subscription-usage {
+    align-items: center;
+}
+
+.home-option-subscription .option-subscription-usage p {
+    font-size: clamp(.76rem, 1vw, .85rem);
+}
+
+.option-subscription-logos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .64rem .75rem;
+    margin-block-start: .92rem;
+    margin-inline: .38rem;
+}
+
+.option-subscription-logos li {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    min-height: clamp(2.65rem, 4.35vw, 3.65rem);
+    padding: .36rem;
+    border: 1px solid var(--theme-border);
+    border-radius: .67rem;
+    background: white;
+}
+
+.option-subscription-logos img {
+    width: clamp(3.05rem, 5.8vw, 5.7rem);
+    height: clamp(1.65rem, 2.85vw, 2.25rem);
+    object-fit: contain;
+}
+
+.option-subscription-logos .option-subscription-card-logos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .32rem;
+}
+
+.option-subscription-card-logos img {
+    width: min(100%, 2.55rem);
+    height: 1.4rem;
+}
+
+.option-subscription-payment-soon small {
+    color: var(--theme-muted);
+    font-size: .64rem;
+    line-height: 1.2;
+    text-align: center;
+}
+
+@media (max-width: 56rem) {
+    .home-option-subscription {
+        grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+        row-gap: 1.6rem;
+    }
+
+    .option-subscription-intro {
+        grid-column: 1 / -1;
+    }
+
+}
+
+@media (max-width: 38rem) {
+    .home-option-subscription {
+        grid-template-columns: minmax(0, 1fr);
+        padding-inline: 0;
+    }
+
+    .option-subscription-benefits {
+        margin-block-start: .9rem;
+    }
+}

@@ -88,6 +88,7 @@ Route::group(['prefix' => LaravelLocalization::setLocale(), 'middleware' => [
 	*/
 
 	Route::get('/', \App\Http\Controllers\Front\HomeController::class)->name('home');
+    Route::get('/home-option-1', [\App\Http\Controllers\Front\HomeController::class, 'optionOne'])->name('home.option-one');
     Route::view('/services', 'front.pages.services')->name('services');
 	// Retired homepage designs: they were served as indexable 200 duplicates
 	// of the homepage, so send them (and the older /amber alias, in one hop)
