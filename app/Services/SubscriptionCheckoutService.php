@@ -47,7 +47,7 @@ class SubscriptionCheckoutService
             $currentBundle = Bundle::whereKey($bundle->id)->lockForUpdate()->firstOrFail();
             $bundle->setRawAttributes($currentBundle->getAttributes(), true);
             app(SubscriptionChangePolicy::class)->assertCanSelect($owner, $bundle);
-            $quote = $this->coupons->quote($user, $bundle, $cycle, $code, $gateway ?? $method, true);
+            $quote = $this->coupons->quote($user, $bundle, $cycle, $code, $method ?? $method, true);
             if ($expectedTotal !== null && CouponService::minor($quote['total']) !== CouponService::minor($expectedTotal)) {
                 throw ValidationException::withMessages(['coupon_code' => __('coupons.price_changed')]);
             }
