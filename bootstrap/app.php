@@ -127,6 +127,15 @@ return tap(
             // External Contacts & Campaigns: resumes stalled imports, starts scheduled campaigns and
             // sends at the configured rate. Sends nothing while OUTREACH_SENDING_ENABLED is false.
             $schedule->command('outreach:run')->everyMinute()->withoutOverlapping(10)->onOneServer();
+            // Queue workers started by the scheduler (no daemon needed): each minute a worker drains the
+            // queue and exits; a long job keeps running and the next start is skipped until it finishes
+            // (lock longer than the 15-minute job timeout). New code is picked up automatically.
+            foreach (['outreach', 'engagement'] as $module) {
+                if (config($module.'.scheduled_worker')) {
+                    $schedule->command('queue:work --queue='.config($module.'.queue').' --stop-when-empty --max-time=55 --tries=1 --timeout=900')
+                        ->name($module.'-queue-worker')->everyMinute()->withoutOverlapping(20)->onOneServer()->runInBackground();
+                }
+            }
             $schedule->command('notifications:prune')->dailyAt('03:40')->withoutOverlapping(60)->onOneServer();
 
             // Google Suite: warm GA4 / Search Console reports per workspace
