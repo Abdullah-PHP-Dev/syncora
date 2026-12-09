@@ -80,6 +80,8 @@ return tap(
                 'n/unsubscribe',
                 // Platform Engagement one-click unsubscribe (signed URL, RFC 8058).
                 'engagement/unsubscribe/*',
+                // External outreach one-click unsubscribe (signed URL, RFC 8058).
+                'outreach/unsubscribe/*',
             ]);
         })
         ->withSchedule(function (Schedule $schedule) {
@@ -122,6 +124,9 @@ return tap(
             // Platform Engagement campaigns (config/engagement.php): starts due runs once per period,
             // sends at the configured rate. Duplicates are stopped by unique keys, so overlaps are harmless.
             $schedule->command('engagement:run')->everyMinute()->withoutOverlapping(10)->onOneServer();
+            // External Contacts & Campaigns: resumes stalled imports, starts scheduled campaigns and
+            // sends at the configured rate. Sends nothing while OUTREACH_SENDING_ENABLED is false.
+            $schedule->command('outreach:run')->everyMinute()->withoutOverlapping(10)->onOneServer();
             $schedule->command('notifications:prune')->dailyAt('03:40')->withoutOverlapping(60)->onOneServer();
 
             // Google Suite: warm GA4 / Search Console reports per workspace

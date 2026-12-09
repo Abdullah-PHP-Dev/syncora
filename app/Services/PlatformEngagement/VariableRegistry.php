@@ -50,6 +50,19 @@ class VariableRegistry
         'unsubscribe_url' => 'signed link',
     ];
 
+    /**
+     * Contact fields for External Contacts & Campaigns (imported business contacts). In a
+     * registered-user campaign, name and email are the person's own; website, phone and
+     * location are empty (blocks using them can be hidden with "show only if").
+     */
+    public const EXTERNAL = [
+        'name' => 'external_contacts.name (registered users: users.name)',
+        'email' => 'external_contacts.email (registered users: users.email)',
+        'website' => 'external_contacts.website',
+        'phone' => 'external_contacts.phone',
+        'location' => 'external_contacts.location',
+    ];
+
     public const SAMPLE = [
         'user_name' => 'Sara Ahmed', 'first_name' => 'Sara', 'user_email' => 'sara@example.com', 'workspace_name' => 'Acme Trading',
         'organization_name' => 'Acme Trading Co.', 'subscription_plan' => 'Pro', 'subscription_status' => 'Active', 'subscription_expiry' => '31 Dec 2026',
@@ -62,7 +75,7 @@ class VariableRegistry
 
     public function names(): array
     {
-        return array_merge(array_keys(self::GENERAL), array_keys($this->report->definitions()));
+        return array_merge(array_keys(self::GENERAL), array_keys(self::EXTERNAL), array_keys($this->report->definitions()));
     }
 
     /** For the editor's variable panel (same shape as the transactional editor); business figures are the "event" group. */
@@ -82,13 +95,14 @@ class VariableRegistry
         $rows = [];
         foreach ($this->names() as $name) {
             $isBusiness = isset($business[$name]);
+            $isExternal = isset(self::EXTERNAL[$name]);
             $rows[] = [
-                'name' => $name, 'token' => '{{ '.$name.' }}', 'group' => $isBusiness ? 'business' : 'general',
+                'name' => $name, 'token' => '{{ '.$name.' }}', 'group' => $isBusiness ? 'business' : ($isExternal ? 'external' : 'general'),
                 'label' => Lang::has('engagement.variables.'.$name) ? __('engagement.variables.'.$name) : $name,
                 'description' => Lang::has('engagement.variable_help.'.$name) ? __('engagement.variable_help.'.$name) : (Lang::has('engagement.variables.'.$name) ? __('engagement.variables.'.$name) : $name),
                 'example' => $samples[$name] ?? '',
-                'source' => $isBusiness ? $business[$name]['source'] : self::GENERAL[$name],
-                'availability' => $isBusiness ? ($business[$name]['available'] ? $business[$name]['availability'] : 'unavailable') : 'all',
+                'source' => $isBusiness ? $business[$name]['source'] : ($isExternal ? self::EXTERNAL[$name] : self::GENERAL[$name]),
+                'availability' => $isBusiness ? ($business[$name]['available'] ? $business[$name]['availability'] : 'unavailable') : ($isExternal && ! in_array($name, ['name', 'email'], true) ? 'external_contacts' : 'all'),
                 'permission' => $isBusiness ? 'owner' : (in_array($name, ['preferences_url', 'unsubscribe_url'], true) ? 'recipient' : 'all'),
             ];
         }
@@ -103,7 +117,7 @@ class VariableRegistry
 
         $business = array_map(fn ($d) => $d['sample'], $this->report->definitions());
 
-        return array_merge($this->general($locale, $at), self::SAMPLE, $business, [
+        return array_merge($this->general($locale, $at), self::SAMPLE, \App\Services\Outreach\OutreachRenderer::SAMPLE, $business, [
             'report_period_label' => $at->subMonthNoOverflow()->locale($locale)->translatedFormat('F Y'),
             'subscription_status' => __('engagement.plan_status.active', [], $locale),
             'subscription_expiry' => $at->addMonth()->locale($locale)->translatedFormat('j F Y'),
@@ -133,6 +147,8 @@ class VariableRegistry
             'preferences_url' => PreferenceService::preferencesUrl($person),
             'unsubscribe_url' => $campaign->category ? PreferenceService::unsubscribeUrl($person, $campaign->category) : '',
             'days_inactive' => $lastActive ? (string) (int) $lastActive->diffInDays(now(), true) : '',
+            // External-contact fields: a registered user has a name and email; the rest stay empty.
+            'name' => $name, 'email' => (string) $person->email, 'website' => '', 'phone' => '', 'location' => '',
         ], $this->report->values($person, $campaign, $occurrence, $locale));
         // Rule-based; CampaignRunner swaps in the AI text for campaigns that enable it.
         $values['recommendation'] = $this->recommendations->text($values, $locale);

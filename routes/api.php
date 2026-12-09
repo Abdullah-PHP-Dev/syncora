@@ -183,6 +183,10 @@ Route::get('/user', function (Request $request) {
     // own signing key - never the customers' Email Marketing webhook above. Off unless configured.
     Route::post('/webhooks/engagement/sendgrid', [\App\Http\Controllers\Api\PlatformEngagement\EngagementWebhookController::class, 'sendgrid'])
         ->middleware('throttle:engagement-webhook')->name('engagement.webhooks.sendgrid');
+
+    // External Contacts & Campaigns: its own SendGrid stream and signing key. Off unless configured.
+    Route::post('/webhooks/outreach/sendgrid', [\App\Http\Controllers\Api\Outreach\OutreachWebhookController::class, 'sendgrid'])
+        ->middleware('throttle:engagement-webhook')->name('outreach.webhooks.sendgrid');
 // });
 
 // CRM lead capture for website forms / form tools (token = workspace secret; see CRM settings).

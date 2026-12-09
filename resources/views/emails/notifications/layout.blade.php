@@ -135,6 +135,10 @@
             @if($unsubscribe_url) · <a href="{{ $unsubscribe_url }}" style="color:#8A90A2;">{{ __('notifications.ui.unsubscribe') }}</a>@endif
             </p>
         @endif
+        {{-- External outreach (no notification category): why they got it + the unsubscribe link. --}}
+        @if(! $category && ! empty($outreach_reason))
+            <p style="margin:0 0 6px;">{{ $outreach_reason }}@if($unsubscribe_url) · <a href="{{ $unsubscribe_url }}" style="color:#8A90A2;">{{ __('notifications.ui.unsubscribe') }}</a>@endif</p>
+        @endif
         @php
             $socials = array_filter($brand['social'] ?? [], fn ($u) => is_string($u) && preg_match('#^https?://#', $u));
         @endphp

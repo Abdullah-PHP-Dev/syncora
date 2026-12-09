@@ -33,6 +33,12 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Support\Facades\Gate::define('manage-platform-engagement', fn ($user) => $user->hasRole('admin'));
         \Illuminate\Support\Facades\RateLimiter::for('engagement-test', fn ($request) => \Illuminate\Cache\RateLimiting\Limit::perMinute(10)->by('eng-test:'.$request->user()?->id));
         \Illuminate\Support\Facades\RateLimiter::for('engagement-public', fn ($request) => \Illuminate\Cache\RateLimiting\Limit::perMinute(30)->by('eng-public:'.$request->ip()));
+        // External Contacts & Campaigns: granular abilities, all held by the platform administrator. To
+        // delegate one, give a staff member the Spatie permission of the same name (e.g. "outreach.import").
+        foreach (['outreach.view', 'outreach.import', 'outreach.manage', 'outreach.export', 'outreach.campaigns', 'outreach.analytics'] as $ability) {
+            \Illuminate\Support\Facades\Gate::define($ability, fn ($user) => $user->hasRole('admin') || rescue(fn () => $user->hasPermissionTo($ability), false, false));
+        }
+        \Illuminate\Support\Facades\RateLimiter::for('outreach-test', fn ($request) => \Illuminate\Cache\RateLimiting\Limit::perMinute(10)->by('out-test:'.$request->user()?->id));
         \Illuminate\Support\Facades\RateLimiter::for('engagement-webhook', fn ($request) => \Illuminate\Cache\RateLimiting\Limit::perMinute(600)->by('eng-webhook:'.$request->ip()));
 
         // CRM: link new Inbox conversations from known handles (see the class).
