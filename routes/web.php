@@ -64,6 +64,13 @@ Route::middleware('throttle:engagement-public')->withoutMiddleware([\App\Http\Mi
         ->whereNumber('user')->where('category', '[a-z][a-z0-9_]*')->name('engagement.unsubscribe');
 });
 
+// External Contacts & Campaigns unsubscribe (signed per email, no sign-in, outside the locale prefix).
+// The POST is RFC 8058 one-click (CSRF-exempt in bootstrap/app.php).
+Route::middleware('throttle:engagement-public')->withoutMiddleware([\App\Http\Middleware\UseSellerWorkspace::class])->group(function () {
+    Route::match(['get', 'post'], '/outreach/unsubscribe/{delivery}', [\App\Http\Controllers\OutreachUnsubscribeController::class, 'handle'])
+        ->whereNumber('delivery')->name('outreach.unsubscribe');
+});
+
 // All providers use the same unlocalized URL, including browser POST returns.
 Route::match(['get', 'post'], '/callback/payment', \App\Http\Controllers\Payments\PaymentCallbackController::class)
     ->withoutMiddleware([\App\Http\Middleware\UseSellerWorkspace::class])
@@ -409,6 +416,52 @@ Route::group(['prefix' => LaravelLocalization::setLocale(), 'middleware' => [
 
 					Route::get('settings', [$E.'SettingsController', 'show'])->name('settings');
 					Route::put('settings', [$E.'SettingsController', 'update'])->name('settings.update');
+				});
+
+				// EXTERNAL CONTACTS & CAMPAIGNS - business contacts imported from Excel/CSV and the outreach
+				// campaigns sent to them. Separate from registered users (Platform Engagement), transactional
+				// email and customers' Email Marketing. role:admin plus a granular outreach.* gate per action.
+				Route::prefix('outreach')->name('outreach.')->middleware('can:outreach.view')->group(function () {
+					$O = 'App\\Http\\Controllers\\Admin\\Outreach\\';
+					Route::get('/', $O.'OverviewController')->name('overview');
+
+					Route::get('contacts', [$O.'ContactController', 'index'])->name('contacts.index');
+					Route::post('contacts', [$O.'ContactController', 'store'])->middleware('can:outreach.manage')->name('contacts.store');
+					Route::get('contacts/export', [$O.'ContactController', 'export'])->middleware(['can:outreach.export', 'throttle:10,1'])->name('contacts.export');
+					Route::post('contacts/bulk', [$O.'ContactController', 'bulk'])->middleware('can:outreach.manage')->name('contacts.bulk');
+					Route::get('contacts/{contact}', [$O.'ContactController', 'show'])->whereNumber('contact')->name('contacts.show');
+					Route::put('contacts/{contact}', [$O.'ContactController', 'update'])->whereNumber('contact')->middleware('can:outreach.manage')->name('contacts.update');
+					Route::delete('contacts/{contact}', [$O.'ContactController', 'destroy'])->whereNumber('contact')->middleware('can:outreach.manage')->name('contacts.destroy');
+					Route::post('contacts/{contact}/suppression', [$O.'ContactController', 'suppression'])->whereNumber('contact')->middleware('can:outreach.manage')->name('contacts.suppression');
+
+					Route::get('lists', [$O.'ListController', 'index'])->name('lists.index');
+					Route::post('lists', [$O.'ListController', 'store'])->middleware('can:outreach.manage')->name('lists.store');
+					Route::put('lists/{list}', [$O.'ListController', 'update'])->whereNumber('list')->middleware('can:outreach.manage')->name('lists.update');
+					Route::delete('lists/{list}', [$O.'ListController', 'destroy'])->whereNumber('list')->middleware('can:outreach.manage')->name('lists.destroy');
+
+					Route::get('imports', [$O.'ImportController', 'index'])->name('imports.index');
+					Route::post('imports', [$O.'ImportController', 'store'])->middleware(['can:outreach.import', 'throttle:20,1'])->name('imports.store');
+					Route::get('imports/{import}', [$O.'ImportController', 'show'])->whereNumber('import')->name('imports.show');
+					Route::get('imports/{import}/status', [$O.'ImportController', 'status'])->whereNumber('import')->name('imports.status');
+					Route::get('imports/{import}/report', [$O.'ImportController', 'report'])->whereNumber('import')->middleware('can:outreach.export')->name('imports.report');
+					foreach (['remap', 'confirm', 'cancel', 'resume'] as $action) {
+						Route::post('imports/{import}/'.$action, [$O.'ImportController', $action])->whereNumber('import')->middleware('can:outreach.import')->name('imports.'.$action);
+					}
+
+					Route::get('campaigns', [$O.'CampaignController', 'index'])->name('campaigns.index');
+					Route::get('campaigns/create', [$O.'CampaignController', 'create'])->middleware('can:outreach.campaigns')->name('campaigns.create');
+					Route::post('campaigns', [$O.'CampaignController', 'store'])->middleware('can:outreach.campaigns')->name('campaigns.store');
+					Route::post('campaigns/estimate', [$O.'CampaignController', 'estimate'])->middleware(['can:outreach.campaigns', 'throttle:60,1'])->name('campaigns.estimate');
+					Route::get('campaigns/{campaign}', [$O.'CampaignController', 'show'])->whereNumber('campaign')->name('campaigns.show');
+					Route::get('campaigns/{campaign}/edit', [$O.'CampaignController', 'edit'])->whereNumber('campaign')->middleware('can:outreach.campaigns')->name('campaigns.edit');
+					Route::put('campaigns/{campaign}', [$O.'CampaignController', 'update'])->whereNumber('campaign')->middleware('can:outreach.campaigns')->name('campaigns.update');
+					Route::delete('campaigns/{campaign}', [$O.'CampaignController', 'destroy'])->whereNumber('campaign')->middleware('can:outreach.campaigns')->name('campaigns.destroy');
+					Route::get('campaigns/{campaign}/preview', [$O.'CampaignController', 'preview'])->whereNumber('campaign')->name('campaigns.preview');
+					Route::get('campaigns/{campaign}/recipients', [$O.'CampaignController', 'recipients'])->whereNumber('campaign')->middleware('can:outreach.analytics')->name('campaigns.recipients');
+					Route::post('campaigns/{campaign}/test', [$O.'CampaignController', 'test'])->whereNumber('campaign')->middleware(['can:outreach.campaigns', 'throttle:outreach-test'])->name('campaigns.test');
+					foreach (['launch', 'unschedule', 'pause', 'resume', 'cancel', 'duplicate'] as $action) {
+						Route::post('campaigns/{campaign}/'.$action, [$O.'CampaignController', $action])->whereNumber('campaign')->middleware('can:outreach.campaigns')->name('campaigns.'.$action);
+					}
 				});
 			});
 

@@ -183,6 +183,7 @@ return [
         'report_period_label' => 'Report period (e.g. November 2026)',
         'posts_published' => 'Posts published', 'scheduled_posts' => 'Posts scheduled', 'total_engagements' => 'Engagements', 'total_views' => 'Views', 'total_reach' => 'Reach',
         'connected_accounts' => 'Connected accounts', 'leads_generated' => 'New leads', 'deals_created' => 'Deals created', 'deals_won' => 'Deals won', 'deals_won_value' => 'Value of deals won',
+        'name' => 'Contact name (external contacts; registered users: their name)', 'email' => 'Contact email', 'website' => 'Contact website (external contacts)', 'phone' => 'Contact phone (external contacts)', 'location' => 'Contact location (external contacts)',
         'open_deals' => 'Open deals', 'crm_activities_completed' => 'CRM activities completed', 'crm_tasks_due' => 'CRM tasks due in the next 7 days', 'crm_updates' => 'CRM activity (leads + deals + completed activities)',
 
     ],
@@ -210,7 +211,7 @@ return [
     'registry' => [
         'title' => 'Variable registry', 'intro' => 'Every variable a template may use. Business figures are read from the recipient\'s own accounts only (themselves and the workspaces they own); team members and anyone else get empty values. Nothing is estimated.',
         'variable' => 'Variable', 'description' => 'Description', 'example' => 'Example', 'source' => 'Data source', 'availability' => 'Availability', 'permission' => 'Who sees a value',
-        'availabilities' => ['all' => 'Always', 'synced' => 'When the platforms report it', 'crm' => 'From the CRM', 'unavailable' => 'Not available here'],
+        'availabilities' => ['all' => 'Always', 'synced' => 'When the platforms report it', 'crm' => 'From the CRM', 'external_contacts' => 'External contacts only', 'unavailable' => 'Not available here'],
         'permissions' => ['all' => 'Every recipient', 'recipient' => 'The recipient (signed for them)', 'owner' => 'Account owners - their own accounts only'],
     ],
     'analytics' => [

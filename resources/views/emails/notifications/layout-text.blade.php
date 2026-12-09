@@ -34,6 +34,8 @@
 @if(!empty($footer_custom)){{ $footer_custom }}
 @endif
 {{ __('notifications.ui.need_help') }} {{ ($brand ?? \App\Services\PlatformEmails\EmailBranding::get())['support_email'] }}
+@if(! $category && ! empty($outreach_reason)){{ $outreach_reason }}
+@endif
 @if($category){{ $workspace ? __('notifications.ui.why_workspace', ['category' => $category, 'workspace' => $workspace]) : __('notifications.ui.why', ['category' => $category]) }}
 @endif
 @if($manage_url){{ __('notifications.ui.manage') }}: {{ $manage_url }}
