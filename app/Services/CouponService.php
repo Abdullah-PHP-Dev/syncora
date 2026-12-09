@@ -55,7 +55,8 @@ class CouponService
                 $this->deny('ineligible');
             }
             if ($coupon->payment_methods && (! $method || ! in_array($method, $coupon->payment_methods, true))) {
-                $this->deny('payment_method');
+                dd($method, $coupon->payment_methods);
+				$this->deny('payment_method');
             }
             if ($subtotal <= 0 || $subtotal < self::minor($coupon->minimum_amount)) {
                 $this->deny('minimum');
