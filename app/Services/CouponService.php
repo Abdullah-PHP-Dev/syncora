@@ -51,13 +51,13 @@ class CouponService
             if ($coupon->bundle_ids && ! in_array($bundle->id, $coupon->bundle_ids)) {
                 $this->deny('ineligible');
             }
-            if ($coupon->seller_ids && ! in_array($user->id, $coupon->seller_ids)) {
+            /*if ($coupon->seller_ids && ! in_array($user->id, $coupon->seller_ids)) {
                 $this->deny('ineligible');
             }
             if ($coupon->payment_methods && (! $method || ! in_array($method, $coupon->payment_methods, true))) {
-                dd($method, $coupon->payment_methods);
+
 				$this->deny('payment_method');
-            }
+            }*/
             if ($subtotal <= 0 || $subtotal < self::minor($coupon->minimum_amount)) {
                 $this->deny('minimum');
             }
