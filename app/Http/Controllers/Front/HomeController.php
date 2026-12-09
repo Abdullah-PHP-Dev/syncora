@@ -9,7 +9,7 @@ class HomeController extends Controller
 {
     public function __invoke(PackagePresentationService $presentation)
     {
-        return $this->render('front.pages.home_modern', $presentation);
+        return $this->render('front.pages.home_option_one', $presentation);
     }
 
     public function optionOne(PackagePresentationService $presentation)
