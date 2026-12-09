@@ -39,7 +39,9 @@ class ContactImporter
             'file_size' => (int) $file->getSize(), 'status' => 'analyzing', 'created_by' => $by->id,
         ]);
         $this->audit->log($by, $import, 'import_uploaded', ['file' => $import->file_name, 'size' => $import->file_size]);
-        AnalyzeContactImport::dispatch($import->id)->onQueue(config('outreach.queue'));
+        if (self::queued()) {
+            AnalyzeContactImport::dispatch($import->id)->onQueue(config('outreach.queue'));
+        }
 
         return $import;
     }
@@ -61,19 +63,28 @@ class ContactImporter
         if (count($clean) !== count(array_unique($clean))) {
             throw ValidationException::withMessages(['mapping' => __('outreach.imports.errors.column_twice')]);
         }
-        $import->forceFill(['mapping' => $clean, 'status' => 'analyzing', 'error' => null])->save();
+        // keep_mapping tells the analysis to use this mapping rather than detect one again.
+        $import->forceFill(['mapping' => $clean, 'status' => 'analyzing', 'error' => null, 'heartbeat_at' => null,
+            'options' => ['keep_mapping' => true]])->save();
         $this->audit->log($by, $import, 'import_remapped', ['mapping' => $clean]);
-        AnalyzeContactImport::dispatch($import->id, true)->onQueue(config('outreach.queue'));
+        if (self::queued()) {
+            AnalyzeContactImport::dispatch($import->id, true)->onQueue(config('outreach.queue'));
+        }
     }
 
     // ── 2. Analysis (job) ────────────────────────────────────────────────────
 
     public function analyze(int $importId, bool $keepMapping = false): void
     {
-        $import = ExternalContactImport::find($importId);
-        if (! $import || $import->status !== 'analyzing') {
+        // Claim: one analysis at a time per import (a stale claim is taken over).
+        $claimed = ExternalContactImport::whereKey($importId)->where('status', 'analyzing')
+            ->where(fn ($q) => $q->whereNull('heartbeat_at')->orWhere('heartbeat_at', '<', now()->subMinutes(30)))
+            ->update(['heartbeat_at' => now(), 'updated_at' => now()]);
+        $import = $claimed ? ExternalContactImport::find($importId) : null;
+        if (! $import) {
             return;
         }
+        $keepMapping = $keepMapping || ! empty($import->options['keep_mapping']);
         try {
             $this->stage($import, $keepMapping);
         } catch (\Throwable $e) {
@@ -140,7 +151,7 @@ class ContactImporter
             'valid_rows' => (int) ($counts['valid'] ?? 0), 'invalid_rows' => (int) ($counts['invalid'] ?? 0),
             'duplicate_rows' => (int) ($counts['duplicate'] ?? 0), 'existing_rows' => (int) ($counts['existing'] ?? 0),
             'suppressed_rows' => (int) ($counts['suppressed'] ?? 0), 'registered_rows' => (int) ($counts['registered'] ?? 0),
-            'imported_rows' => 0, 'updated_rows' => 0, 'skipped_rows' => 0, 'cursor' => 0,
+            'imported_rows' => 0, 'updated_rows' => 0, 'skipped_rows' => 0, 'cursor' => 0, 'options' => null, 'heartbeat_at' => null,
         ])->save();
     }
 
@@ -190,7 +201,9 @@ class ContactImporter
         ]);
         abort_unless($moved, 422, __('outreach.imports.errors.not_previewed'));
         $this->audit->log($by, $import, 'import_confirmed', ['list' => $listId, 'legal_basis' => $options['legal_basis'], 'consent_source' => $options['consent_source']]);
-        ProcessContactImport::dispatch($import->id)->onQueue(config('outreach.queue'));
+        if (self::queued()) {
+            ProcessContactImport::dispatch($import->id)->onQueue(config('outreach.queue'));
+        }
     }
 
     public function cancel(ExternalContactImport $import, User $by): void
@@ -204,8 +217,8 @@ class ContactImporter
 
     // ── 4. Processing (job, chunked and resumable) ───────────────────────────
 
-    /** @return bool true when more rows remain (the caller dispatches the next job) */
-    public function process(int $importId): bool
+    /** @return bool true when more rows remain (the caller dispatches the next job / the next cron run continues) */
+    public function process(int $importId, ?float $deadline = null): bool
     {
         // Claim: queued → processing, or take over a processing import whose worker went quiet.
         $claimed = ExternalContactImport::whereKey($importId)->where(fn ($q) => $q->where('status', 'queued')
@@ -216,7 +229,7 @@ class ContactImporter
         }
         $import = ExternalContactImport::findOrFail($importId);
         $options = (array) $import->options;
-        $deadline = microtime(true) + (int) config('outreach.import.job_budget_seconds');
+        $deadline ??= microtime(true) + (int) config('outreach.import.job_budget_seconds');
         $chunk = (int) config('outreach.import.chunk');
 
         try {
@@ -303,9 +316,46 @@ class ContactImporter
         $this->audit->log(null, $import, 'import_completed', ['imported' => $import->imported_rows, 'updated' => $import->updated_rows, 'skipped' => $import->skipped_rows]);
     }
 
-    /** Imports whose worker died (or that were handed over) are continued by the scheduler. */
+    public static function queued(): bool
+    {
+        return config('outreach.processing') === 'queue';
+    }
+
+    /**
+     * Cron mode: analyze uploaded files, then import confirmed ones, until the deadline. Anything not
+     * finished is continued by the next run (imports resume from their saved cursor).
+     *
+     * @return array{analyzed: int, processed: int}
+     */
+    public function runPending(float $deadline): array
+    {
+        $done = ['analyzed' => 0, 'processed' => 0];
+        foreach (ExternalContactImport::where('status', 'analyzing')->orderBy('id')->limit(20)->pluck('id') as $id) {
+            if (microtime(true) >= $deadline) {
+                return $done;
+            }
+            $this->analyze($id);
+            $done['analyzed']++;
+        }
+        foreach (ExternalContactImport::whereIn('status', ['queued', 'processing'])->orderBy('id')->limit(20)->pluck('id') as $id) {
+            if (microtime(true) >= $deadline) {
+                break;
+            }
+            // A "processing" import is only taken over once its claim is stale (process() checks).
+            ExternalContactImport::whereKey($id)->where('status', 'queued')->update(['heartbeat_at' => null]);
+            $this->process($id, $deadline);
+            $done['processed']++;
+        }
+
+        return $done;
+    }
+
+    /** Queue mode: imports whose worker died (or that were handed over) are continued by the scheduler. */
     public function resumeStale(): int
     {
+        if (! self::queued()) {
+            return 0;
+        }
         $ids = ExternalContactImport::whereIn('status', ['queued', 'processing'])
             ->where('heartbeat_at', '<', now()->subMinutes((int) config('outreach.import.stale_minutes')))->limit(20)->pluck('id');
         foreach ($ids as $id) {

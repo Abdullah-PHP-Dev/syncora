@@ -88,7 +88,9 @@ class ImportController extends Controller
     {
         abort_unless(in_array($import->status, ['queued', 'processing'], true), 422);
         $import->forceFill(['heartbeat_at' => now()->subHour(), 'status' => 'queued'])->save();
-        ProcessContactImport::dispatch($import->id)->onQueue(config('outreach.queue'));
+        if (ContactImporter::queued()) {
+            ProcessContactImport::dispatch($import->id)->onQueue(config('outreach.queue'));
+        }
 
         return back()->with('success', __('outreach.imports.resumed'));
     }

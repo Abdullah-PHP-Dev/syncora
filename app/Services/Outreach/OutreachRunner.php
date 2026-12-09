@@ -10,6 +10,7 @@ use App\Models\Outreach\OutreachCampaign;
 use App\Models\Outreach\OutreachDelivery;
 use App\Models\User;
 use App\Services\Notifications\Links;
+use App\Services\Outreach\Import\ContactImporter;
 use App\Services\PlatformEmails\EmailBranding;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -119,7 +120,9 @@ class OutreachRunner
             ->each(function (int $id) use (&$started) {
                 if (OutreachCampaign::whereKey($id)->where('status', 'scheduled')->update(['status' => 'processing', 'started_at' => now(), 'updated_at' => now()])) {
                     $started++;
-                    ResolveOutreachAudience::dispatch($id)->onQueue(config('outreach.queue'));
+                    ContactImporter::queued()
+                        ? ResolveOutreachAudience::dispatch($id)->onQueue(config('outreach.queue'))
+                        : $this->resolve($id);
                 }
             });
 
@@ -162,8 +165,12 @@ class OutreachRunner
         }
     }
 
-    /** Queues due deliveries: at most the per-minute rate, never past the daily limit. Off unless sending is enabled. */
-    public function dispatchDue(): int
+    /**
+     * Sends due deliveries - at most the per-minute rate, never past the daily limit, nothing unless
+     * sending is enabled. Cron mode sends them here, one by one, until the deadline; queue mode hands
+     * them to the queue.
+     */
+    public function dispatchDue(?float $deadline = null): int
     {
         if (! config('outreach.sending_enabled')) {
             return 0;
@@ -179,6 +186,18 @@ class OutreachRunner
             ->orderBy('scheduled_for')->orderBy('id')->limit($limit)->pluck('id');
         if ($ids->isEmpty()) {
             return 0;
+        }
+        if (! ContactImporter::queued()) {
+            $sent = 0;
+            foreach ($ids as $id) {
+                if ($deadline && microtime(true) >= $deadline) {
+                    break; // the rest goes out in the next run
+                }
+                $this->send($id);
+                $sent++;
+            }
+
+            return $sent;
         }
         OutreachDelivery::whereIn('id', $ids)->update(['dispatched_at' => now()]);
         foreach ($ids as $id) {

@@ -84,6 +84,7 @@ return [
         'empty' => 'No imports yet.', 'history' => 'Import history',
         'analyzing' => 'Reading and checking the file…', 'processing' => 'Importing contacts…', 'queued' => 'Waiting for a worker…',
         'no_worker' => 'Still waiting? The file is processed by a background queue worker. Make sure one is running for the ":queue" queue (php artisan queue:work --queue=:queue).',
+        'no_scheduler' => 'Still waiting? Files are processed by the scheduler every minute. Make sure "php artisan schedule:run" runs every minute on the server (Forge → Scheduler), or run "php artisan outreach:run".',
         'progress' => ':pct% done', 'stalled' => 'No progress for a while? Resume continues where it stopped.', 'resume' => 'Resume', 'resumed' => 'Import resumed.',
         'mapping_title' => 'Column mapping', 'mapping_hint' => 'Detected from the headings. Change a column and re-analyze if something is wrong.',
         'not_mapped' => '— Not imported —', 'reanalyze' => 'Re-analyze with this mapping', 'required' => 'required',

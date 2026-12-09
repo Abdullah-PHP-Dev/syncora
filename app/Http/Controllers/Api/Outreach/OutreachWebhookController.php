@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Outreach;
 
 use App\Http\Controllers\Controller;
 use App\Jobs\Outreach\RecordOutreachEvents;
+use App\Services\Outreach\Import\ContactImporter;
 use App\Services\Outreach\OutreachEvents;
 use App\Services\PlatformEngagement\Analytics\SendGridEvents;
 use Illuminate\Http\Request;
@@ -33,8 +34,12 @@ class OutreachWebhookController extends Controller
             return response()->json(['message' => 'Invalid payload.'], 422);
         }
         $ours = array_values(array_filter(array_map(fn ($e) => $events->normalize($e), $payload)));
-        if ($ours) {
+        if ($ours && ContactImporter::queued()) {
             RecordOutreachEvents::dispatch($ours)->onQueue(config('outreach.queue'));
+        } else {
+            foreach ($ours as $event) {
+                $events->record($event); // cron mode: no queue; each event is stored once, so a provider retry is harmless
+            }
         }
 
         return response()->json(['received' => count($payload), 'accepted' => count($ours)], 202);

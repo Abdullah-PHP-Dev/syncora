@@ -36,12 +36,14 @@ return [
     'eligible_bases' => array_values(array_filter(array_map('trim', explode(',', (string) env('OUTREACH_ELIGIBLE_BASES', 'consent'))))),
     'legal_bases' => ['consent', 'legitimate_interest', 'unknown'],
 
-    'queue' => env('OUTREACH_QUEUE', 'outreach'),
+    // How imports, audiences and sends are processed:
+    //  - cron (default): by the outreach:run command the scheduler starts every minute. No queue
+    //    worker needed; work starts within ~1 minute and each run works for at most run_seconds.
+    //  - queue: by jobs on the queue below (needs a worker listening on it).
+    'processing' => env('OUTREACH_PROCESSING', 'cron'),
+    'run_seconds' => (int) env('OUTREACH_RUN_SECONDS', 50),
 
-    // Process the outreach queue from the scheduler (a short worker each minute) so no separate
-    // daemon worker is needed. Jobs start within ~1 minute. Turn off if a Forge/Supervisor worker
-    // already listens on this queue (both together are harmless, just redundant).
-    'scheduled_worker' => (bool) env('OUTREACH_SCHEDULED_WORKER', true),
+    'queue' => env('OUTREACH_QUEUE', 'outreach'),
 
     'limits' => [
         'send_rate_per_minute' => (int) env('OUTREACH_RATE_PER_MINUTE', 60),

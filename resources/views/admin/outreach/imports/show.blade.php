@@ -24,7 +24,7 @@
                 @if($import->status !== 'analyzing')<span data-out-pct>{{ __('outreach.imports.progress', ['pct' => $import->progress()]) }}</span>@endif</div>
             <div class="out-bar @if($import->status === 'analyzing') is-indeterminate @endif" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $import->progress() }}"><i style="width: {{ $import->status === 'analyzing' ? 35 : max(3, $import->progress()) }}%"></i></div>
             @if($import->status === 'analyzing' && $import->updated_at->lt(now()->subMinute()))
-                <p class="pee-hint">{{ __('outreach.imports.no_worker', ['queue' => config('outreach.queue')]) }}</p>
+                <p class="pee-hint">{{ \App\Services\Outreach\Import\ContactImporter::queued() ? __('outreach.imports.no_worker', ['queue' => config('outreach.queue')]) : __('outreach.imports.no_scheduler') }}</p>
             @endif
             @if($import->status !== 'analyzing' && $import->heartbeat_at && $import->heartbeat_at->lt(now()->subMinutes(2)))
                 <p class="pee-hint">{{ __('outreach.imports.stalled') }}</p>

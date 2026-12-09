@@ -101,6 +101,7 @@ class ExternalOutreachTest extends TestCase
     private function upload(UploadedFile $file): ExternalContactImport
     {
         $this->actingAs($this->superAdmin)->post(route('admin.outreach.imports.store'), ['file' => $file])->assertRedirect();
+        $this->artisan('outreach:run')->assertSuccessful(); // the scheduler's next minute (cron mode)
 
         return ExternalContactImport::latest('id')->firstOrFail();
     }
@@ -111,6 +112,7 @@ class ExternalOutreachTest extends TestCase
             'legal_basis' => 'consent', 'consent_source' => 'Riyadh Expo 2026 demo requests', 'consent_at' => '2026-11-20',
             'existing' => 'skip', 'new_list' => 'Expo leads', 'attest' => '1',
         ])->assertRedirect();
+        $this->artisan('outreach:run')->assertSuccessful();
     }
 
     private function template(string $subject = 'Hello {{ name }}', string $text = 'We loved meeting {{ name }} from {{ website }} in {{ location }}.'): EngagementTemplate
@@ -217,6 +219,7 @@ class ExternalOutreachTest extends TestCase
         $this->get(route('admin.outreach.imports.show', $import))->assertOk()->assertSee(__('outreach.imports.errors.missing_email_column'));
 
         $this->post(route('admin.outreach.imports.remap', $import), ['mapping' => ['email' => '1', 'name' => '0']])->assertRedirect();
+        $this->artisan('outreach:run')->assertSuccessful();
         $import->refresh();
         $this->assertSame(['previewed', 1], [$import->status, $import->valid_rows]);
         $this->post(route('admin.outreach.imports.remap', $import), ['mapping' => ['email' => '1', 'name' => '1']])->assertSessionHasErrors('mapping');
@@ -252,9 +255,35 @@ class ExternalOutreachTest extends TestCase
         $this->assertStringContainsString("\n5,new@example.com", $report, 'its duplicate is');
     }
 
+    public function test_without_a_queue_worker_the_cron_command_analyzes_and_imports_in_resumable_chunks(): void
+    {
+        Queue::fake(); // proves nothing is handed to a queue in cron mode
+        config(['outreach.import.chunk' => 25]);
+        $rows = "email,name\n";
+        for ($i = 1; $i <= 120; $i++) {
+            $rows .= "cron{$i}@bulk.example.com,Lead {$i}\n";
+        }
+        $this->actingAs($this->superAdmin)->post(route('admin.outreach.imports.store'), ['file' => $this->csv($rows)]);
+        $import = ExternalContactImport::latest('id')->firstOrFail();
+        $this->assertSame('analyzing', $import->status, 'nothing happens until the scheduler runs');
+        $this->get(route('admin.outreach.imports.show', $import))->assertOk();
+
+        $this->artisan('outreach:run')->expectsOutputToContain('[cron] imports: 1 analyzed')->assertSuccessful();
+        $this->assertSame(['previewed', 120], [$import->fresh()->status, $import->fresh()->valid_rows]);
+
+        $this->post(route('admin.outreach.imports.confirm', $import), ['legal_basis' => 'consent', 'consent_source' => 'cron test', 'consent_at' => '2026-11-01',
+            'existing' => 'skip', 'attest' => '1'])->assertRedirect();
+        // A run whose time is up after one chunk stops there; the next run continues from the cursor.
+        $this->assertTrue(app(ContactImporter::class)->process($import->id, microtime(true)));
+        $this->assertSame([25, 'queued'], [ExternalContact::count(), $import->fresh()->status]);
+        $this->artisan('outreach:run')->assertSuccessful();
+        $this->assertSame(['completed', 120, 120], [$import->fresh()->status, $import->fresh()->imported_rows, ExternalContact::count()]);
+        Queue::assertNothingPushed();
+    }
+
     public function test_large_files_are_imported_in_resumable_chunks_and_an_interrupted_import_continues_without_duplicates(): void
     {
-        config(['outreach.import.chunk' => 25, 'outreach.import.job_budget_seconds' => 0]);
+        config(['outreach.processing' => 'queue', 'outreach.import.chunk' => 25, 'outreach.import.job_budget_seconds' => 0]);
         $rows = "email,name\n";
         for ($i = 1; $i <= 120; $i++) {
             $rows .= "lead{$i}@bulk.example.com,Lead {$i}\n";
