@@ -38,6 +38,11 @@ return [
 
     'queue' => env('OUTREACH_QUEUE', 'outreach'),
 
+    // Process the outreach queue from the scheduler (a short worker each minute) so no separate
+    // daemon worker is needed. Jobs start within ~1 minute. Turn off if a Forge/Supervisor worker
+    // already listens on this queue (both together are harmless, just redundant).
+    'scheduled_worker' => (bool) env('OUTREACH_SCHEDULED_WORKER', true),
+
     'limits' => [
         'send_rate_per_minute' => (int) env('OUTREACH_RATE_PER_MINUTE', 60),
         'daily_limit' => (int) env('OUTREACH_DAILY_LIMIT', 2000),

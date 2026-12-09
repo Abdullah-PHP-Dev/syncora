@@ -32,6 +32,10 @@ return [
 
     'queue' => env('ENGAGEMENT_QUEUE', 'engagement'),
 
+    // Process the engagement queue from the scheduler (a short worker each minute) instead of a
+    // daemon worker. Off by default: turning it on starts sending any engagement emails waiting.
+    'scheduled_worker' => (bool) env('ENGAGEMENT_SCHEDULED_WORKER', false),
+
     'defaults' => [
         'timezone' => 'Asia/Riyadh',
         'locale' => 'en',
