@@ -23,6 +23,7 @@ use App\Services\PlatformEngagement\EngagementTemplates;
 use App\Services\PlatformEngagement\VariableRegistry;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
@@ -281,6 +282,27 @@ class ExternalOutreachTest extends TestCase
         Queue::assertNothingPushed();
     }
 
+    public function test_with_auto_run_an_upload_and_confirm_complete_on_their_own_without_the_scheduler_or_a_worker(): void
+    {
+        Queue::fake();
+        config(['outreach.auto_run' => true]);
+        $this->actingAs($this->superAdmin)->post(route('admin.outreach.imports.store'), ['file' => $this->csv("email,name\nauto1@example.com,Auto One\nauto2@example.com,Auto Two\n")])->assertRedirect();
+        $import = ExternalContactImport::latest('id')->firstOrFail();
+        $this->assertSame(['previewed', 2], [$import->status, $import->valid_rows], 'analyzed right after the upload response');
+
+        Cache::forget('outreach:auto-run:kick'); // the kick is throttled to one per 10 seconds
+        $this->post(route('admin.outreach.imports.confirm', $import), ['legal_basis' => 'consent', 'consent_source' => 'auto test', 'consent_at' => '2026-11-01',
+            'existing' => 'skip', 'attest' => '1'])->assertRedirect();
+        $this->assertSame(['completed', 2], [$import->fresh()->status, ExternalContact::count()], 'imported right after the confirm response');
+
+        // Only one run at a time: while a run holds the lock, another one skips.
+        $lock = Cache::lock('outreach:run', 60);
+        $this->assertTrue($lock->get());
+        $this->artisan('outreach:run')->expectsOutputToContain('[skip]')->assertSuccessful();
+        $lock->release();
+        Queue::assertNothingPushed();
+    }
+
     public function test_large_files_are_imported_in_resumable_chunks_and_an_interrupted_import_continues_without_duplicates(): void
     {
         config(['outreach.processing' => 'queue', 'outreach.import.chunk' => 25, 'outreach.import.job_budget_seconds' => 0]);
@@ -351,8 +373,10 @@ class ExternalOutreachTest extends TestCase
 
         $bad = $this->campaign(['engagement_template_id' => $this->template('Your {{ subscription_plan }} plan')->id]);
         $this->assertStringContainsString('subscription_plan', implode(' ', app(OutreachRunner::class)->readiness($bad)));
-        config(['outreach.mailer' => null]);
+        config(['outreach.mailer' => null, 'outreach.require_dedicated_mailer' => true]);
         $this->assertContains(__('outreach.readiness.no_dedicated_mailer'), app(OutreachRunner::class)->readiness($bad));
+        config(['outreach.mailer' => 'nope']);
+        $this->assertContains(__('outreach.readiness.unknown_mailer', ['mailer' => 'nope']), app(OutreachRunner::class)->readiness($bad));
     }
 
     public function test_a_test_email_goes_to_one_address_with_sample_data_and_is_not_counted(): void
@@ -398,6 +422,8 @@ class ExternalOutreachTest extends TestCase
         config(['outreach.sending_enabled' => true, 'outreach.limits.send_rate_per_minute' => 2]);
         $this->artisan('outreach:run')->assertSuccessful();
         $this->assertSame(2, OutreachDelivery::where('status', 'sent')->count(), 'at most the per-minute rate');
+        $this->artisan('outreach:run')->assertSuccessful(); // e.g. an admin page kicked another run in the same minute
+        $this->assertSame(2, OutreachDelivery::where('status', 'sent')->count(), 'the rate holds across runs within a minute');
         Mail::assertSent(EngagementMail::class, function ($m) {
             $headers = $m->headers()->text;
 

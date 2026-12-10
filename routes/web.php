@@ -421,7 +421,7 @@ Route::group(['prefix' => LaravelLocalization::setLocale(), 'middleware' => [
 				// EXTERNAL CONTACTS & CAMPAIGNS - business contacts imported from Excel/CSV and the outreach
 				// campaigns sent to them. Separate from registered users (Platform Engagement), transactional
 				// email and customers' Email Marketing. role:admin plus a granular outreach.* gate per action.
-				Route::prefix('outreach')->name('outreach.')->middleware('can:outreach.view')->group(function () {
+				Route::prefix('outreach')->name('outreach.')->middleware(['can:outreach.view', \App\Http\Middleware\KickOutreachWork::class])->group(function () {
 					$O = 'App\\Http\\Controllers\\Admin\\Outreach\\';
 					Route::get('/', $O.'OverviewController')->name('overview');
 

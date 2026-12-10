@@ -42,6 +42,9 @@ return [
     //  - queue: by jobs on the queue below (needs a worker listening on it).
     'processing' => env('OUTREACH_PROCESSING', 'cron'),
     'run_seconds' => (int) env('OUTREACH_RUN_SECONDS', 50),
+    // Cron mode: also run pending work right after an admin outreach page responds, so nothing
+    // waits for the scheduler while someone is using the module (the scheduler stays the safety net).
+    'auto_run' => (bool) env('OUTREACH_AUTO_RUN', true),
 
     'queue' => env('OUTREACH_QUEUE', 'outreach'),
 

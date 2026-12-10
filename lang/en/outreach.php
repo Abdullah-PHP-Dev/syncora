@@ -125,6 +125,7 @@ return [
     ],
 
     'campaigns' => [
+        'retrying' => 'Failed, retrying at :time:',
         'title' => 'Campaigns', 'new' => 'New campaign', 'edit' => 'Edit :name', 'empty' => 'No campaigns yet.', 'search' => 'Search campaigns…', 'all_statuses' => 'All statuses',
         'steps' => ['details' => 'Details', 'audience' => 'Audience', 'content' => 'Email', 'sender' => 'Sender', 'schedule' => 'Schedule'],
         'name' => 'Campaign name', 'description' => 'Description (internal)',
@@ -167,6 +168,7 @@ return [
         'no_subject' => 'The email needs a subject (campaign or template).',
         'no_sender_configured' => 'No sender address is configured (OUTREACH_FROM_ADDRESS).',
         'sender_not_allowed' => 'The sender address is not on the approved list.',
+        'unknown_mailer' => 'Mailer ":mailer" (OUTREACH_MAILER) is not defined in config/mail.php. Remove OUTREACH_MAILER to use the default mailer, or define it.',
         'no_dedicated_mailer' => 'Configure a dedicated outreach mailer (OUTREACH_MAILER) so marketing never shares reputation with transactional email.',
         'no_eligible' => 'No contact in this audience is eligible.',
     ],

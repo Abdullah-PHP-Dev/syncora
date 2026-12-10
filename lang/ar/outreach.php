@@ -125,6 +125,7 @@ return [
     ],
 
     'campaigns' => [
+        'retrying' => 'فشل الإرسال، ستتم إعادة المحاولة الساعة :time:',
         'title' => 'الحملات', 'new' => 'حملة جديدة', 'edit' => 'تعديل :name', 'empty' => 'لا توجد حملات بعد.', 'search' => 'ابحث في الحملات…', 'all_statuses' => 'كل الحالات',
         'steps' => ['details' => 'التفاصيل', 'audience' => 'الجمهور', 'content' => 'الرسالة', 'sender' => 'المرسل', 'schedule' => 'الجدولة'],
         'name' => 'اسم الحملة', 'description' => 'الوصف (داخلي)',
@@ -167,6 +168,7 @@ return [
         'no_subject' => 'تحتاج الرسالة إلى موضوع (من الحملة أو القالب).',
         'no_sender_configured' => 'لا يوجد عنوان مرسل مهيأ (OUTREACH_FROM_ADDRESS).',
         'sender_not_allowed' => 'عنوان المرسل ليس ضمن القائمة المعتمدة.',
+        'unknown_mailer' => 'المُرسِل ":mailer" (OUTREACH_MAILER) غير معرّف في config/mail.php. احذف OUTREACH_MAILER لاستخدام المُرسِل الافتراضي أو قم بتعريفه.',
         'no_dedicated_mailer' => 'هيّئ خادم بريد مخصصًا للتواصل (OUTREACH_MAILER) حتى لا تتشارك الرسائل التسويقية السمعة مع رسائل النظام.',
         'no_eligible' => 'لا توجد جهة اتصال مؤهلة في هذا الجمهور.',
     ],

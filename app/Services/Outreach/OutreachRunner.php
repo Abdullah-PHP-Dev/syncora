@@ -57,6 +57,9 @@ class OutreachRunner
         if (config('outreach.require_dedicated_mailer') && ! config('outreach.mailer')) {
             $problems[] = __('outreach.readiness.no_dedicated_mailer');
         }
+        if (config('outreach.mailer') && ! config('mail.mailers.'.config('outreach.mailer'))) {
+            $problems[] = __('outreach.readiness.unknown_mailer', ['mailer' => config('outreach.mailer')]);
+        }
         if ($this->audience->estimate((array) $campaign->audience)['eligible'] === 0) {
             $problems[] = __('outreach.readiness.no_eligible');
         }
@@ -176,7 +179,9 @@ class OutreachRunner
             return 0;
         }
         $today = OutreachDelivery::where(fn ($q) => $q->where('sent_at', '>=', now()->startOfDay())->orWhere('status', OutreachDelivery::SENDING))->count();
-        $limit = min(max(1, (int) config('outreach.limits.send_rate_per_minute')), max(0, (int) config('outreach.limits.daily_limit') - $today));
+        // Runs can come more often than once a minute (scheduler + admin pages), so the rate counts real sends of the last 60 seconds.
+        $lastMinute = OutreachDelivery::where('sent_at', '>', now()->subMinute())->count();
+        $limit = min(max(0, max(1, (int) config('outreach.limits.send_rate_per_minute')) - $lastMinute), max(0, (int) config('outreach.limits.daily_limit') - $today));
         if ($limit <= 0) {
             return 0;
         }
@@ -193,8 +198,8 @@ class OutreachRunner
                 if ($deadline && microtime(true) >= $deadline) {
                     break; // the rest goes out in the next run
                 }
-                $this->send($id);
-                $sent++;
+                // Only count emails the mail server accepted (a failed attempt is retried later).
+                $sent += $this->send($id) === OutreachDelivery::SENT ? 1 : 0;
             }
 
             return $sent;

@@ -5,6 +5,7 @@ namespace App\Console\Commands\Outreach;
 use App\Services\Outreach\Import\ContactImporter;
 use App\Services\Outreach\OutreachRunner;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Every minute (scheduler). In "cron" mode (default) it does the work itself, so no queue worker
@@ -15,14 +16,30 @@ use Illuminate\Console\Command;
  */
 class RunOutreach extends Command
 {
-    protected $signature = 'outreach:run';
+    protected $signature = 'outreach:run {--seconds= : Time budget (default OUTREACH_RUN_SECONDS)}';
 
     protected $description = 'Resume contact imports, start due outreach campaigns and dispatch due emails';
 
     public function handle(OutreachRunner $runner, ContactImporter $importer): int
     {
         $start = microtime(true);
-        $budget = max(5, (int) config('outreach.run_seconds'));
+        $budget = max(5, (int) ($this->option('seconds') ?: config('outreach.run_seconds')));
+        // One run at a time, whether started by the scheduler, an admin page (OutreachAutoRun) or by hand.
+        $lock = Cache::lock('outreach:run', $budget + 60);
+        if (! $lock->get()) {
+            $this->info('[skip] another outreach:run is in progress');
+
+            return self::SUCCESS;
+        }
+        try {
+            return $this->work($runner, $importer, $start, $budget);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function work(OutreachRunner $runner, ContactImporter $importer, float $start, int $budget): int
+    {
         $resumed = $importer->resumeStale(); // queue mode only
         // Campaigns first (quick, time-sensitive), then imports with the time that is left.
         $started = $runner->startDue();

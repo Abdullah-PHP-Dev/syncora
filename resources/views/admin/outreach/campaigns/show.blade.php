@@ -163,7 +163,8 @@
                 <tr>
                     <td dir="ltr" class="out-start">@if($d->external_contact_id)<a href="{{ route('admin.outreach.contacts.show', $d->external_contact_id) }}">{{ $d->email }}</a>@else{{ $d->email }}@endif</td>
                     <td>@include('admin.outreach._badge', ['kind' => 'delivery_statuses', 'status' => $d->status])@if($d->attempts > 1)<small>× {{ $d->attempts }}</small>@endif</td>
-                    <td>{{ $d->reason ? __('outreach.reasons.'.$d->reason) : '—' }}</td>
+                    <td>{{ $d->reason ? __('outreach.reasons.'.$d->reason) : ($d->error ? '' : '—') }}
+                        @if($d->error && in_array($d->status, ['queued', 'failed'], true))<small class="d-block out-muted" style="word-break: break-word">@if($d->status === 'queued'){{ __('outreach.campaigns.retrying', ['time' => $d->scheduled_for?->timezone($campaign->timezone ?: config('app.timezone'))->format('H:i')]) }} @endif{{ \Illuminate\Support\Str::limit($d->error, 300) }}</small>@endif</td>
                     <td class="out-nowrap">{{ $d->sent_at?->setTimezone($campaign->timezone)->format('Y-m-d H:i') ?? '—' }}</td>
                     <td>{{ collect(['delivered_at' => 'delivered', 'opened_at' => 'opened', 'clicked_at' => 'clicked', 'bounced_at' => 'bounced', 'complained_at' => 'complained', 'unsubscribed_at' => 'unsubscribed'])->filter(fn ($l, $col) => $d->{$col})->map(fn ($l) => __('outreach.analytics.'.$l))->implode(' · ') ?: '—' }}</td>
                 </tr>
