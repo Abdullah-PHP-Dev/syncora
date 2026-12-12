@@ -108,6 +108,13 @@ class PublishPosts extends Command
     {
         try {
             $response = $this->services[$post->platform]->publishPost($post);
+            if (! empty($response['processing'])) {
+                // The platform is still processing the media; the service put the post back
+                // in line and the next run continues where this one stopped (nothing is re-sent).
+                $this->info("Post #{$post->id} is still processing on {$post->platform}; checking again next run.");
+
+                return;
+            }
             $success = (bool) ($response['success'] ?? false);
             $reason = $response['message'] ?? $response['error'] ?? null;
 

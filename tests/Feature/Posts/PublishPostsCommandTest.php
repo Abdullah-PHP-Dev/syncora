@@ -77,6 +77,19 @@ class PublishPostsCommandTest extends TestCase
         $this->artisan('social:publish-posts')->expectsOutputToContain("Published Post #{$pending->id}")->assertSuccessful();
     }
 
+    public function test_media_still_processing_on_the_platform_is_left_for_the_next_run_not_failed(): void
+    {
+        $post = $this->makePost('instagram', 'pending');
+        $this->services[PostServices\InstagramPostService::class]->shouldReceive('publishPost')->once()->andReturnUsing(function ($p) {
+            Post::whereKey($p->id)->update(['status' => 'pending']);
+
+            return ['success' => false, 'processing' => true];
+        });
+
+        $this->artisan('social:publish-posts')->expectsOutputToContain("Post #{$post->id} is still processing on instagram")->doesntExpectOutputToContain('failed')->assertSuccessful();
+        $this->assertSame('pending', $post->fresh()->status);
+    }
+
     public function test_the_saved_reason_is_shown_when_a_service_returns_none(): void
     {
         $post = $this->makePost('facebook', 'pending');

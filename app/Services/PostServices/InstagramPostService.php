@@ -374,7 +374,19 @@ class InstagramPostService
             return ['success' => false];
         }
 
-        $media = $this->createMediaContainer($post);
+        // Instagram processes media (videos/Reels especially) in the background, often for
+        // minutes. Rather than block the publish run, a container that is not ready yet is
+        // saved and checked again on the next run (every minute); containers live 24 hours.
+        $pending = $this->pendingContainer($post);
+        if ($pending && ! empty($pending['container_id'])) {
+            $media = ['success' => true, 'container_id' => $pending['container_id']];
+        } else {
+            $media = $this->createMediaContainer($post, $pending['children'] ?? null);
+        }
+
+        if (! empty($media['processing'])) {
+            return $this->waitOnNextRun($post, $media + ['started_at' => $pending['started_at'] ?? now()->timestamp]);
+        }
 
         if (!$media['success']) {
             $post->status = 'failed';
@@ -384,26 +396,18 @@ class InstagramPostService
             return $media;
         }
 
-        $isMainReady = false;
-        $mainAttempts = 0;
-
-        while (!$isMainReady && $mainAttempts < 10) {
-            $checkContainer = $this->checkContainerStatus($media['container_id'], $post);
-
-            if ($checkContainer['success'] && $checkContainer['status'] == 'FINISHED') {
-                $isMainReady = true;
-            } else {
-                $mainAttempts++;
-                sleep(2);
-            }
+        $wait = $this->waitForContainer($media['container_id'], $post, $this->containerWaitSeconds);
+        if ($wait['state'] === 'IN_PROGRESS') {
+            return $this->waitOnNextRun($post, ['container_id' => $media['container_id'], 'started_at' => $pending['started_at'] ?? now()->timestamp]);
         }
-
-        if (!$isMainReady) {
+        if ($wait['state'] !== 'FINISHED') {
+            $this->clearPendingContainer($post);
             $post->update([
                 'status' => 'failed',
-                'error_message' => 'Main carousel container processing timed out.'
+                'error_message' => $wait['message'],
             ]);
-            return ['success' => false];
+
+            return ['success' => false, 'message' => $wait['message']];
         }
 
         $endpoint = "{$this->resolveBaseUrl($account)}{$account->platform_account_id}/media_publish?access_token={$account->access_token}";
@@ -424,6 +428,7 @@ class InstagramPostService
 
         $publishId = $response->json()['id'];
 
+        $this->clearPendingContainer($post);
         $post->post_id = $publishId;
         $post->status = 'completed';
         $post->error_message = '';
@@ -432,10 +437,119 @@ class InstagramPostService
         return ['success' => true];
     }
 
+    /** Seconds one publish run waits for a container before leaving it to the next run. */
+    public int $containerWaitSeconds = 45;
+
+    /** Instagram gives up on a container after 24 hours; we stop waiting well before. */
+    private const CONTAINER_GIVE_UP_MINUTES = 30;
+
+    /**
+     * Poll a container until it is ready, fails, or the time is up.
+     *
+     * @return array{state: string, message: ?string} state FINISHED | IN_PROGRESS | ERROR | EXPIRED
+     */
+    private function waitForContainer(string $containerId, $post, int $seconds): array
+    {
+        $deadline = microtime(true) + $seconds;
+        $delay = 2;
+        do {
+            $check = $this->containerState($containerId, $post);
+            if (in_array($check['state'], ['FINISHED', 'ERROR', 'EXPIRED'], true)) {
+                return $check;
+            }
+            if (microtime(true) + $delay > $deadline) {
+                break;
+            }
+            sleep($delay);
+            $delay = min($delay + 2, 8);
+        } while (true);
+
+        return ['state' => 'IN_PROGRESS', 'message' => null];
+    }
+
+    /**
+     * One status read, without side effects on the post (a failed read is treated as
+     * "still processing" and simply checked again).
+     *
+     * @return array{state: string, message: ?string}
+     */
+    private function containerState(string $containerId, $post): array
+    {
+        try {
+            $account = $post->socialAccount;
+            $response = $this->api->request('get', $this->resolveBaseUrl($account).$containerId, [], [
+                'fields' => 'status_code,status',
+                'access_token' => $account->access_token,
+            ]);
+            if (! $response->successful()) {
+                Log::warning('Instagram container status read failed', ['post' => $post->id, 'container' => $containerId, 'status' => $response->status(), 'body' => $response->body()]);
+
+                return ['state' => 'IN_PROGRESS', 'message' => null];
+            }
+            $code = strtoupper((string) ($response->json('status_code') ?? 'IN_PROGRESS'));
+            $detail = trim((string) $response->json('status'));
+            $message = match ($code) {
+                'ERROR' => 'Instagram could not process this media'.($detail !== '' ? ': '.$detail : '.').' Check the video format (MP4/MOV, H.264, AAC, 3-90 s for Reels) or image size, then try again.',
+                'EXPIRED' => 'Instagram expired the media before it could be published. Please publish again.',
+                default => null,
+            };
+
+            return ['state' => in_array($code, ['FINISHED', 'ERROR', 'EXPIRED'], true) ? $code : 'IN_PROGRESS', 'message' => $message];
+        } catch (\Throwable $e) {
+            Log::warning('Instagram container status read failed', ['post' => $post->id, 'container' => $containerId, 'error' => $e->getMessage()]);
+
+            return ['state' => 'IN_PROGRESS', 'message' => null];
+        }
+    }
+
+    /** Containers saved by an earlier run, unless they are too old to keep waiting for. */
+    private function pendingContainer($post): ?array
+    {
+        $pending = ($post->platform_metadata ?? [])['ig_pending'] ?? null;
+        if (! is_array($pending) || empty($pending['started_at'])) {
+            return null;
+        }
+
+        return $pending;
+    }
+
+    /** Not ready yet: keep the containers and let the next publish run check them again. */
+    private function waitOnNextRun($post, array $state): array
+    {
+        $startedAt = (int) $state['started_at'];
+        if (now()->timestamp - $startedAt > self::CONTAINER_GIVE_UP_MINUTES * 60) {
+            $this->clearPendingContainer($post);
+            $message = 'Instagram was still processing this media after '.self::CONTAINER_GIVE_UP_MINUTES.' minutes. Try a shorter or smaller video, then publish again.';
+            $post->update(['status' => 'failed', 'error_message' => $message]);
+
+            return ['success' => false, 'message' => $message];
+        }
+        // A query update: putting the post back in line is not new usage, so the model's
+        // package-allowance save hook must not run again (same as PublishPosts' claims).
+        $meta = array_merge($post->platform_metadata ?? [], ['ig_pending' => array_filter([
+            'container_id' => $state['container_id'] ?? null,
+            'children' => $state['children'] ?? null,
+            'started_at' => $startedAt,
+        ])]);
+        \App\Models\Post::whereKey($post->id)->update(['status' => 'pending', 'error_message' => null, 'platform_metadata' => json_encode($meta), 'updated_at' => now()]);
+        $post->forceFill(['status' => 'pending', 'error_message' => null, 'platform_metadata' => $meta])->syncOriginal();
+
+        return ['success' => false, 'processing' => true, 'message' => 'Instagram is still processing the media; it will be published automatically when ready.'];
+    }
+
+    private function clearPendingContainer($post): void
+    {
+        $meta = $post->platform_metadata ?? [];
+        if (array_key_exists('ig_pending', $meta)) {
+            unset($meta['ig_pending']);
+            $post->platform_metadata = $meta;
+        }
+    }
+
     /**
      * Create media container for Instagram (Handles Single & Multiple Media)
      */
-    public function createMediaContainer($post)
+    public function createMediaContainer($post, ?array $existingChildren = null)
     {
         try {
             $account = $post->socialAccount;
@@ -495,10 +609,10 @@ class InstagramPostService
             // ==========================================
             // CASE 2: MULTIPLE MEDIA (CAROUSEL)
             // ==========================================
-            $children = [];
+            $children = $existingChildren ?: [];
 
-            // Step 1: Create all individual child containers
-            foreach ($post->media as $media) {
+            // Step 1: Create all individual child containers (kept from an earlier run when still processing)
+            foreach ($children ? [] : $post->media as $media) {
                 $payload = [
                     'is_carousel_item' => true,
                 ];
@@ -523,32 +637,18 @@ class InstagramPostService
                 $children[] = $childId;
             }
 
-            // Step 2: WAIT for all child containers to finish processing
-            foreach ($children as $childId) {
-                $isReady = false;
-                $attempts = 0;
-                $maxAttempts = 15;
-
-                while (!$isReady && $attempts < $maxAttempts) {
-                    $statusCheck = $this->checkContainerStatus($childId, $post);
-
-                    if ($statusCheck['success'] && $statusCheck['status'] === 'FINISHED') {
-                        $isReady = true;
-                    } elseif ($statusCheck['success'] && $statusCheck['status'] === 'ERROR') {
-                        return [
-                            'success' => false,
-                            'message' => "Child media container {$childId} failed processing on Instagram."
-                        ];
-                    } else {
-                        $attempts++;
-                        sleep(3);
-                    }
+            // Step 2: WAIT for all child containers to finish processing (shared time budget;
+            // whatever is still processing is checked again by the next publish run)
+            $deadline = microtime(true) + $this->containerWaitSeconds;
+            foreach ($children as $i => $childId) {
+                $wait = $this->waitForContainer($childId, $post, max(1, (int) ($deadline - microtime(true))));
+                if ($wait['state'] === 'IN_PROGRESS') {
+                    return ['success' => false, 'processing' => true, 'children' => $children];
                 }
-
-                if (!$isReady) {
+                if ($wait['state'] !== 'FINISHED') {
                     return [
                         'success' => false,
-                        'message' => "Media container item processing timed out."
+                        'message' => 'Carousel item '.($i + 1).': '.$wait['message'],
                     ];
                 }
             }
