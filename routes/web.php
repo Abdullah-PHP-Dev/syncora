@@ -457,6 +457,7 @@ Route::group(['prefix' => LaravelLocalization::setLocale(), 'middleware' => [
 					Route::put('campaigns/{campaign}', [$O.'CampaignController', 'update'])->whereNumber('campaign')->middleware('can:outreach.campaigns')->name('campaigns.update');
 					Route::delete('campaigns/{campaign}', [$O.'CampaignController', 'destroy'])->whereNumber('campaign')->middleware('can:outreach.campaigns')->name('campaigns.destroy');
 					Route::get('campaigns/{campaign}/preview', [$O.'CampaignController', 'preview'])->whereNumber('campaign')->name('campaigns.preview');
+					Route::get('campaigns/{campaign}/status', [$O.'CampaignController', 'status'])->whereNumber('campaign')->name('campaigns.status');
 					Route::get('campaigns/{campaign}/recipients', [$O.'CampaignController', 'recipients'])->whereNumber('campaign')->middleware('can:outreach.analytics')->name('campaigns.recipients');
 					Route::post('campaigns/{campaign}/test', [$O.'CampaignController', 'test'])->whereNumber('campaign')->middleware(['can:outreach.campaigns', 'throttle:outreach-test'])->name('campaigns.test');
 					foreach (['launch', 'unschedule', 'pause', 'resume', 'cancel', 'duplicate'] as $action) {

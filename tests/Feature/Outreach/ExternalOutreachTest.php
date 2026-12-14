@@ -303,6 +303,30 @@ class ExternalOutreachTest extends TestCase
         Queue::assertNothingPushed();
     }
 
+    public function test_with_auto_run_a_launched_campaign_sends_and_completes_on_its_own_and_the_page_follows_it(): void
+    {
+        Queue::fake();
+        config(['outreach.auto_run' => true, 'outreach.sending_enabled' => true]);
+        $this->contact('auto-send@example.com');
+        $campaign = $this->campaign();
+
+        // A campaign scheduled for later: the page polls (slowly) and shows it is not due yet.
+        $this->actingAs($this->superAdmin);
+        $later = $this->campaign(['name' => 'Later', 'status' => 'scheduled', 'scheduled_at' => now()->addDay()]);
+        $this->get(route('admin.outreach.campaigns.show', $later))->assertOk()->assertSee('data-out-live', false)->assertSee('data-due="0"', false);
+
+        Cache::forget('outreach:auto-run:kick');
+        $this->post(route('admin.outreach.campaigns.launch', $campaign), ['when' => 'now'])->assertRedirect();
+        $campaign->refresh();
+        $this->assertSame('completed', $campaign->status, 'started, sent and closed right after the launch response');
+        $this->assertSame('sent', OutreachDelivery::where('outreach_campaign_id', $campaign->id)->value('status'));
+
+        $this->getJson(route('admin.outreach.campaigns.status', $campaign))->assertOk()
+            ->assertJson(['status' => 'completed', 'live' => false, 'fingerprint' => 'completed|sent:1']);
+        $this->get(route('admin.outreach.campaigns.show', $campaign))->assertOk()->assertDontSee('data-out-live', false);
+        Queue::assertNothingPushed();
+    }
+
     public function test_large_files_are_imported_in_resumable_chunks_and_an_interrupted_import_continues_without_duplicates(): void
     {
         config(['outreach.processing' => 'queue', 'outreach.import.chunk' => 25, 'outreach.import.job_budget_seconds' => 0]);

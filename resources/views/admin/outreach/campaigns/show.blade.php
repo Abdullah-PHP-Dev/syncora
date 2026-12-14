@@ -19,6 +19,9 @@
             <div class="pen-note out-ready"><i class="bx bx-check-circle" aria-hidden="true"></i> {{ __('outreach.campaigns.ready') }}</div>
         @endif
     @endif
+    @if(\App\Models\Outreach\OutreachCampaign::isLive($campaign))
+        <div hidden data-out-live="{{ route('admin.outreach.campaigns.status', $campaign) }}" data-due="{{ $campaign->status !== 'scheduled' || ! $campaign->scheduled_at?->isFuture() ? 1 : 0 }}" data-fingerprint="{{ \App\Models\Outreach\OutreachCampaign::fingerprint($campaign) }}"></div>
+    @endif
     @if($campaign->status === 'failed' && $campaign->error)<div class="pen-warn">{{ $campaign->error }}</div>@endif
     @if(in_array($campaign->status, ['sending', 'processing']) && ! config('outreach.sending_enabled'))<div class="pen-warn">{{ __('outreach.campaigns.sending_disabled') }}</div>@endif
 
@@ -177,3 +180,27 @@
     </section>
 </div>
 @endsection
+
+@if(\App\Models\Outreach\OutreachCampaign::isLive($campaign))
+@push('scripts')
+<script>
+// While the campaign is scheduled or sending, follow it: poll its status and reload when it changes
+// (started, emails sent, finished). Polls also move the work forward on the server.
+(function () {
+    if (window.__outLive) return; window.__outLive = true;
+    var el = document.querySelector('[data-out-live]');
+    if (!el) return;
+    var url = el.getAttribute('data-out-live'), due = el.getAttribute('data-due') === '1', first = el.getAttribute('data-fingerprint');
+    var tick = function () {
+        fetch(url, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (s) {
+                if (s.fingerprint !== first || !s.live) { location.reload(); return; }
+                setTimeout(tick, due ? 3000 : 30000);
+            }).catch(function () { setTimeout(tick, 10000); });
+    };
+    setTimeout(tick, 1000);
+})();
+</script>
+@endpush
+@endif

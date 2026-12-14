@@ -7,6 +7,7 @@ use App\Models\Outreach\OutreachCampaign;
 use App\Services\Outreach\Import\ContactImporter;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Runs pending outreach work right after an admin request's response is sent (Laravel defer), so
@@ -31,7 +32,11 @@ class OutreachAutoRun
         defer(function () {
             ignore_user_abort(true);
             @set_time_limit(self::WEB_SECONDS + 30);
-            rescue(fn () => Artisan::call('outreach:run', ['--seconds' => self::WEB_SECONDS]), null, true);
+            rescue(function () {
+                Artisan::call('outreach:run', ['--seconds' => self::WEB_SECONDS]);
+                // One line per run (runs only when there is work): shows the auto-run is working.
+                Log::info('outreach auto-run: '.trim(Artisan::output()));
+            }, null, true);
         });
     }
 

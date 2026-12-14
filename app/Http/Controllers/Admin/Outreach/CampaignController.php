@@ -150,6 +150,19 @@ class CampaignController extends Controller
         ]);
     }
 
+    /**
+     * Polled by the campaign page while it is scheduled or sending, so the page follows the
+     * campaign on its own (each poll also lets KickOutreachWork move the work forward).
+     */
+    public function status(OutreachCampaign $campaign)
+    {
+        return response()->json([
+            'status' => $campaign->status,
+            'live' => OutreachCampaign::isLive($campaign),
+            'fingerprint' => OutreachCampaign::fingerprint($campaign),
+        ]);
+    }
+
     /** The email with sample values, for the preview frame (never a real contact's data). */
     public function preview(OutreachCampaign $campaign)
     {

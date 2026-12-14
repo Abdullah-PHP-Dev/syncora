@@ -18,6 +18,20 @@ class OutreachCampaign extends Model
 
     protected $casts = ['audience' => 'array', 'scheduled_at' => 'datetime', 'started_at' => 'datetime', 'completed_at' => 'datetime'];
 
+    /** Still moving on its own: the campaign page keeps itself up to date while this is true. */
+    public static function isLive(self $campaign): bool
+    {
+        return in_array($campaign->status, ['scheduled', 'processing', 'sending'], true);
+    }
+
+    /** Changes whenever the campaign's status or any recipient's status changes. */
+    public static function fingerprint(self $campaign): string
+    {
+        $counts = OutreachDelivery::where('outreach_campaign_id', $campaign->id)->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
+
+        return $campaign->status.'|'.$counts->sortKeys()->map(fn ($n, $k) => $k.':'.$n)->implode(',');
+    }
+
     public function template()
     {
         return $this->belongsTo(EngagementTemplate::class, 'engagement_template_id');
