@@ -48,7 +48,6 @@
             </div>
             <div class="sp-range">
               <div class="sp-range-inputs"><input v-model="range.from" type="date" :max="range.to || undefined" :aria-label="t('From', 'من')" @change="loadActivity"><span aria-hidden="true">–</span><input v-model="range.to" type="date" :min="range.from || undefined" :max="today" :aria-label="t('To', 'إلى')" @change="loadActivity"></div>
-              <div class="sp-range-presets"><button v-for="preset in presets" :key="preset.key" type="button" :class="{ 'is-active': activePreset === preset.key }" :aria-pressed="activePreset === preset.key" @click="applyPreset(preset)">{{ preset.label }}</button></div>
               <span v-if="activityLoading" class="sp-range-status" role="status"><i class="bx bx-loader-alt bx-spin" aria-hidden="true"></i></span>
             </div>
             <p v-if="activityError" class="sp-range-error" role="alert">{{ activityError }}</p>
@@ -246,18 +245,6 @@ export default {
     periodPosts() { return this.buckets.reduce((n, b) => n + b.posts, 0); },
     periodPaid() { return this.buckets.reduce((n, b) => n + Number(b.paid || 0), 0); },
     rangeLabel() { return this.range.from && this.range.to ? this.date(this.range.from) + ' — ' + this.date(this.range.to) : ''; },
-    presets() {
-      const now = new Date(); const y = now.getFullYear(); const m = now.getMonth(); const back = n => { const d = new Date(now); d.setDate(d.getDate() - n); return this.iso(d); };
-      return [
-        { key: '7', label: this.t('Last 7 days', 'آخر 7 أيام'), range: () => [back(6), this.today] },
-        { key: '30', label: this.t('Last 30 days', 'آخر 30 يوماً'), range: () => [back(29), this.today] },
-        { key: 'month', label: this.t('This month', 'هذا الشهر'), range: () => [this.iso(new Date(y, m, 1)), this.today] },
-        { key: '12m', label: this.t('Last 12 months', 'آخر 12 شهراً'), range: () => [this.iso(new Date(y, m - 11, 1)), this.today] },
-        { key: 'year', label: this.t('This year', 'هذه السنة'), range: () => [this.iso(new Date(y, 0, 1)), this.today] },
-        { key: 'all', label: this.t('Since joining', 'منذ الانضمام'), range: () => [this.p ? this.p.subscriber.joined_at.slice(0, 10) : back(365), this.today] },
-      ];
-    },
-    activePreset() { const hit = this.presets.find(pr => { const [f, to] = pr.range(); return f === this.range.from && to === this.range.to; }); return hit ? hit.key : null; },
     streamTotals() {
       const b = this.buckets; const sum = k => b.reduce((n, x) => n + Number(x[k] || 0), 0); const total = Math.max(this.periodPosts, 1);
       if (this.chartMode === 'posts') {
@@ -320,7 +307,7 @@ export default {
     paymentFilters() { return [{ key: 'all', label: this.t('All', 'الكل') }, { key: 'completed', label: this.t('Completed', 'مكتملة') }, { key: 'pending', label: this.t('Pending', 'معلقة') }, { key: 'rejected', label: this.t('Failed', 'فاشلة') }]; },
     filteredPayments() { return this.paymentFilter === 'all' ? this.p.payments : this.p.payments.filter(x => x.status === this.paymentFilter); },
   },
-  mounted() { const pr = this.presets.find(x => x.key === '12m').range(); this.range.from = pr[0]; this.range.to = pr[1]; this.load(); this.loadActivity(); },
+  mounted() { const now = new Date(); this.range.from = this.iso(new Date(now.getFullYear(), now.getMonth() - 11, 1)); this.range.to = this.today; this.load(); this.loadActivity(); },
   methods: {
     t(en, ar) { return this.ar ? ar : en; },
     cap(value) { return value ? String(value).charAt(0).toUpperCase() + String(value).slice(1) : ''; },
@@ -342,7 +329,6 @@ export default {
     },
     platformIcon(platform) { return 'bxl-' + ({ x: 'twitter', twitter: 'twitter', google_ads: 'google', google: 'google', meta: 'meta' }[platform] || platform); },
     iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); },
-    applyPreset(preset) { const [from, to] = preset.range(); this.range.from = from; this.range.to = to; this.loadActivity(); },
     async loadActivity() {
       if (!this.activityEndpoint || !this.range.from || !this.range.to || this.range.from > this.range.to) return;
       const id = ++this.activityRequest; this.activityLoading = true; this.activityError = '';
