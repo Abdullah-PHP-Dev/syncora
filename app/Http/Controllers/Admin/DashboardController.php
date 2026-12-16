@@ -14,6 +14,9 @@ class DashboardController extends Controller
     {
         $user = $request->user();
         $dashboards->viewName($user);
+        if ($user->hasRole('admin')) {
+            return view('admin.dashboard-subscriptions');
+        }
         if ($user->isTeamMember()) {
             return view('admin.overview-team', $team->data($user));
         }

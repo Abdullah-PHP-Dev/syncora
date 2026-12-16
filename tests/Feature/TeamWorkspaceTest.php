@@ -239,8 +239,8 @@ class TeamWorkspaceTest extends TestCase
             $this->actingAs($this->user($role))
                 ->get(route('dashboard.overview', absolute: false))
                 ->assertOk()
-                ->assertViewIs('admin.overview-team')
-                ->assertSee('workspace-overview')
+                ->assertViewIs($role === 'admin' ? 'admin.dashboard-subscriptions' : 'admin.overview-team')
+                ->assertSee($role === 'admin' ? 'admin-subscriptions-dashboard' : 'workspace-overview')
                 ->assertSee('overview-sidebar');
             $this->get(route('dashboard', absolute: false))
                 ->assertOk()

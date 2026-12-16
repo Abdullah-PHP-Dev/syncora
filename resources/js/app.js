@@ -34,6 +34,10 @@ import GoogleSuite from './components/google/GoogleSuite.vue';
 import WorkspacePicker from './components/workspaces/WorkspacePicker.vue';
 import CrmApp from './components/crm/CrmApp.vue';
 import CrmInboxPanel from './components/crm/CrmInboxPanel.vue';
+import SubscriptionsDashboard from './components/admin/subscriptions-dashboard/SubscriptionsDashboard.vue';
+import SubscribersApp from './components/admin/subscribers/SubscribersApp.vue';
+import SubscriberProfile from './components/admin/subscribers/SubscriberProfile.vue';
+import { RiyalIcon } from './components/admin/shared/riyal';
 
 window.Alpine = Alpine;
 // Needed so admin/chats/dashboard.blade.php's plain inline <script> (a
@@ -45,6 +49,7 @@ window.Vue = Vue;
 
 Alpine.start();
 
+Vue.component('riyal-icon', RiyalIcon);
 Vue.component('posts-dashboard', PostsDashboard);
 Vue.component('post-preview', PostPreview);
 Vue.component('post-composer', PostComposer);
@@ -76,6 +81,9 @@ Vue.component('google-suite', GoogleSuite);
 Vue.component('workspace-picker', WorkspacePicker);
 Vue.component('crm-app', CrmApp);
 Vue.component('crm-inbox-panel', CrmInboxPanel);
+Vue.component('admin-subscriptions-dashboard', SubscriptionsDashboard);
+Vue.component('subscribers-app', SubscribersApp);
+Vue.component('subscriber-profile', SubscriberProfile);
 
 new Vue({
     el: '#app',

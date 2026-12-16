@@ -232,6 +232,12 @@ Route::group(['prefix' => LaravelLocalization::setLocale(), 'middleware' => [
         });
         Route::get('/dashboard', [\App\Http\Controllers\Admin\DashboardController::class, 'dashboard'])->name('dashboard');
         Route::get('/dashboard/overview', [\App\Http\Controllers\Admin\DashboardController::class, 'overview'])->name('dashboard.overview');
+        // JSON feeds for the admin subscriptions dashboard.
+        Route::middleware('role:admin')->prefix('dashboard/subscriptions')->name('admin.dashboard.')->controller(\App\Http\Controllers\Admin\AdminDashboardController::class)->group(function () {
+            Route::get('data', 'data')->name('data');
+            Route::get('chart', 'chart')->name('chart');
+            Route::get('subscribers', 'subscribers')->name('subscribers');
+        });
 
         Route::middleware('role:admin')->group(function () {
             Route::post('coupons/{coupon}/restore', [\App\Http\Controllers\Team\CouponController::class, 'restore'])->withTrashed()->name('coupons.restore');
@@ -243,6 +249,16 @@ Route::group(['prefix' => LaravelLocalization::setLocale(), 'middleware' => [
         });
         Route::get('/subscribers', [\App\Http\Controllers\Team\SubscriberController::class, 'index'])
             ->middleware('role:admin|customer_support')->name('subscribers.index');
+        Route::get('/subscribers/data', [\App\Http\Controllers\Team\SubscriberController::class, 'data'])
+            ->middleware('role:admin|customer_support')->name('subscribers.data');
+        Route::get('/subscribers/{subscriber}/profile', [\App\Http\Controllers\Team\SubscriberController::class, 'profile'])
+            ->whereNumber('subscriber')->middleware('role:admin|customer_support')->name('subscribers.profile');
+        Route::get('/subscribers/{subscriber}/activity', [\App\Http\Controllers\Team\SubscriberController::class, 'activity'])
+            ->whereNumber('subscriber')->middleware('role:admin|customer_support')->name('subscribers.activity');
+        Route::get('/subscribers/{subscriber}/history', [\App\Http\Controllers\Team\SubscriberController::class, 'history'])
+            ->whereNumber('subscriber')->middleware('role:admin|customer_support')->name('subscribers.history');
+        Route::get('/subscribers/{subscriber}', [\App\Http\Controllers\Team\SubscriberController::class, 'show'])
+            ->whereNumber('subscriber')->middleware('role:admin|customer_support')->name('subscribers.show');
         // Team\TicketController (SupportTicket model) was a second, fully
         // parallel ticket implementation duplicating Admin\TicketController
         // (Ticket model, routes/web.php's 'support/tickets' group below) -
