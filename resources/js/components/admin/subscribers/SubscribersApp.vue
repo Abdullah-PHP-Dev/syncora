@@ -2,7 +2,7 @@
   <div class="sb-page" :dir="ar ? 'rtl' : 'ltr'">
     <div>
       <header class="sb-header">
-        <div><span class="sb-eyebrow">SOCIALEAZ / {{ t('Customers', 'العملاء') }}</span><h1>{{ t('Subscribers', 'المشتركون') }}</h1><p>{{ t('Every seller on the platform, their plan and how they use Socialeaz. Select a subscriber to see everything about them.', 'جميع البائعين على المنصة وباقاتهم واستخدامهم. اختر مشتركاً لعرض كل تفاصيله.') }}</p></div>
+        <div><h1>{{ t('Subscribers', 'المشتركون') }}</h1><p>{{ t('Every seller on the platform, their plan and how they use Socialeaz. Select a subscriber to see everything about them.', 'جميع البائعين على المنصة وباقاتهم واستخدامهم. اختر مشتركاً لعرض كل تفاصيله.') }}</p></div>
         <div v-if="summary" class="sb-chip"><i class="bx bx-wallet"></i> {{ t('Lifetime subscription revenue', 'إجمالي إيراد الاشتراكات') }}: <strong>SAR {{ money(summary.revenue) }}</strong> <span class="sb-muted">({{ t('excl. VAT', 'بدون الضريبة') }})</span></div>
       </header>
 

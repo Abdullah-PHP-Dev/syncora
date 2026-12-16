@@ -154,8 +154,6 @@ button.sb-stat { width:100%; text-align:start; font:inherit; cursor:pointer; }
 
 /* Subscriber profile (SubscriberProfile.vue). Built on the portal's own workspace-overview.css (ov-*);
    only the pieces that stylesheet has no class for live here. */
-.sp-page .sp-crumb { color:inherit; }
-.sp-page .sp-crumb:hover { color:var(--ov-purple); }
 .sp-page h1.sp-name { display:flex; align-items:center; flex-wrap:wrap; gap:10px 14px; }
 .sp-page .sp-contact a { color:var(--ov-muted); }
 .sp-page .sp-contact a:hover { color:var(--ov-purple); }

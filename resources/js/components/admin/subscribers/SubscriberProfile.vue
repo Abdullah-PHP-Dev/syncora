@@ -2,7 +2,6 @@
   <div class="workspace-overview ov-performance sp-page" :dir="ar ? 'rtl' : 'ltr'" :aria-busy="loading">
     <header class="ov-heading">
       <div>
-        <span class="ov-eyebrow">SOCIALEAZ / <a :href="backUrl" class="sp-crumb">{{ t('Subscribers', 'المشتركون') }}</a></span>
         <h1 class="sp-name"><span>{{ p ? (p.subscriber.name || p.subscriber.email) : t('Subscriber', 'مشترك') }}</span><span v-if="p" class="sp-status" :class="'sp-status-' + p.status">{{ statusLabel }}</span><span v-if="p && !p.subscriber.is_active" class="sp-status sp-status-expired">{{ t('Account disabled', 'الحساب معطل') }}</span></h1>
         <p v-if="p" class="sp-contact">
           <a :href="'mailto:' + p.subscriber.email">{{ p.subscriber.email }}</a><i v-if="p.subscriber.verified" class="bx bxs-badge-check sp-verified" :title="t('Email verified', 'البريد موثق')"></i>
