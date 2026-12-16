@@ -70,6 +70,80 @@ class SubscribersPageTest extends TestCase
         return $user;
     }
 
+    /** Asks for a code as this admin and returns the code from the email. */
+    private function requestCode(User $admin, User $seller, array $change): string
+    {
+        $code = null;
+        $this->actingAs($admin)->postJson(route('subscribers.subscription.code', $seller), $change)->assertOk()->assertJsonPath('minutes', 10);
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\BrandedPlatformMail::class, function ($mail) use (&$code, $admin) {
+            $code = $mail->layout['details'][0][1];
+
+            return $mail->hasTo($admin->email);
+        });
+
+        return $code;
+    }
+
+    public function test_admin_changes_plan_and_expiry_with_an_emailed_code_and_it_is_logged(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        $seller = $this->user('seller', ['name' => 'Edit Seller']);
+        $admin = $this->user('admin', ['name' => 'Ops Admin', 'email' => 'ops@example.com']);
+        $subscription = DB::table('subscriptions')->insertGetId(['user_id' => $seller->id, 'bundle_id' => 1, 'bundle_name' => 'Free Trial', 'status' => 'trial', 'is_active' => true, 'start_date' => now()->subDays(3)->toDateString(), 'end_date' => now()->addDays(4)->toDateString(), 'billing_period' => 1]);
+        $change = ['bundle_id' => 2, 'end_date' => now()->addMonths(3)->toDateString()];
+
+        $profile = $this->actingAs($admin)->getJson(route('subscribers.profile', $seller))->assertOk()->json('editor');
+        $this->assertTrue($profile['can_edit']);
+        $this->assertSame([1, 'Free Trial'], [$profile['current']['bundle_id'], $profile['current']['plan']]);
+        $this->assertSame([1, 2], array_column($profile['plans'], 'id'));
+
+        // Support staff can see the log but cannot change anything.
+        $support = $this->user('customer_support');
+        $this->assertFalse($this->actingAs($support)->getJson(route('subscribers.profile', $seller))->json('editor.can_edit'));
+        $this->actingAs($support)->postJson(route('subscribers.subscription.code', $seller), $change)->assertForbidden();
+        $this->actingAs($support)->putJson(route('subscribers.subscription.update', $seller), $change + ['reason' => 'x', 'code' => '123456'])->assertForbidden();
+
+        $code = $this->requestCode($admin, $seller, $change);
+        $this->assertMatchesRegularExpression('/^\d{6}$/', $code);
+        // A second code within a minute is refused.
+        $this->actingAs($admin)->postJson(route('subscribers.subscription.code', $seller), $change)->assertStatus(429);
+
+        $save = fn (array $values, string $code) => $this->actingAs($admin)->putJson(route('subscribers.subscription.update', $seller), $values + ['reason' => 'Sales deal', 'code' => $code]);
+        $wrong = $code === '000000' ? '111111' : '000000';
+        $save($change, $wrong)->assertUnprocessable()->assertJsonPath('reason', 'wrong');
+        // The code only confirms the values it was sent for.
+        $save(['bundle_id' => 2, 'end_date' => now()->addYear()->toDateString()], $code)->assertUnprocessable()->assertJsonPath('reason', 'mismatch');
+        $this->assertSame(1, (int) DB::table('subscriptions')->value('bundle_id'));
+
+        $save($change, $code)->assertOk()->assertJsonPath('current.plan', 'Business');
+        $row = DB::table('subscriptions')->find($subscription);
+        $this->assertEquals([2, 'Business', $change['end_date'], 'active', 1], [$row->bundle_id, $row->bundle_name, substr($row->end_date, 0, 10), $row->status, $row->is_active]);
+        $this->assertSame('admin_change', DB::table('subscription_cycles')->latest('id')->value('type'));
+        // The code works once.
+        $save($change, $code)->assertUnprocessable()->assertJsonPath('reason', 'missing');
+
+        $log = $this->actingAs($support)->getJson(route('subscribers.changes', $seller))->assertOk()->json();
+        $this->assertSame(1, $log['pagination']['total']);
+        $entry = $log['items'][0];
+        $this->assertSame(['Ops Admin', 'Free Trial', 'Business', now()->addDays(4)->toDateString(), $change['end_date'], 'Sales deal', true],
+            [$entry['by']['name'], $entry['old']['plan'], $entry['new']['plan'], $entry['old']['end_date'], $entry['new']['end_date'], $entry['reason'], $entry['verified']]);
+        $this->assertSame(1, $this->actingAs($admin)->getJson(route('subscribers.profile', $seller))->json('editor.changes'));
+
+        // A past date expires the subscription; five wrong codes lock it.
+        $this->travel(2)->minutes();
+        $past = ['bundle_id' => 2, 'end_date' => now()->subDay()->toDateString()];
+        $code = $this->requestCode($admin, $seller, $past);
+        $save($past, $code)->assertOk();
+        $this->assertEquals(['expired', 0], [DB::table('subscriptions')->value('status'), DB::table('subscriptions')->value('is_active')]);
+        $this->travel(2)->minutes();
+        $this->requestCode($admin, $seller, $change);
+        foreach (range(1, 4) as $i) {
+            $save($change, $wrong)->assertJsonPath('reason', 'wrong');
+        }
+        $save($change, $wrong)->assertJsonPath('reason', 'locked');
+        $this->actingAs($admin)->putJson(route('subscribers.subscription.update', $seller), $change + ['code' => '123456'])->assertUnprocessable()->assertJsonValidationErrors('reason');
+    }
+
     public function test_list_shows_sellers_with_plan_status_and_filters(): void
     {
         $paid = $this->user('seller', ['name' => 'Paid Seller']);

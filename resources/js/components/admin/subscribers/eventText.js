@@ -45,8 +45,8 @@ export default {
         case 'renewal_failed': return Object.assign(base, { icon: 'bx-error', tone: 'bad', title: this.t('Automatic renewal failed', 'فشل التجديد التلقائي'), meta: [e.plan].filter(Boolean) });
         default: {
           const kind = e.type.replace('plan_', '');
-          const titles = { purchase: this.t('Subscribed to ', 'اشترك في ') + (e.plan || ''), renewal: this.t('Renewed ', 'جدد ') + (e.plan || ''), trial: this.t('Started free trial', 'بدأ التجربة المجانية') + (e.plan ? ' · ' + e.plan : ''), upgrade: this.t('Upgraded to ', 'ترقية إلى ') + (e.plan || ''), downgrade: this.t('Moved to ', 'انتقل إلى ') + (e.plan || '') };
-          return Object.assign(base, { icon: kind === 'trial' ? 'bx-gift' : kind === 'renewal' ? 'bx-revision' : 'bx-crown', tone: 'brand', title: titles[kind] || this.cap(kind) + (e.plan ? ' · ' + e.plan : ''),
+          const titles = { purchase: this.t('Subscribed to ', 'اشترك في ') + (e.plan || ''), renewal: this.t('Renewed ', 'جدد ') + (e.plan || ''), trial: this.t('Started free trial', 'بدأ التجربة المجانية') + (e.plan ? ' · ' + e.plan : ''), upgrade: this.t('Upgraded to ', 'ترقية إلى ') + (e.plan || ''), downgrade: this.t('Moved to ', 'انتقل إلى ') + (e.plan || ''), admin_change: this.t('Admin changed plan to ', 'غيّر المسؤول الباقة إلى ') + (e.plan || '') };
+          return Object.assign(base, { icon: kind === 'admin_change' ? 'bx-shield-quarter' : kind === 'trial' ? 'bx-gift' : kind === 'renewal' ? 'bx-revision' : 'bx-crown', tone: 'brand', title: titles[kind] || this.cap(kind) + (e.plan ? ' · ' + e.plan : ''),
             meta: [this.period(e.period_start, e.period_end)].filter(Boolean), free: e.free,
             pill: e.status ? { label: this.cap(e.status), tone: this.statusTone(e.status) } : null });
         }

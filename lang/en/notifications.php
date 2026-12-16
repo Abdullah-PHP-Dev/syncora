@@ -168,6 +168,17 @@ return [
         'cta' => 'Open notifications',
     ],
 
+    'admin_otp' => [
+        'subject' => 'Your Socialeaz confirmation code',
+        'preheader' => 'Confirm a subscription change in the admin workspace.',
+        'headline' => 'Confirm this subscription change',
+        'body' => 'Hi :name, use the code below to confirm the subscription change you started in the Socialeaz admin workspace.',
+        'note' => 'This code expires in :minutes minutes and works once. If you did not start this change, do not share the code and tell your administrator.',
+        'code' => 'Confirmation code',
+        'subscriber' => 'Subscriber',
+        'plan' => 'Plan',
+        'expiry' => 'Expiry date',
+    ],
     'auth' => [
         'verify_subject' => 'Verify Your Email Address – Welcome to Socialeaz',
         'verify_preheader' => 'Your verification code and link are inside.',

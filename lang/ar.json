@@ -1114,5 +1114,10 @@
     "Included, with segments": "متضمن، مع تقسيم الجمهور",
     "Advanced, higher limits": "متقدم، بحدود أعلى",
     "AI Copilot auto-reply": "الرد التلقائي بمساعد الذكاء الاصطناعي",
-    "Knowledge base only (Copilot on Pro)": "قاعدة المعرفة فقط (المساعد الذكي في باقة Pro)"
+    "Knowledge base only (Copilot on Pro)": "قاعدة المعرفة فقط (المساعد الذكي في باقة Pro)",
+    "Please wait :seconds seconds before asking for another code.": "يرجى الانتظار :seconds ثانية قبل طلب رمز جديد.",
+    "The code has expired. Send a new code and try again.": "انتهت صلاحية الرمز. أرسل رمزاً جديداً وحاول مرة أخرى.",
+    "This code was sent for different values. Send a new code for this change.": "أُرسل هذا الرمز لقيم مختلفة. أرسل رمزاً جديداً لهذا التغيير.",
+    "Too many wrong codes. Send a new code and try again.": "محاولات خاطئة كثيرة. أرسل رمزاً جديداً وحاول مرة أخرى.",
+    "That code is not correct.": "هذا الرمز غير صحيح."
 }
