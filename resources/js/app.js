@@ -36,6 +36,7 @@ import CrmApp from './components/crm/CrmApp.vue';
 import CrmInboxPanel from './components/crm/CrmInboxPanel.vue';
 import SubscriptionsDashboard from './components/admin/subscriptions-dashboard/SubscriptionsDashboard.vue';
 import SubscribersApp from './components/admin/subscribers/SubscribersApp.vue';
+import SubscriberProfile from './components/admin/subscribers/SubscriberProfile.vue';
 
 window.Alpine = Alpine;
 // Needed so admin/chats/dashboard.blade.php's plain inline <script> (a
@@ -80,6 +81,7 @@ Vue.component('crm-app', CrmApp);
 Vue.component('crm-inbox-panel', CrmInboxPanel);
 Vue.component('admin-subscriptions-dashboard', SubscriptionsDashboard);
 Vue.component('subscribers-app', SubscribersApp);
+Vue.component('subscriber-profile', SubscriberProfile);
 
 new Vue({
     el: '#app',

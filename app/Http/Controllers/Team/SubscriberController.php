@@ -63,9 +63,22 @@ class SubscriberController extends Controller
 
     public function show(User $subscriber)
     {
-        // Only seller accounts are subscribers: never team members or workspace sub-accounts.
-        abort_unless($this->directory->sellers()->whereKey($subscriber->id)->exists(), 404);
+        $this->ensureSubscriber($subscriber);
 
-        return view('team.subscriber-show', $this->directory->detail($subscriber));
+        return view('team.subscriber-show', ['subscriber' => $subscriber]);
+    }
+
+    /** Everything about one subscriber, for the Vue profile page. */
+    public function profile(User $subscriber): JsonResponse
+    {
+        $this->ensureSubscriber($subscriber);
+
+        return response()->json($this->directory->profile($subscriber))->header('Cache-Control', 'private, no-store');
+    }
+
+    /** Only seller accounts are subscribers: never team members or workspace sub-accounts. */
+    private function ensureSubscriber(User $subscriber): void
+    {
+        abort_unless($this->directory->sellers()->whereKey($subscriber->id)->exists(), 404);
     }
 }

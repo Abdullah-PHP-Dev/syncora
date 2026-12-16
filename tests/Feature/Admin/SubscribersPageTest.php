@@ -116,12 +116,24 @@ class SubscribersPageTest extends TestCase
             ['transaction_no' => 'TXN-2', 'seller_id' => $seller->id, 'amount' => 459, 'vat' => 59.87, 'direction' => 'debit', 'category' => 'subscription', 'status' => 'rejected', 'meta' => null, 'created_at' => now()->subDay()],
         ]);
         DB::table('social_accounts')->insert(['user_id' => $seller->id, 'platform' => 'instagram', 'name' => 'Shop IG', 'has_posting_permission' => true]);
-        DB::table('posts')->insert([['user_id' => $seller->id, 'status' => 'published'], ['user_id' => $seller->id, 'status' => 'scheduled']]);
+        DB::table('posts')->insert([['user_id' => $seller->id, 'status' => 'published', 'created_at' => now()], ['user_id' => $seller->id, 'status' => 'scheduled', 'created_at' => now()]]);
 
-        $this->actingAs($this->user('admin'))->get(route('subscribers.show', $seller))->assertOk()
-            ->assertSee('Detail Seller')->assertSee('Business')->assertSee('20 days left')->assertSee('SAR 399.13')
-            ->assertSee('TXN-1')->assertSee('TXN-2')->assertSee('Shop IG')->assertSee('1 published · 1 scheduled', false)->assertSee('Purchase');
-
+        $admin = $this->user('admin');
+        $this->actingAs($admin)->get(route('subscribers.show', $seller))->assertOk()->assertSee('subscriber-profile', false)->assertSee(route('subscribers.profile', $seller), false);
+        $p = $this->actingAs($admin)->getJson(route('subscribers.profile', $seller))->assertOk()->json();
+        $this->assertSame('active', $p['status']);
+        $this->assertSame(['Business', 20], [$p['plan']['name'], $p['plan']['days_left']]);
+        $this->assertEquals(399.13, $p['billing']['total_paid']);
+        $this->assertSame([1, 1], [$p['billing']['payments'], $p['billing']['failed']]);
+        $this->assertSame(['TXN-1', 'TXN-2'], array_column($p['payments'], 'number'));
+        $this->assertSame('Shop IG', $p['accounts'][0]['name']);
+        $this->assertSame([2, 1, 1], [$p['usage']['posts'], $p['usage']['published'], $p['usage']['scheduled']]);
+        $this->assertCount(12, $p['months']);
+        $this->assertSame(2, array_sum(array_column($p['months'], 'posts')));
+        $this->assertContains('joined', array_column($p['events'], 'type'));
+        $this->assertContains('payment_rejected', array_column($p['events'], 'type'));
+        $this->assertGreaterThan(0, $p['health']['score']);
+        $this->actingAs($admin)->getJson(route('subscribers.profile', $this->user('admin')))->assertNotFound();
         $this->actingAs($this->user('admin'))->get(route('subscribers.show', $this->user('admin')))->assertNotFound();
         $this->actingAs($this->user('seller'))->get(route('subscribers.show', $seller))->assertForbidden();
     }

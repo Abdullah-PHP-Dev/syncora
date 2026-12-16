@@ -177,4 +177,102 @@ class SubscriberDirectory
             'devices' => DB::table('user_login_devices')->where('user_id', $user->id)->orderByDesc('last_seen_at')->limit(5)->get(['label', 'last_seen_at', 'created_at']),
         ];
     }
+
+    /** JSON for the Vue profile page: detail() plus history charts, key events and health checks. */
+    public function profile(User $user): array
+    {
+        $d = $this->detail($user);
+        $subscription = $d['subscription'];
+        $accountIds = User::query()->where('id', $user->id)->orWhere('workspace_owner_id', $user->id)->pluck('id');
+        $iso = fn ($value) => $value ? Carbon::parse($value)->toIso8601String() : null;
+        $start = now()->startOfMonth()->subMonths(11);
+        $month = fn (string $field) => DB::connection()->getDriverName() === 'sqlite' ? "strftime('%Y-%m', $field)" : "DATE_FORMAT($field, '%Y-%m')";
+
+        $postsByMonth = DB::table('posts')->whereIn('user_id', $accountIds)->where('created_at', '>=', $start)
+            ->selectRaw($month('created_at')." as m, COUNT(*) as total, SUM(CASE WHEN status = 'published' THEN 1 ELSE 0 END) as published, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed")
+            ->groupByRaw($month('created_at'))->get()->keyBy('m');
+        $paidByMonth = DB::table('wallet_transactions')->where('seller_id', $user->id)->where('category', 'subscription')->where('status', 'completed')
+            ->where('created_at', '>=', $start)->selectRaw($month('created_at').' as m, SUM(amount - COALESCE(vat, 0)) as total')
+            ->groupByRaw($month('created_at'))->pluck('total', 'm');
+        $months = [];
+        for ($i = 0; $i < 12; $i++) {
+            $key = $start->copy()->addMonths($i)->format('Y-m');
+            $row = $postsByMonth->get($key);
+            $months[] = ['month' => $key.'-01', 'posts' => (int) ($row->total ?? 0), 'published' => (int) ($row->published ?? 0),
+                'failed' => (int) ($row->failed ?? 0), 'paid' => round((float) ($paidByMonth[$key] ?? 0), 2)];
+        }
+
+        $events = collect([['type' => 'joined', 'at' => $iso($user->created_at), 'title' => 'Joined Socialeaz', 'detail' => null]]);
+        foreach ($d['cycles'] as $cycle) {
+            $events->push(['type' => 'plan', 'at' => $iso($cycle->created_at ?? $cycle->start_date), 'title' => ucfirst($cycle->type).' · '.($cycle->bundle?->name ?? '—'),
+                'detail' => $cycle->start_date?->toDateString().' → '.$cycle->end_date?->toDateString()]);
+        }
+        foreach ($d['payments'] as $payment) {
+            $events->push(['type' => 'payment_'.$payment->status, 'at' => $payment->created_at->toIso8601String(),
+                'title' => 'Payment '.$payment->status, 'detail' => 'SAR '.number_format($payment->amount, 2).($payment->plan ? ' · '.$payment->plan : '')]);
+        }
+        foreach ($d['accounts'] as $account) {
+            $events->push(['type' => 'account', 'at' => $iso($account->created_at), 'title' => 'Connected '.ucfirst(str_replace('_', ' ', $account->platform)), 'detail' => $account->name ?: $account->username]);
+        }
+        foreach ($d['tickets'] as $ticket) {
+            $events->push(['type' => 'ticket', 'at' => $iso($ticket->updated_at), 'title' => 'Ticket: '.$ticket->subject, 'detail' => $ticket->ticket_number.' · '.str_replace('_', ' ', $ticket->status)]);
+        }
+        if ($subscription?->cancelled_at) {
+            $events->push(['type' => 'cancelled', 'at' => $iso($subscription->cancelled_at), 'title' => 'Cancelled auto-renew', 'detail' => null]);
+        }
+
+        // Health: simple, explainable checks rather than an opaque score.
+        $state = $this->status($subscription);
+        $lastSeen = $d['devices']->first()?->last_seen_at;
+        $broken = $d['accounts']->where('is_token_valid', false)->count();
+        $checks = [
+            ['key' => 'plan', 'ok' => in_array($state, ['active', 'trial'], true), 'weight' => 30,
+                'label' => match ($state) { 'active' => 'Paid plan is active', 'trial' => 'On the free trial', 'expired' => 'Plan has expired', default => 'Has never subscribed' }],
+            ['key' => 'expiry', 'ok' => ! ($d['daysLeft'] !== null && $d['daysLeft'] >= 0 && $d['daysLeft'] <= 7), 'weight' => 10,
+                'label' => $d['daysLeft'] !== null && $d['daysLeft'] >= 0 && $d['daysLeft'] <= 7 ? "Plan ends in {$d['daysLeft']} days" : 'No plan ending this week'],
+            ['key' => 'accounts', 'ok' => $d['accounts']->count() > 0 && $broken === 0, 'weight' => 20,
+                'label' => $d['accounts']->isEmpty() ? 'No social accounts connected' : ($broken ? "$broken account(s) need reconnecting" : 'All accounts connected')],
+            ['key' => 'activity', 'ok' => $postsByMonth->sum('total') > 0, 'weight' => 20,
+                'label' => $postsByMonth->sum('total') > 0 ? 'Posted in the last 12 months' : 'No posts in the last 12 months'],
+            ['key' => 'failed_posts', 'ok' => $d['usage']['failed_posts'] === 0, 'weight' => 10,
+                'label' => $d['usage']['failed_posts'] ? "{$d['usage']['failed_posts']} failed post(s)" : 'No failed posts'],
+            ['key' => 'seen', 'ok' => $lastSeen && Carbon::parse($lastSeen)->gte(now()->subDays(14)), 'weight' => 10,
+                'label' => $lastSeen ? 'Last seen '.Carbon::parse($lastSeen)->diffForHumans() : 'Never signed in on a tracked device'],
+        ];
+
+        return [
+            'subscriber' => [
+                'id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'mobile' => $user->mobile,
+                'verified' => (bool) $user->email_verified_at, 'is_active' => (bool) $user->is_active,
+                'joined_at' => $iso($user->created_at), 'last_seen_at' => $iso($lastSeen),
+                'language' => $user->ui_locale ?: $user->locale, 'timezone' => $user->timezone, 'marketing' => (bool) $user->marketing_opt_in_at,
+                'member_days' => (int) $user->created_at?->diffInDays(now()),
+            ],
+            'status' => $state,
+            'plan' => $subscription ? [
+                'name' => $subscription->bundle?->name ?? $subscription->bundle_name, 'is_free' => (bool) $subscription->bundle?->is_free,
+                'price' => $subscription->bundle ? (float) $subscription->bundle->price : null, 'cycle' => $subscription->billing_period_label,
+                'start' => $subscription->start_date?->toDateString(), 'end' => $subscription->end_date?->toDateString(),
+                'days_left' => $d['daysLeft'], 'auto_renew' => $subscription->renewsAutomatically(),
+                'cancelled_at' => $iso($subscription->cancelled_at), 'renewal_failed_at' => $iso($subscription->renewal_failed_at),
+            ] : null,
+            'billing' => array_merge($d['billing'], ['last_payment_at' => $iso($d['billing']['last_payment_at'])]),
+            'payments' => $d['payments']->map(fn ($p) => array_merge((array) $p, ['created_at' => $p->created_at->toIso8601String()]))->values(),
+            'usage' => $d['usage'] + ['accounts' => $d['accounts']->count()],
+            'accounts' => $d['accounts']->map(fn ($a) => [
+                'platform' => $a->platform, 'name' => $a->name, 'username' => $a->username, 'avatar' => $a->avatar_url,
+                'valid' => (bool) $a->is_token_valid, 'posting' => (bool) $a->has_posting_permission, 'inbox' => (bool) $a->has_messaging_permission,
+                'ads' => (bool) $a->has_ads_permission, 'connected_at' => $iso($a->created_at),
+            ])->values(),
+            'workspaces' => $d['workspaces']->map(fn ($w) => ['name' => $w->name, 'kind' => $w->kind, 'industry' => $w->industry, 'country' => $w->country, 'last_opened_at' => $iso($w->last_opened_at), 'created_at' => $iso($w->created_at)])->values(),
+            'team' => $d['team']->map(fn ($m) => ['name' => $m->name, 'email' => $m->email, 'role' => $m->role, 'joined' => (bool) $m->accepted_at, 'invited_at' => $iso($m->created_at)])->values(),
+            'business' => $d['business'] ? ['name' => $d['business']->business_name, 'phone' => $d['business']->phone, 'address' => $d['business']->address] : null,
+            'tickets' => $d['tickets']->map(fn ($t) => ['id' => $t->id, 'number' => $t->ticket_number, 'subject' => $t->subject, 'status' => $t->status, 'priority' => $t->priority, 'updated_at' => $iso($t->updated_at), 'url' => route('admin.tickets.show', $t->id)])->values(),
+            'coupons' => collect($d['coupons'])->map(fn ($c) => ['code' => $c->code, 'discount' => (float) $c->discount, 'currency' => $c->currency ?? 'SAR', 'status' => $c->status, 'at' => $iso($c->created_at)])->values(),
+            'devices' => $d['devices']->map(fn ($v) => ['label' => $v->label, 'last_seen_at' => $iso($v->last_seen_at), 'first_seen_at' => $iso($v->created_at)])->values(),
+            'months' => $months,
+            'events' => $events->filter(fn ($e) => $e['at'])->sortByDesc('at')->values()->take(30)->values(),
+            'health' => ['score' => (int) collect($checks)->where('ok', true)->sum('weight'), 'checks' => $checks],
+        ];
+    }
 }

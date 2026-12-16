@@ -251,6 +251,8 @@ Route::group(['prefix' => LaravelLocalization::setLocale(), 'middleware' => [
             ->middleware('role:admin|customer_support')->name('subscribers.index');
         Route::get('/subscribers/data', [\App\Http\Controllers\Team\SubscriberController::class, 'data'])
             ->middleware('role:admin|customer_support')->name('subscribers.data');
+        Route::get('/subscribers/{subscriber}/profile', [\App\Http\Controllers\Team\SubscriberController::class, 'profile'])
+            ->whereNumber('subscriber')->middleware('role:admin|customer_support')->name('subscribers.profile');
         Route::get('/subscribers/{subscriber}', [\App\Http\Controllers\Team\SubscriberController::class, 'show'])
             ->whereNumber('subscriber')->middleware('role:admin|customer_support')->name('subscribers.show');
         // Team\TicketController (SupportTicket model) was a second, fully
