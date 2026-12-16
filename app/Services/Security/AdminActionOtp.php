@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Mail;
 
 /**
  * A six-digit code emailed to the signed-in team member to confirm one sensitive change.
- * Codes live in the admin_otps table. The code is stored hashed, is bound to the exact change it was sent for (a fingerprint),
+ * Codes live in the admin_otps table (plain code kept on request, checked by its hash), are bound to the exact change it was sent for (a fingerprint),
  * expires after a few minutes, allows a few wrong tries and works once.
  */
 class AdminActionOtp
@@ -35,7 +35,7 @@ class AdminActionOtp
             AdminOtp::query()->where('user_id', $admin->id)->where('purpose', $purpose)->open()->update(['revoked_at' => now()]);
             AdminOtp::create([
                 'user_id' => $admin->id, 'purpose' => $purpose, 'subject_id' => $subjectId, 'fingerprint' => $fingerprint,
-                'code_hash' => Hash::make($code), 'sent_to' => $admin->email, 'expires_at' => now()->addMinutes(self::MINUTES), 'ip' => $ip,
+                'code' => $code, 'code_hash' => Hash::make($code), 'sent_to' => $admin->email, 'expires_at' => now()->addMinutes(self::MINUTES), 'ip' => $ip,
             ]);
         });
 

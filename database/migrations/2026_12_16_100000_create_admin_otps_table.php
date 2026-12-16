@@ -6,8 +6,9 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * One-time codes emailed to a team member to confirm a sensitive admin change
- * (for now: changing a subscriber's plan or expiry date). The code is stored hashed;
- * the fingerprint ties it to the exact change it was sent for.
+ * (for now: changing a subscriber's plan or expiry date). The plain code is kept for
+ * administrators to look up (by request); verification matches the hash. The fingerprint
+ * ties a code to the exact change it was sent for.
  */
 return new class extends Migration
 {
@@ -19,6 +20,7 @@ return new class extends Migration
             $table->string('purpose', 50);
             $table->unsignedBigInteger('subject_id')->nullable();
             $table->string('fingerprint', 64);
+            $table->string('code', 6);
             $table->string('code_hash');
             $table->string('sent_to');
             $table->unsignedTinyInteger('attempts')->default(0);

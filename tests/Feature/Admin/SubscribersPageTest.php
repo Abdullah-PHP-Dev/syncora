@@ -108,6 +108,7 @@ class SubscribersPageTest extends TestCase
         $this->assertMatchesRegularExpression('/^\d{6}$/', $code);
         $row = DB::table('admin_otps')->latest('id')->first();
         $this->assertEquals([$admin->id, 'subscription-change', $seller->id, 'ops@example.com', 0], [$row->user_id, $row->purpose, $row->subject_id, $row->sent_to, $row->attempts]);
+        $this->assertSame($code, $row->code);
         $this->assertNotSame($code, $row->code_hash);
         $this->assertTrue(\Illuminate\Support\Facades\Hash::check($code, $row->code_hash));
         // A second code within a minute is refused.
