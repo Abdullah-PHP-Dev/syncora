@@ -76,6 +76,21 @@ class SubscriberController extends Controller
         return response()->json($this->directory->profile($subscriber))->header('Cache-Control', 'private, no-store');
     }
 
+    /** Posts and payments over a chosen date range, for the profile chart. */
+    public function activity(Request $request, User $subscriber): JsonResponse
+    {
+        $this->ensureSubscriber($subscriber);
+        $range = $request->validate([
+            'from' => ['required', 'date_format:Y-m-d'],
+            'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
+        ]);
+        $from = Carbon::parse($range['from']);
+        $to = Carbon::parse($range['to']);
+        abort_if($from->diffInDays($to) > 3660, 422, 'Choose a range of ten years or less.');
+
+        return response()->json($this->directory->activity($subscriber, $from, $to))->header('Cache-Control', 'private, no-store');
+    }
+
     /** Only seller accounts are subscribers: never team members or workspace sub-accounts. */
     private function ensureSubscriber(User $subscriber): void
     {

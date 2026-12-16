@@ -133,6 +133,17 @@ class SubscribersPageTest extends TestCase
         $this->assertContains('joined', array_column($p['events'], 'type'));
         $this->assertContains('payment_rejected', array_column($p['events'], 'type'));
         $this->assertGreaterThan(0, $p['health']['score']);
+        $range = ['subscriber' => $seller, 'from' => now()->subDays(6)->toDateString(), 'to' => now()->toDateString()];
+        $daily = $this->actingAs($admin)->getJson(route('subscribers.activity', $range))->assertOk()->json();
+        $this->assertSame('day', $daily['unit']);
+        $this->assertCount(7, $daily['buckets']);
+        $this->assertEquals(399.13, array_sum(array_column($daily['buckets'], 'paid')));
+        $this->assertSame([1, 2], [array_sum(array_column($daily['buckets'], 'payments')), array_sum(array_column($daily['buckets'], 'posts'))]);
+        $monthly = $this->actingAs($admin)->getJson(route('subscribers.activity', ['subscriber' => $seller, 'from' => now()->subYears(2)->toDateString(), 'to' => now()->toDateString()]))->assertOk()->json();
+        $this->assertSame('month', $monthly['unit']);
+        $this->assertSame(2, array_sum(array_column($monthly['buckets'], 'posts')));
+        $this->actingAs($admin)->getJson(route('subscribers.activity', ['subscriber' => $seller, 'from' => '2026-02-01', 'to' => '2026-01-01']))->assertUnprocessable();
+        $this->actingAs($this->user('seller'))->getJson(route('subscribers.activity', $range))->assertForbidden();
         $this->actingAs($admin)->getJson(route('subscribers.profile', $this->user('admin')))->assertNotFound();
         $this->actingAs($this->user('admin'))->get(route('subscribers.show', $this->user('admin')))->assertNotFound();
         $this->actingAs($this->user('seller'))->get(route('subscribers.show', $seller))->assertForbidden();

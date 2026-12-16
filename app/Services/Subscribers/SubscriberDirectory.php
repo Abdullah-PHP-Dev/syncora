@@ -275,4 +275,42 @@ class SubscriberDirectory
             'health' => ['score' => (int) collect($checks)->where('ok', true)->sum('weight'), 'checks' => $checks],
         ];
     }
+
+    /**
+     * Posts and completed subscription payments for one subscriber between two dates,
+     * by day for ranges up to 62 days and by month for longer ones.
+     */
+    public function activity(User $user, Carbon $from, Carbon $to): array
+    {
+        $from = $from->copy()->startOfDay();
+        $to = $to->copy()->endOfDay();
+        $daily = $from->diffInDays($to) < 62;
+        $sqlite = DB::connection()->getDriverName() === 'sqlite';
+        $bucket = fn (string $field) => $daily
+            ? ($sqlite ? "strftime('%Y-%m-%d', $field)" : "DATE_FORMAT($field, '%Y-%m-%d')")
+            : ($sqlite ? "strftime('%Y-%m', $field)" : "DATE_FORMAT($field, '%Y-%m')");
+        $accountIds = User::query()->where('id', $user->id)->orWhere('workspace_owner_id', $user->id)->pluck('id');
+
+        $posts = DB::table('posts')->whereIn('user_id', $accountIds)->whereBetween('created_at', [$from, $to])
+            ->selectRaw($bucket('created_at')." as b, COUNT(*) as total, SUM(CASE WHEN status = 'published' THEN 1 ELSE 0 END) as published, SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed")
+            ->groupByRaw($bucket('created_at'))->get()->keyBy('b');
+        $paid = DB::table('wallet_transactions')->where('seller_id', $user->id)->where('category', 'subscription')->where('status', 'completed')
+            ->whereBetween('created_at', [$from, $to])
+            ->selectRaw($bucket('created_at').' as b, SUM(amount - COALESCE(vat, 0)) as total, COUNT(*) as payments')
+            ->groupByRaw($bucket('created_at'))->get()->keyBy('b');
+
+        $buckets = [];
+        for ($cursor = $daily ? $from->copy() : $from->copy()->startOfMonth(); $cursor->lte($to); $daily ? $cursor->addDay() : $cursor->addMonth()) {
+            $key = $cursor->format($daily ? 'Y-m-d' : 'Y-m');
+            $row = $posts->get($key);
+            $pay = $paid->get($key);
+            $buckets[] = [
+                'date' => $daily ? $key : $key.'-01',
+                'posts' => (int) ($row->total ?? 0), 'published' => (int) ($row->published ?? 0), 'failed' => (int) ($row->failed ?? 0),
+                'paid' => round((float) ($pay->total ?? 0), 2), 'payments' => (int) ($pay->payments ?? 0),
+            ];
+        }
+
+        return ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'unit' => $daily ? 'day' : 'month', 'buckets' => $buckets];
+    }
 }

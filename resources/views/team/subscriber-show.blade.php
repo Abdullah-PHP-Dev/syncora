@@ -7,6 +7,7 @@
 @section('content')
     <subscriber-profile
         endpoint="{{ route('subscribers.profile', $subscriber) }}"
+        activity-endpoint="{{ route('subscribers.activity', $subscriber) }}"
         back-url="{{ route('subscribers.index') }}"
         locale="{{ app()->getLocale() }}"></subscriber-profile>
 @endsection

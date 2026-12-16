@@ -43,13 +43,19 @@
         <div class="ov-main-column">
           <section class="ov-panel ov-main-performance">
             <div class="ov-section-heading ov-chart-heading">
-              <div><span class="ov-eyebrow">{{ t('The big picture', 'المشهد العام') }}</span><h2>{{ t('Activity in the last 12 months', 'النشاط خلال 12 شهراً') }}</h2><p>{{ chartMode === 'posts' ? t('Posts created each month across their workspaces.', 'المنشورات التي أُنشئت كل شهر في مساحات عملهم.') : t('Completed subscription payments each month, excluding VAT.', 'دفعات الاشتراك المكتملة كل شهر بدون ضريبة.') }}</p></div>
+              <div><span class="ov-eyebrow">{{ t('The big picture', 'المشهد العام') }}</span><h2>{{ chartMode === 'posts' ? t('Posting activity', 'نشاط النشر') : t('Payments over time', 'المدفوعات عبر الوقت') }}</h2><p>{{ chartMode === 'posts' ? t('Posts created across their workspaces, ' + perUnit + '.', 'المنشورات التي أُنشئت في مساحات عملهم.') : t('Completed subscription payments excluding VAT, ' + perUnit + '.', 'دفعات الاشتراك المكتملة بدون ضريبة.') }}</p></div>
               <div class="ov-period-tabs" role="group"><button v-for="m in chartModes" :key="m.key" type="button" :class="{ 'is-active': chartMode === m.key }" :aria-pressed="chartMode === m.key" @click="chartMode = m.key">{{ m.label }}</button></div>
             </div>
-            <div class="ov-period-caption"><span>{{ monthRange }}</span><span>{{ t('Includes their workspaces', 'يشمل مساحات العمل') }}</span></div>
+            <div class="sp-range">
+              <div class="sp-range-inputs"><input v-model="range.from" type="date" :max="range.to || undefined" :aria-label="t('From', 'من')" @change="loadActivity"><span aria-hidden="true">–</span><input v-model="range.to" type="date" :min="range.from || undefined" :max="today" :aria-label="t('To', 'إلى')" @change="loadActivity"></div>
+              <div class="sp-range-presets"><button v-for="preset in presets" :key="preset.key" type="button" :class="{ 'is-active': activePreset === preset.key }" :aria-pressed="activePreset === preset.key" @click="applyPreset(preset)">{{ preset.label }}</button></div>
+              <span v-if="activityLoading" class="sp-range-status" role="status"><i class="bx bx-loader-alt bx-spin" aria-hidden="true"></i></span>
+            </div>
+            <p v-if="activityError" class="sp-range-error" role="alert">{{ activityError }}</p>
+            <div class="ov-period-caption"><span>{{ rangeLabel }}</span><span>{{ t('Includes their workspaces', 'يشمل مساحات العمل') }}</span></div>
             <div class="ov-big-total">
               <span>{{ chartMode === 'posts' ? t('Posts in this period', 'منشورات الفترة') : t('Paid in this period', 'المدفوع في الفترة') }}</span>
-              <div><strong>{{ chartMode === 'posts' ? number(yearPosts) : money(yearPaid) }}</strong><span class="ov-total-unit">{{ chartMode === 'posts' ? t('posts', 'منشور') : 'SAR' }}</span></div>
+              <div><strong>{{ chartMode === 'posts' ? number(periodPosts) : money(periodPaid) }}</strong><span class="ov-total-unit">{{ chartMode === 'posts' ? t('posts', 'منشور') : 'SAR' }}</span></div>
               <small>{{ t('All time', 'منذ البداية') }}: {{ chartMode === 'posts' ? number(p.usage.posts) + ' ' + t('posts', 'منشور') : 'SAR ' + money(p.billing.total_paid) }}</small>
             </div>
             <apex-chart class="ov-chart" :options="chartOptions" :label="t('Monthly activity', 'النشاط الشهري')" />
@@ -212,8 +218,8 @@ const EventList = {
 
 export default {
   components: { ApexChart, EventList },
-  props: { endpoint: String, backUrl: String, locale: String },
-  data() { return { p: null, loading: false, error: '', loadedAt: null, tab: 'overview', chartMode: 'posts', paymentFilter: 'all' }; },
+  props: { endpoint: String, activityEndpoint: String, backUrl: String, locale: String },
+  data() { return { p: null, loading: false, error: '', loadedAt: null, tab: 'overview', chartMode: 'paid', paymentFilter: 'all', range: { from: '', to: '' }, activity: null, activityLoading: false, activityError: '', activityRequest: 0 }; },
   computed: {
     ar() { return this.locale === 'ar'; },
     statusLabel() { return { active: this.t('Paid & active', 'مدفوع ونشط'), trial: this.t('Free trial', 'تجربة مجانية'), expired: this.t('Expired', 'منتهي'), none: this.t('No plan', 'بدون باقة') }[this.p.status]; },
@@ -233,23 +239,39 @@ export default {
     termChange() { const d = this.p.plan && this.p.plan.days_left; return d === null || d === undefined ? '' : (d < 0 ? 'ov-change-down' : (d <= 7 ? 'sp-change-warn' : 'ov-change-up')); },
     termBar() { const d = this.p.plan && this.p.plan.days_left; return d !== null && d !== undefined && d < 0 ? 'bg-danger' : (d !== null && d <= 7 ? 'bg-warning' : ''); },
     healthChange() { const s = this.p.health.score; return s >= 70 ? 'ov-change-up' : (s >= 40 ? 'sp-change-warn' : 'ov-change-down'); },
-    yearPosts() { return this.p.months.reduce((n, m) => n + m.posts, 0); },
-    yearPaid() { return this.p.months.reduce((n, m) => n + Number(m.paid || 0), 0); },
-    monthRange() { const m = this.p.months; if (!m.length) return ''; const f = v => new Intl.DateTimeFormat(this.ar ? 'ar' : 'en-GB', { month: 'short', year: 'numeric' }).format(new Date(v + 'T00:00:00')); return f(m[0].month) + ' — ' + f(m[m.length - 1].month); },
+    today() { return this.iso(new Date()); },
+    buckets() { return this.activity ? this.activity.buckets : this.p.months.map(m => ({ date: m.month, posts: m.posts, published: m.published, failed: m.failed, paid: m.paid, payments: null })); },
+    unit() { return this.activity ? this.activity.unit : 'month'; },
+    perUnit() { return this.unit === 'day' ? 'by day' : 'by month'; },
+    periodPosts() { return this.buckets.reduce((n, b) => n + b.posts, 0); },
+    periodPaid() { return this.buckets.reduce((n, b) => n + Number(b.paid || 0), 0); },
+    rangeLabel() { return this.range.from && this.range.to ? this.date(this.range.from) + ' — ' + this.date(this.range.to) : ''; },
+    presets() {
+      const now = new Date(); const y = now.getFullYear(); const m = now.getMonth(); const back = n => { const d = new Date(now); d.setDate(d.getDate() - n); return this.iso(d); };
+      return [
+        { key: '7', label: this.t('Last 7 days', 'آخر 7 أيام'), range: () => [back(6), this.today] },
+        { key: '30', label: this.t('Last 30 days', 'آخر 30 يوماً'), range: () => [back(29), this.today] },
+        { key: 'month', label: this.t('This month', 'هذا الشهر'), range: () => [this.iso(new Date(y, m, 1)), this.today] },
+        { key: '12m', label: this.t('Last 12 months', 'آخر 12 شهراً'), range: () => [this.iso(new Date(y, m - 11, 1)), this.today] },
+        { key: 'year', label: this.t('This year', 'هذه السنة'), range: () => [this.iso(new Date(y, 0, 1)), this.today] },
+        { key: 'all', label: this.t('Since joining', 'منذ الانضمام'), range: () => [this.p ? this.p.subscriber.joined_at.slice(0, 10) : back(365), this.today] },
+      ];
+    },
+    activePreset() { const hit = this.presets.find(pr => { const [f, to] = pr.range(); return f === this.range.from && to === this.range.to; }); return hit ? hit.key : null; },
     streamTotals() {
-      const m = this.p.months; const sum = k => m.reduce((n, x) => n + Number(x[k] || 0), 0); const total = Math.max(this.yearPosts, 1);
+      const b = this.buckets; const sum = k => b.reduce((n, x) => n + Number(x[k] || 0), 0); const total = Math.max(this.periodPosts, 1);
       if (this.chartMode === 'posts') {
-        const pub = sum('published'), failed = sum('failed'), other = Math.max(0, this.yearPosts - pub - failed);
+        const pub = sum('published'), failed = sum('failed'), other = Math.max(0, this.periodPosts - pub - failed);
         return [
           { label: this.t('Published', 'منشور'), value: this.number(pub), note: Math.round(pub / total * 100) + '% ' + this.t('of posts', 'من المنشورات'), color: '#6855ed' },
           { label: this.t('Scheduled & drafts', 'مجدولة ومسودات'), value: this.number(other), note: Math.round(other / total * 100) + '% ' + this.t('of posts', 'من المنشورات'), color: '#6997ef' },
           { label: this.t('Failed', 'فاشل'), value: this.number(failed), note: Math.round(failed / total * 100) + '% ' + this.t('of posts', 'من المنشورات'), color: '#efa0bf' },
         ];
       }
-      const active = m.filter(x => Number(x.paid) > 0).length;
+      const count = sum('payments');
       return [
-        { label: this.t('Paid', 'المدفوع'), value: 'SAR ' + this.money(this.yearPaid), note: this.t('Last 12 months', 'آخر 12 شهراً'), color: '#42b9a4' },
-        { label: this.t('Paying months', 'أشهر مدفوعة'), value: this.number(active), note: this.t('Out of 12', 'من 12'), color: '#6855ed' },
+        { label: this.t('Paid in period', 'المدفوع في الفترة'), value: 'SAR ' + this.money(this.periodPaid), note: this.t('Excluding VAT', 'بدون ضريبة'), color: '#42b9a4' },
+        { label: this.t('Payments in period', 'دفعات الفترة'), value: this.number(count), note: count ? this.t('Average', 'المتوسط') + ' SAR ' + this.money(this.periodPaid / count) : this.t('None in this period', 'لا شيء في هذه الفترة'), color: '#6855ed' },
         { label: this.t('Last payment', 'آخر دفعة'), value: this.date(this.p.billing.last_payment_at), note: this.number(this.p.billing.payments) + ' ' + this.t('payments in total', 'دفعات إجمالاً'), color: '#efa94c' },
       ];
     },
@@ -279,8 +301,8 @@ export default {
     },
     chartModes() { return [{ key: 'posts', label: this.t('Posts', 'المنشورات') }, { key: 'paid', label: this.t('Payments', 'المدفوعات') }]; },
     chartOptions() {
-      const months = this.p.months;
-      const labels = months.map(m => new Intl.DateTimeFormat(this.ar ? 'ar' : 'en', { month: 'short' }).format(new Date(m.month + 'T00:00:00')));
+      const months = this.buckets; const daily = this.unit === 'day'; const multiYear = !daily && months.length > 12;
+      const labels = months.map(m => new Intl.DateTimeFormat(this.ar ? 'ar' : 'en', daily ? { day: 'numeric', month: 'short' } : (multiYear ? { month: 'short', year: '2-digit' } : { month: 'short' })).format(new Date(m.date + 'T00:00:00')));
       const posts = this.chartMode === 'posts';
       const series = posts
         ? [{ name: this.t('Published', 'منشور'), data: months.map(m => m.published) }, { name: this.t('Scheduled & drafts', 'مجدولة ومسودات'), data: months.map(m => Math.max(0, m.posts - m.published - m.failed)) }, { name: this.t('Failed', 'فاشل'), data: months.map(m => m.failed) }]
@@ -288,7 +310,7 @@ export default {
       return {
         chart: { type: 'bar', height: 260, stacked: posts, toolbar: { show: false }, fontFamily: 'inherit', foreColor: '#929db4', animations: { enabled: !window.matchMedia('(prefers-reduced-motion: reduce)').matches } },
         colors: posts ? ['#6855ed', '#6997ef', '#efa0bf'] : ['#42b9a4'],
-        series, xaxis: { categories: labels, axisBorder: { show: false }, axisTicks: { show: false } },
+        series, xaxis: { categories: labels, axisBorder: { show: false }, axisTicks: { show: false }, tickAmount: labels.length > 16 ? 12 : undefined, labels: { rotate: 0, hideOverlappingLabels: true } },
         yaxis: { min: 0, forceNiceScale: true, labels: { formatter: v => posts ? Math.round(v) : new Intl.NumberFormat('en', { notation: 'compact' }).format(v) } },
         plotOptions: { bar: { borderRadius: 3, columnWidth: '55%' } }, dataLabels: { enabled: false },
         grid: { borderColor: '#e9edf6', strokeDashArray: 4 }, legend: { show: posts, position: 'top', fontSize: '11px' },
@@ -298,7 +320,7 @@ export default {
     paymentFilters() { return [{ key: 'all', label: this.t('All', 'الكل') }, { key: 'completed', label: this.t('Completed', 'مكتملة') }, { key: 'pending', label: this.t('Pending', 'معلقة') }, { key: 'rejected', label: this.t('Failed', 'فاشلة') }]; },
     filteredPayments() { return this.paymentFilter === 'all' ? this.p.payments : this.p.payments.filter(x => x.status === this.paymentFilter); },
   },
-  mounted() { this.load(); },
+  mounted() { const pr = this.presets.find(x => x.key === '12m').range(); this.range.from = pr[0]; this.range.to = pr[1]; this.load(); this.loadActivity(); },
   methods: {
     t(en, ar) { return this.ar ? ar : en; },
     cap(value) { return value ? String(value).charAt(0).toUpperCase() + String(value).slice(1) : ''; },
@@ -319,6 +341,18 @@ export default {
       return this.t((days / 365).toFixed(1) + ' years', (days / 365).toFixed(1) + ' سنة');
     },
     platformIcon(platform) { return 'bxl-' + ({ x: 'twitter', twitter: 'twitter', google_ads: 'google', google: 'google', meta: 'meta' }[platform] || platform); },
+    iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); },
+    applyPreset(preset) { const [from, to] = preset.range(); this.range.from = from; this.range.to = to; this.loadActivity(); },
+    async loadActivity() {
+      if (!this.activityEndpoint || !this.range.from || !this.range.to || this.range.from > this.range.to) return;
+      const id = ++this.activityRequest; this.activityLoading = true; this.activityError = '';
+      try {
+        const { data } = await window.axios.get(this.activityEndpoint, { params: { from: this.range.from, to: this.range.to }, headers: { Accept: 'application/json' } });
+        if (id === this.activityRequest) this.activity = data;
+      } catch (e) {
+        if (id === this.activityRequest) this.activityError = this.t('Could not load this period. Try another range.', 'تعذر تحميل هذه الفترة. جرب نطاقاً آخر.');
+      } finally { if (id === this.activityRequest) this.activityLoading = false; }
+    },
     async load() {
       this.loading = true; this.error = '';
       try {

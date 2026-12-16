@@ -273,3 +273,14 @@ body.socialeaz-app:has(.sb-page) { background:#fff; }
 .sp-page .sp-subhead { margin-top:18px; }
 .sp-page .sp-table td { padding:9px 8px; }
 .sp-page .ov-empty { min-height:100px; }
+/* Date range on the profile chart: same controls as the subscribers list. */
+.sp-range { display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; margin-top:4px; }
+.sp-range-inputs { display:flex; align-items:center; gap:6px; }
+.sp-range-inputs input { border:1px solid var(--ov-border); border-radius:10px; padding:7px 10px; font-size:11px; color:#48506d; background:#fff; }
+.sp-range-inputs input:focus { outline:none; border-color:var(--ov-purple); box-shadow:0 0 0 .2rem #004cff18; }
+.sp-range-inputs > span { color:#a4adbd; font-size:12px; }
+.sp-range-presets { display:flex; flex-wrap:wrap; gap:5px; }
+.sp-range-presets button { border:1px solid var(--ov-border); background:#fff; color:#7e889c; border-radius:8px; padding:5px 9px; font-size:10px; cursor:pointer; font-family:inherit; }
+.sp-range-presets button:hover,.sp-range-presets button.is-active { color:var(--ov-purple); border-color:#cfdcff; background:#f6f8ff; }
+.sp-range-status { color:var(--ov-purple); font-size:16px; }
+.sp-page .sp-range-error { color:#b4566f; font-size:11px; margin:6px 0 0; }
