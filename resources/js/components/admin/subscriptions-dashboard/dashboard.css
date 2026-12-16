@@ -366,3 +366,37 @@ body.socialeaz-app:has(.sd-dashboard) { background:#fff; }
 .riyal-amount .riyal-icon { align-self:center; }
 .sd-dashboard .riyal-icon.sd-headline-riyal { width:.58em; height:.64em; vertical-align:.02em; opacity:.85; }
 .apexcharts-tooltip .riyal-icon { width:.8em; height:.9em; vertical-align:-.06em; }
+
+/* Compact spacing (matches the subscriber pages). */
+.sd-dashboard { padding:0 0 16px; }
+.sd-dashboard .sd-header { padding:4px 0 10px; }
+.sd-dashboard .sd-header h1 { font-size:clamp(24px,2.4vw,32px); letter-spacing:-1px; margin:0 0 4px; }
+.sd-dashboard .sd-header p { margin:0; }
+.sd-dashboard .sd-status-line { margin-bottom:12px; }
+.sd-dashboard .sd-finance-layout { gap:16px; margin:0 0 16px; }
+.sd-dashboard .sd-card { padding:18px; margin-bottom:16px; }
+.sd-dashboard .sd-eyebrow { margin-bottom:4px; }
+.sd-dashboard .sd-card h2 { margin-bottom:4px; }
+.sd-dashboard .sd-section-header { margin-bottom:10px; gap:12px; }
+.sd-dashboard .sd-section-header p, .sd-dashboard .sd-section-header .sd-muted { margin:4px 0 0; }
+.sd-dashboard .sd-sales-card { padding:18px; }
+.sd-dashboard .sd-sales-card .sd-sales-top-row { margin-bottom:8px; }
+.sd-dashboard .sd-sales-card .sd-sales-heading h2 { margin-bottom:4px; }
+.sd-dashboard .sd-sales-card .sd-sales-headline { margin:8px 0 4px; padding:10px 0 4px; }
+.sd-dashboard .sd-sales-card .sd-chart { height:260px; }
+.sd-dashboard .sd-sales-card .sd-revenue-streams { margin-top:8px; padding-top:10px; }
+.sd-dashboard .sd-sales-card .sd-chart-note, .sd-dashboard .sd-sales-card .sd-details { margin-top:8px; }
+.sd-dashboard .sd-monthly-panel .sd-finance-toolbar { margin-bottom:8px; }
+.sd-dashboard .sd-monthly-panel .sd-period-context { margin-bottom:8px; }
+.sd-dashboard .sd-commerce-row { gap:16px; }
+.sd-dashboard .sd-commerce-row > * { margin-bottom:0; }
+.sd-dashboard .sd-users-plan-card { margin:0 0 16px; }
+.sd-dashboard .sd-users-plan-note { margin:0 0 12px; }
+.sd-dashboard .sd-users-plan-grid { gap:10px; }
+.sd-dashboard .sd-users-plan { padding:12px 14px; }
+.sd-dashboard .sd-users-plan-total { margin:8px 0 4px; }
+.sd-dashboard .sd-users-plan-total strong { font-size:24px; }
+.sd-dashboard .sd-users-plan-stats { margin-top:8px; padding-top:8px; }
+.sd-dashboard h1 { line-height:1.15; }
+.sd-dashboard h2 { line-height:1.3; }
+.sd-dashboard .sd-section-header { align-items:flex-start; }
