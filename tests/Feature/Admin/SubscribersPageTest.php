@@ -110,7 +110,7 @@ class SubscribersPageTest extends TestCase
     {
         $seller = $this->user('seller', ['name' => 'Detail Seller']);
         $subscription = DB::table('subscriptions')->insertGetId(['user_id' => $seller->id, 'bundle_id' => 2, 'status' => 'active', 'is_active' => true, 'start_date' => now()->subDays(10)->toDateString(), 'end_date' => now()->addDays(20)->toDateString(), 'billing_period' => 1]);
-        DB::table('subscription_cycles')->insert(['subscription_id' => $subscription, 'user_id' => $seller->id, 'bundle_id' => 2, 'type' => 'purchase', 'status' => 'active']);
+        DB::table('subscription_cycles')->insert(['subscription_id' => $subscription, 'user_id' => $seller->id, 'bundle_id' => 2, 'type' => 'purchase', 'status' => 'active', 'start_date' => now()->subDays(10)->toDateString(), 'end_date' => now()->addDays(20)->toDateString(), 'created_at' => now()->subDays(10)]);
         DB::table('wallet_transactions')->insert([
             ['transaction_no' => 'TXN-1', 'seller_id' => $seller->id, 'amount' => 459, 'vat' => 59.87, 'direction' => 'debit', 'category' => 'subscription', 'status' => 'completed', 'meta' => json_encode(['bundle_name' => 'Business', 'cycle' => 'monthly']), 'created_at' => now()],
             ['transaction_no' => 'TXN-2', 'seller_id' => $seller->id, 'amount' => 459, 'vat' => 59.87, 'direction' => 'debit', 'category' => 'subscription', 'status' => 'rejected', 'meta' => null, 'created_at' => now()->subDay()],
@@ -131,7 +131,9 @@ class SubscribersPageTest extends TestCase
         $this->assertCount(12, $p['months']);
         $this->assertSame(2, array_sum(array_column($p['months'], 'posts')));
         $this->assertContains('joined', array_column($p['events'], 'type'));
-        $this->assertContains('payment_rejected', array_column($p['events'], 'type'));
+        $rejected = collect($p['events'])->firstWhere('status', 'rejected');
+        $this->assertEquals(['payment', 'payment', 459, 'TXN-2'], [$rejected['group'], $rejected['type'], $rejected['amount'], $rejected['reference']]);
+        $this->assertContains('plan_purchase', array_column($p['events'], 'type'));
         $this->assertGreaterThan(0, $p['health']['score']);
         $range = ['subscriber' => $seller, 'from' => now()->subDays(6)->toDateString(), 'to' => now()->toDateString()];
         $daily = $this->actingAs($admin)->getJson(route('subscribers.activity', $range))->assertOk()->json();

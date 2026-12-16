@@ -202,23 +202,33 @@ class SubscriberDirectory
                 'failed' => (int) ($row->failed ?? 0), 'paid' => round((float) ($paidByMonth[$key] ?? 0), 2)];
         }
 
-        $events = collect([['type' => 'joined', 'at' => $iso($user->created_at), 'title' => 'Joined Socialeaz', 'detail' => null]]);
+        // Structured events: the page builds the wording (English or Arabic) from these fields.
+        $events = collect([['group' => 'account', 'type' => 'joined', 'at' => $iso($user->created_at)]]);
         foreach ($d['cycles'] as $cycle) {
-            $events->push(['type' => 'plan', 'at' => $iso($cycle->created_at ?? $cycle->start_date), 'title' => ucfirst($cycle->type).' · '.($cycle->bundle?->name ?? '—'),
-                'detail' => $cycle->start_date?->toDateString().' → '.$cycle->end_date?->toDateString()]);
+            $events->push(['group' => 'plan', 'type' => 'plan_'.($cycle->type ?: 'change'), 'at' => $iso($cycle->created_at ?? $cycle->start_date),
+                'plan' => $cycle->bundle?->name, 'status' => $cycle->status,
+                'price' => $cycle->bundle && ! $cycle->bundle->is_free ? (float) $cycle->bundle->price : null, 'free' => (bool) $cycle->bundle?->is_free,
+                'period_start' => $cycle->start_date?->toDateString(), 'period_end' => $cycle->end_date?->toDateString()]);
         }
         foreach ($d['payments'] as $payment) {
-            $events->push(['type' => 'payment_'.$payment->status, 'at' => $payment->created_at->toIso8601String(),
-                'title' => 'Payment '.$payment->status, 'detail' => 'SAR '.number_format($payment->amount, 2).($payment->plan ? ' · '.$payment->plan : '')]);
+            $events->push(['group' => 'payment', 'type' => 'payment', 'at' => $payment->created_at->toIso8601String(),
+                'status' => $payment->status, 'amount' => $payment->amount, 'vat' => $payment->vat, 'discount' => $payment->discount,
+                'plan' => $payment->plan, 'cycle' => $payment->cycle, 'method' => $payment->method, 'gateway' => $payment->gateway,
+                'reason' => $payment->remarks, 'reference' => $payment->number, 'category' => $payment->category]);
         }
         foreach ($d['accounts'] as $account) {
-            $events->push(['type' => 'account', 'at' => $iso($account->created_at), 'title' => 'Connected '.ucfirst(str_replace('_', ' ', $account->platform)), 'detail' => $account->name ?: $account->username]);
+            $events->push(['group' => 'connection', 'type' => 'account', 'at' => $iso($account->created_at),
+                'platform' => $account->platform, 'name' => $account->name ?: $account->username, 'valid' => (bool) $account->is_token_valid]);
         }
         foreach ($d['tickets'] as $ticket) {
-            $events->push(['type' => 'ticket', 'at' => $iso($ticket->updated_at), 'title' => 'Ticket: '.$ticket->subject, 'detail' => $ticket->ticket_number.' · '.str_replace('_', ' ', $ticket->status)]);
+            $events->push(['group' => 'support', 'type' => 'ticket', 'at' => $iso($ticket->updated_at), 'subject' => $ticket->subject,
+                'reference' => $ticket->ticket_number, 'status' => $ticket->status, 'priority' => $ticket->priority, 'url' => route('admin.tickets.show', $ticket->id)]);
         }
         if ($subscription?->cancelled_at) {
-            $events->push(['type' => 'cancelled', 'at' => $iso($subscription->cancelled_at), 'title' => 'Cancelled auto-renew', 'detail' => null]);
+            $events->push(['group' => 'plan', 'type' => 'cancelled', 'at' => $iso($subscription->cancelled_at), 'plan' => $subscription->bundle?->name]);
+        }
+        if ($subscription?->renewal_failed_at) {
+            $events->push(['group' => 'plan', 'type' => 'renewal_failed', 'at' => $iso($subscription->renewal_failed_at), 'plan' => $subscription->bundle?->name]);
         }
 
         // Health: simple, explainable checks rather than an opaque score.
@@ -271,7 +281,7 @@ class SubscriberDirectory
             'coupons' => collect($d['coupons'])->map(fn ($c) => ['code' => $c->code, 'discount' => (float) $c->discount, 'currency' => $c->currency ?? 'SAR', 'status' => $c->status, 'at' => $iso($c->created_at)])->values(),
             'devices' => $d['devices']->map(fn ($v) => ['label' => $v->label, 'last_seen_at' => $iso($v->last_seen_at), 'first_seen_at' => $iso($v->created_at)])->values(),
             'months' => $months,
-            'events' => $events->filter(fn ($e) => $e['at'])->sortByDesc('at')->values()->take(30)->values(),
+            'events' => $events->filter(fn ($e) => $e['at'])->sortByDesc('at')->values()->take(80)->values(),
             'health' => ['score' => (int) collect($checks)->where('ok', true)->sum('weight'), 'checks' => $checks],
         ];
     }

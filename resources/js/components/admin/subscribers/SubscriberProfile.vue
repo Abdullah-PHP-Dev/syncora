@@ -100,7 +100,7 @@
 
           <section class="ov-module-section">
             <div class="ov-section-heading"><div><span class="ov-eyebrow">{{ t('Latest activity', 'آخر النشاط') }}</span><h2>{{ t('Recent events', 'آخر الأحداث') }}</h2></div><a v-if="p.events.length > 6" href="#" @click.prevent="tab = 'timeline'">{{ t('View all', 'عرض الكل') }}</a></div>
-            <event-list :events="p.events.slice(0, 6)" :ar="ar" />
+            <subscriber-timeline :events="p.events" :ar="ar" compact :limit="6" />
           </section>
 
           <section class="ov-module-section">
@@ -196,8 +196,8 @@
 
       <!-- Timeline -->
       <section v-else-if="tab === 'timeline'" class="ov-panel" role="tabpanel">
-        <div class="ov-section-heading"><div><span class="ov-eyebrow">{{ t('History', 'السجل') }}</span><h2>{{ t('Everything that happened', 'كل الأحداث') }}</h2></div><span class="ov-pill">{{ p.events.length }}</span></div>
-        <event-list :events="p.events" :ar="ar" />
+        <div class="ov-section-heading"><div><span class="ov-eyebrow">{{ t('History', 'السجل') }}</span><h2>{{ t('Account history', 'سجل الحساب') }}</h2><p>{{ t('Payments, plan changes, connections and support, newest first. Repeated attempts on the same day are grouped.', 'المدفوعات وتغييرات الباقة والاتصالات والدعم، الأحدث أولاً. تُجمع المحاولات المتكررة في اليوم نفسه.') }}</p></div></div>
+        <subscriber-timeline :events="p.events" :ar="ar" />
       </section>
     </template>
   </div>
@@ -205,19 +205,10 @@
 <script>
 import { riyalHtml } from '../shared/riyal';
 import ApexChart from '../subscriptions-dashboard/ApexChart.vue';
-
-const EventList = {
-  props: { events: Array, ar: Boolean },
-  methods: {
-    icon(type) { return { joined: 'bx-user-plus', plan: 'bx-crown', payment_completed: 'bx-check-circle', payment_pending: 'bx-time', payment_rejected: 'bx-x-circle', account: 'bx-link', ticket: 'bx-support', cancelled: 'bx-block' }[type] || 'bx-radio-circle'; },
-    tone(type) { return { payment_completed: 'ov-icon-inbox', payment_rejected: 'ov-icon-email', cancelled: 'ov-icon-email', payment_pending: 'ov-icon-media', account: 'ov-icon-connections', ticket: 'ov-icon-support' }[type] || ''; },
-    when(value) { return new Intl.DateTimeFormat(this.ar ? 'ar' : 'en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(value)); },
-  },
-  template: `<div v-if="events.length" class="sp-events"><div v-for="(e, i) in events" :key="i" class="ov-post"><span class="ov-icon" :class="tone(e.type)"><i class="bx" :class="icon(e.type)"></i></span><div><strong>{{ e.title }}</strong><small><time :datetime="e.at">{{ when(e.at) }}</time><template v-if="e.detail"> · {{ e.detail }}</template></small></div></div></div><div v-else class="ov-empty"><i class="bx bx-history"></i>—</div>`,
-};
+import SubscriberTimeline from './SubscriberTimeline.vue';
 
 export default {
-  components: { ApexChart, EventList },
+  components: { ApexChart, SubscriberTimeline },
   props: { endpoint: String, activityEndpoint: String, backUrl: String, locale: String },
   data() { return { p: null, loading: false, error: '', loadedAt: null, tab: 'overview', chartMode: 'paid', paymentFilter: 'all', range: { from: '', to: '' }, activity: null, activityLoading: false, activityError: '', activityRequest: 0 }; },
   computed: {
