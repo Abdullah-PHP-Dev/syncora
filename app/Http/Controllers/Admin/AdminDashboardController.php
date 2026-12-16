@@ -26,6 +26,7 @@ class AdminDashboardController extends Controller
             'finance' => $this->performance->snapshot($now, (int) ($validated['month'] ?? $now->month)),
             'activity_counts' => $this->performance->activityCounts(),
             'plans' => $this->performance->plans($locale),
+            'users_by_plan' => $this->performance->usersByPlan($now, $locale),
             'recent' => $this->performance->recent(),
         ]);
     }

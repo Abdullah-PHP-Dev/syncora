@@ -149,6 +149,53 @@ class SubscriptionPerformance
         ])->all();
     }
 
+    /**
+     * Registered seller accounts per plan (each seller's latest subscription), with
+     * sellers that have no subscription as their own row. Workspace accounts are
+     * billed to their owner and team members are not customers, so both are left out.
+     */
+    public function usersByPlan(Carbon $now, string $locale): array
+    {
+        $roleIds = fn (array $names) => DB::table('roles')->whereIn('name', $names)->pluck('id');
+        $seller = $roleIds(['seller']);
+        $team = $roleIds(['admin', 'customer_support']);
+        $hasRole = fn ($ids) => fn ($q) => $q->selectRaw('1')->from('model_has_roles as r')->whereColumn('r.model_id', 'u.id')
+            ->where('r.model_type', \App\Models\User::class)->whereIn('r.role_id', $ids);
+        $latest = DB::table('subscriptions')->selectRaw('user_id, MAX(id) as id')->groupBy('user_id');
+        $today = $now->toDateString();
+        $monthStart = $now->copy()->startOfMonth();
+        $active = "s.is_active = 1 AND s.status IN ('active', 'trial') AND (s.end_date IS NULL OR s.end_date >= ?)";
+
+        $rows = DB::table('users as u')->whereNull('u.workspace_owner_id')
+            ->whereExists($hasRole($seller))->whereNotExists($hasRole($team))
+            ->leftJoinSub($latest, 'latest', 'latest.user_id', '=', 'u.id')
+            ->leftJoin('subscriptions as s', 's.id', '=', 'latest.id')
+            ->selectRaw("COALESCE(s.bundle_id, 0) as bundle_id, COUNT(*) as users,
+                SUM(CASE WHEN s.id IS NOT NULL AND $active THEN 1 ELSE 0 END) as active,
+                SUM(CASE WHEN s.id IS NOT NULL AND NOT ($active) THEN 1 ELSE 0 END) as expired,
+                SUM(CASE WHEN u.created_at >= ? THEN 1 ELSE 0 END) as new_this_month", [$today, $today, $monthStart])
+            ->groupByRaw('COALESCE(s.bundle_id, 0)')->get()->keyBy('bundle_id');
+
+        $plans = DB::table('bundles')->orderByDesc('is_free')->orderBy('sort_order')->orderBy('id')->get()
+            ->map(fn ($bundle) => [
+                'id' => (int) $bundle->id,
+                'name' => ($locale === 'ar' ? $bundle->name_ar : $bundle->name_en) ?: '#'.$bundle->id,
+                'is_free' => (bool) $bundle->is_free, 'is_active' => (bool) $bundle->is_active, 'price' => (float) $bundle->price,
+            ]);
+        if ($rows->has(0)) {
+            $plans->push(['id' => 0, 'name' => $locale === 'ar' ? 'بدون باقة' : 'No plan', 'is_free' => false, 'is_active' => true, 'price' => null]);
+        }
+
+        return $plans->map(function ($plan) use ($rows) {
+            $row = $rows->get($plan['id']);
+
+            return $plan + [
+                'users' => (int) ($row->users ?? 0), 'active' => (int) ($row->active ?? 0),
+                'expired' => (int) ($row->expired ?? 0), 'new_this_month' => (int) ($row->new_this_month ?? 0),
+            ];
+        })->filter(fn ($plan) => $plan['is_active'] || $plan['users'] > 0)->values()->all();
+    }
+
     /** The latest paid subscriptions and free sign-ups, newest first. */
     public function recent(int $limit = 8): array
     {

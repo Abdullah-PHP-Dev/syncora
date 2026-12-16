@@ -25,7 +25,7 @@ class SubscriptionsDashboardTest extends TestCase
         $this->createSupportModuleTables();
         Schema::create('bundles', function (Blueprint $table) {
             $table->id(); $table->string('name_en')->nullable(); $table->string('name_ar')->nullable();
-            $table->boolean('is_free')->default(false); $table->integer('sort_order')->default(0); $table->timestamps();
+            $table->boolean('is_free')->default(false); $table->boolean('is_active')->default(true); $table->decimal('price', 8, 2)->default(0); $table->integer('sort_order')->default(0); $table->timestamps();
         });
         Schema::create('subscriptions', function (Blueprint $table) {
             $table->id(); $table->unsignedBigInteger('user_id'); $table->unsignedBigInteger('bundle_id')->nullable(); $table->string('bundle_name')->nullable();
@@ -71,6 +71,8 @@ class SubscriptionsDashboardTest extends TestCase
         $this->payment($seller, 115, 15, 'monthly', 'completed', now()->subHour());
         $this->payment($seller, 1150, 150, 'yearly', 'completed', now()->subDays(2));
         $this->payment($seller, 999, 99, 'monthly', 'rejected', now()->subHour());
+        $this->user('seller');
+        DB::table('subscriptions')->insert(['user_id' => $seller->id, 'bundle_id' => 1, 'status' => 'active', 'is_active' => true, 'end_date' => now()->addMonth()->toDateString()]);
         DB::table('subscription_cycles')->insert(['subscription_id' => 1, 'user_id' => $seller->id, 'bundle_id' => 1, 'type' => 'trial', 'status' => 'active', 'created_at' => now()->subHours(2), 'updated_at' => now()]);
 
         $this->actingAs($admin)->get(route('dashboard'))->assertOk()->assertSee('admin-subscriptions-dashboard', false);
@@ -79,6 +81,10 @@ class SubscriptionsDashboardTest extends TestCase
         $this->assertEquals(['monthly' => 100, 'yearly' => 1000, 'revenue' => 1100, 'vat' => 165, 'paid' => 2, 'free' => 1],
             array_intersect_key($data['finance']['current'], array_flip(['monthly', 'yearly', 'revenue', 'vat', 'paid', 'free'])));
         $this->assertSame(['subscriptions' => 2, 'free' => 1], $data['activity_counts']);
+        $plans = collect($data['users_by_plan'])->keyBy('id');
+        $this->assertSame([1, 1, 0, 1], [$plans[1]['users'], $plans[1]['active'], $plans[1]['expired'], $plans[1]['new_this_month']]);
+        $this->assertSame(1, $plans[0]['users']); // a seller without a subscription
+        $this->assertSame(2, $plans->sum('users')); // the admin is not counted
 
         $daily = $this->actingAs($admin)->getJson(route('admin.dashboard.subscribers'))->assertOk()->json();
         $this->assertSame([1, 1, 0, 1], [$daily['paid'], $daily['monthly'], $daily['yearly'], $daily['free']]);

@@ -325,3 +325,19 @@
 .sd-recent-meta time { font-size:10px; color:#8b95a8; }
 .sd-recent-badge { font-size:10px; font-weight:600; padding:3px 8px; border-radius:6px; }
 @media(max-width:700px) { .sd-mix-body { grid-template-columns:1fr; } .sd-donut-wrap { margin:0 auto; } }
+.sd-users-plan-card { margin:0 0 24px; }
+.sd-users-plan-note { margin:0 0 18px; font-size:11px; }
+.sd-users-plan-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px; }
+.sd-users-plan { border:1px solid #edf0f6; border-radius:12px; padding:16px 18px; min-width:0; }
+.sd-users-plan .sd-color-dot { background:var(--plan-color); }
+.sd-users-plan-head { display:flex; align-items:center; gap:8px; font-size:12px; }
+.sd-users-plan-head strong { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sd-users-plan-head small { margin-inline-start:auto; white-space:nowrap; }
+.sd-users-plan-head .sd-free-tag { margin-inline-start:auto; }
+.sd-users-plan-total { display:flex; align-items:baseline; justify-content:space-between; margin:14px 0 6px; }
+.sd-users-plan-total strong { font-size:28px; font-weight:700; letter-spacing:-.6px; font-variant-numeric:tabular-nums; }
+.sd-users-plan-total span { font-size:11px; color:#8b95a8; }
+.sd-users-plan .sd-progress span { background:var(--plan-color); }
+.sd-users-plan-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:12px 0 0; padding-top:10px; border-top:1px solid #f1f3f8; }
+.sd-users-plan-stats dt { font-size:10px; font-weight:400; color:#8b95a8; }
+.sd-users-plan-stats dd { margin:2px 0 0; font-size:14px; font-weight:600; font-variant-numeric:tabular-nums; }

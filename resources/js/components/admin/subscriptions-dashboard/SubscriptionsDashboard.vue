@@ -22,6 +22,7 @@
           </section>
         </div>
       </section>
+      <users-by-plan :plans="snapshot.users_by_plan || []" :ar="ar" />
       <div class="sd-commerce-row">
         <subscription-mix :plans="snapshot.plans" :ar="ar" />
         <recent-subscribers :items="snapshot.recent" :ar="ar" />
@@ -35,9 +36,10 @@ import DailySubscribers from './DailySubscribers.vue';
 import MonthlyOverview from './MonthlyOverview.vue';
 import SubscriptionMix from './SubscriptionMix.vue';
 import RecentSubscribers from './RecentSubscribers.vue';
+import UsersByPlan from './UsersByPlan.vue';
 const REFRESH_MS = 60000;
 export default {
-  components: { SalesPerformance, DailySubscribers, MonthlyOverview, SubscriptionMix, RecentSubscribers },
+  components: { SalesPerformance, DailySubscribers, MonthlyOverview, SubscriptionMix, RecentSubscribers, UsersByPlan },
   props: { endpoint: String, chartEndpoint: String, subscribersEndpoint: String, locale: String },
   data() { return { snapshot: null, notices: [], sequence: 0, loading: false, error: '', syncError: '', requestId: 0, stopped: false }; },
   computed: {
