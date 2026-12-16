@@ -281,3 +281,6 @@ body.socialeaz-app:has(.sb-page) { background:#fff; }
 .sp-range-inputs > span { color:#a4adbd; font-size:12px; }
 .sp-range-status { color:var(--ov-purple); font-size:16px; }
 .sp-page .sp-range-error { color:#b4566f; font-size:11px; margin:6px 0 0; }
+.sp-kpi-foot { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; }
+.sp-page .sp-kpis .sp-kpi-foot .ov-change { margin-top:6px; }
+.sp-expiry { margin-top:6px; margin-inline-start:auto; font-size:10px; color:var(--ov-muted); white-space:nowrap; }
