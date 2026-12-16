@@ -122,3 +122,5 @@
 .sb-pill-lg { padding:5px 12px; font-size:12px; gap:6px; }
 .sb-pill-lg::before { width:7px; height:7px; }
 .sb-profile-meta .sb-pill { font-size:10px; }
+.sb-page .sb-pill { flex:0 0 auto; align-self:center; height:auto; min-height:0; letter-spacing:normal; word-spacing:normal; border-radius:999px; white-space:nowrap; vertical-align:middle; }
+.sb-page .sb-title-row .sb-pill { position:relative; top:2px; }
