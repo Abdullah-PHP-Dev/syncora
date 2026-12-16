@@ -53,6 +53,7 @@ class SubscribersPageTest extends TestCase
         Schema::create('user_login_devices', function (Blueprint $table) {
             $table->id(); $table->unsignedBigInteger('user_id'); $table->string('label')->nullable(); $table->timestamp('last_seen_at')->nullable(); $table->timestamps();
         });
+        (require database_path('migrations/2026_12_16_100000_create_admin_otps_table.php'))->up();
         if (! Schema::hasColumn('users', 'mobile')) {
             Schema::table('users', fn (Blueprint $table) => $table->string('mobile')->nullable());
         }
@@ -105,6 +106,10 @@ class SubscribersPageTest extends TestCase
 
         $code = $this->requestCode($admin, $seller, $change);
         $this->assertMatchesRegularExpression('/^\d{6}$/', $code);
+        $row = DB::table('admin_otps')->latest('id')->first();
+        $this->assertEquals([$admin->id, 'subscription-change', $seller->id, 'ops@example.com', 0], [$row->user_id, $row->purpose, $row->subject_id, $row->sent_to, $row->attempts]);
+        $this->assertNotSame($code, $row->code_hash);
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check($code, $row->code_hash));
         // A second code within a minute is refused.
         $this->actingAs($admin)->postJson(route('subscribers.subscription.code', $seller), $change)->assertStatus(429);
 
@@ -116,6 +121,7 @@ class SubscribersPageTest extends TestCase
         $this->assertSame(1, (int) DB::table('subscriptions')->value('bundle_id'));
 
         $save($change, $code)->assertOk()->assertJsonPath('current.plan', 'Business');
+        $this->assertNotNull(DB::table('admin_otps')->latest('id')->value('used_at'));
         $row = DB::table('subscriptions')->find($subscription);
         $this->assertEquals([2, 'Business', $change['end_date'], 'active', 1], [$row->bundle_id, $row->bundle_name, substr($row->end_date, 0, 10), $row->status, $row->is_active]);
         $this->assertSame('admin_change', DB::table('subscription_cycles')->latest('id')->value('type'));

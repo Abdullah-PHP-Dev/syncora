@@ -129,7 +129,7 @@ class SubscriberController extends Controller
             [$t('subscriber'), $subscriber->name.' ('.$subscriber->email.')'],
             [$t('plan'), ($current['plan'] ?? '—').' → '.$bundle->name_en],
             [$t('expiry'), ($current['end_date'] ?? '—').' → '.$end->toDateString()],
-        ], $locale);
+        ], $locale, $subscriber->id, $request->ip());
 
         if ($wait !== null) {
             return response()->json(['message' => __('Please wait :seconds seconds before asking for another code.', ['seconds' => $wait]), 'retry_after' => $wait], 429);
