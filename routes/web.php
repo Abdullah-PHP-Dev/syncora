@@ -232,6 +232,12 @@ Route::group(['prefix' => LaravelLocalization::setLocale(), 'middleware' => [
         });
         Route::get('/dashboard', [\App\Http\Controllers\Admin\DashboardController::class, 'dashboard'])->name('dashboard');
         Route::get('/dashboard/overview', [\App\Http\Controllers\Admin\DashboardController::class, 'overview'])->name('dashboard.overview');
+        // JSON feeds for the admin subscriptions dashboard.
+        Route::middleware('role:admin')->prefix('dashboard/subscriptions')->name('admin.dashboard.')->controller(\App\Http\Controllers\Admin\AdminDashboardController::class)->group(function () {
+            Route::get('data', 'data')->name('data');
+            Route::get('chart', 'chart')->name('chart');
+            Route::get('subscribers', 'subscribers')->name('subscribers');
+        });
 
         Route::middleware('role:admin')->group(function () {
             Route::post('coupons/{coupon}/restore', [\App\Http\Controllers\Team\CouponController::class, 'restore'])->withTrashed()->name('coupons.restore');

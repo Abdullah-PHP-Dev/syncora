@@ -34,6 +34,7 @@ import GoogleSuite from './components/google/GoogleSuite.vue';
 import WorkspacePicker from './components/workspaces/WorkspacePicker.vue';
 import CrmApp from './components/crm/CrmApp.vue';
 import CrmInboxPanel from './components/crm/CrmInboxPanel.vue';
+import SubscriptionsDashboard from './components/admin/subscriptions-dashboard/SubscriptionsDashboard.vue';
 
 window.Alpine = Alpine;
 // Needed so admin/chats/dashboard.blade.php's plain inline <script> (a
@@ -76,6 +77,7 @@ Vue.component('google-suite', GoogleSuite);
 Vue.component('workspace-picker', WorkspacePicker);
 Vue.component('crm-app', CrmApp);
 Vue.component('crm-inbox-panel', CrmInboxPanel);
+Vue.component('admin-subscriptions-dashboard', SubscriptionsDashboard);
 
 new Vue({
     el: '#app',
