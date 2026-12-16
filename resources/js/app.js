@@ -37,6 +37,7 @@ import CrmInboxPanel from './components/crm/CrmInboxPanel.vue';
 import SubscriptionsDashboard from './components/admin/subscriptions-dashboard/SubscriptionsDashboard.vue';
 import SubscribersApp from './components/admin/subscribers/SubscribersApp.vue';
 import SubscriberProfile from './components/admin/subscribers/SubscriberProfile.vue';
+import { RiyalIcon } from './components/admin/shared/riyal';
 
 window.Alpine = Alpine;
 // Needed so admin/chats/dashboard.blade.php's plain inline <script> (a
@@ -48,6 +49,7 @@ window.Vue = Vue;
 
 Alpine.start();
 
+Vue.component('riyal-icon', RiyalIcon);
 Vue.component('posts-dashboard', PostsDashboard);
 Vue.component('post-preview', PostPreview);
 Vue.component('post-composer', PostComposer);

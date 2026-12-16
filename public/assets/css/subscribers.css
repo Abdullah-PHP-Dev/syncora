@@ -284,3 +284,4 @@ body.socialeaz-app:has(.sb-page) { background:#fff; }
 .sp-kpi-foot { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; }
 .sp-page .sp-kpis .sp-kpi-foot .ov-change { margin-top:6px; }
 .sp-expiry { margin-top:6px; margin-inline-start:auto; font-size:10px; color:var(--ov-muted); white-space:nowrap; }
+.sp-page .riyal-icon.sp-cur-icon { width:.58em; height:.64em; vertical-align:.02em; margin-inline-end:.18em; opacity:.85; }

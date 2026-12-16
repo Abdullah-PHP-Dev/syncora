@@ -13,12 +13,12 @@
             <span class="sd-subscriber-term-label">{{ term==='monthly' ? (ar ? 'شهري' : 'Monthly') : (ar ? 'سنوي' : 'Yearly') }}</span>
             <div class="sd-subscriber-term-values">
               <div class="sd-subscriber-count"><span>{{ ar ? 'العدد' : 'Count' }}</span><strong><animated-number :value="stats[term]" :ar="ar" integer /></strong></div>
-              <div class="sd-subscriber-revenue"><span>{{ ar ? 'المبلغ بدون الضريبة' : 'Amount excl. VAT' }}</span><strong>SAR {{ money(stats.amounts[term]) }}</strong></div>
+              <div class="sd-subscriber-revenue"><span>{{ ar ? 'المبلغ بدون الضريبة' : 'Amount excl. VAT' }}</span><strong><riyal-icon />{{ money(stats.amounts[term]) }}</strong></div>
             </div>
           </div>
         </div>
         <div v-else class="sd-subscriber-count"><span v-if="type==='paid'">{{ ar ? 'العدد' : 'Count' }}</span><strong class="sd-finance-value"><animated-number :value="stats[type]" :ar="ar" integer /></strong></div>
-        <div v-if="type==='paid'" class="sd-subscriber-revenue"><span>{{ ar ? 'المبلغ بدون الضريبة' : 'Amount excl. VAT' }}</span><strong>SAR {{ money(stats.amounts.total) }}</strong></div>
+        <div v-if="type==='paid'" class="sd-subscriber-revenue"><span>{{ ar ? 'المبلغ بدون الضريبة' : 'Amount excl. VAT' }}</span><strong><riyal-icon />{{ money(stats.amounts.total) }}</strong></div>
         <button v-if="type==='paid'" type="button" class="sd-subscriber-detail-toggle" :aria-expanded="expanded ? 'true' : 'false'" aria-controls="sd-paid-breakdown" @click="expanded=!expanded">{{ expanded ? (ar ? 'عرض الإجمالي' : 'Show total') : (ar ? 'عرض التفاصيل' : 'View details') }} <span aria-hidden="true">{{ expanded ? '↙' : '↗' }}</span></button>
       </article>
     </div>

@@ -4,7 +4,7 @@
     <div class="sd-period-context"><span class="sd-status-dot"></span>{{ finance.is_mtd ? (ar ? 'الشهر حتى اليوم' : 'Month to date') : (ar ? 'الشهر بالكامل' : 'Full month') }}<span>·</span>{{ ar ? 'مقارنة مع نفس الفترة من' : 'Compared with the same period in' }} {{ finance.year - 1 }}<small>{{ finance.period_end }} / {{ finance.previous_period_end }}</small></div>
     <div class="sd-finance-metrics">
       <article v-for="card in cards" :key="card.key" class="sd-finance-metric" :class="['sd-tone-'+card.tone, {'sd-finance-featured':card.key==='revenue'}]">
-        <div class="sd-finance-metric-head"><span class="sd-metric-icon" aria-hidden="true">{{ card.icon }}</span><span class="sd-finance-unit">{{ card.money ? 'SAR' : '#' }}</span></div>
+        <div class="sd-finance-metric-head"><span class="sd-metric-icon" aria-hidden="true">{{ card.icon }}</span><span class="sd-finance-unit"><riyal-icon v-if="card.money" /><template v-else>#</template></span></div>
         <h3>{{ card.label }}</h3>
         <strong class="sd-finance-value" :title="value(card, finance.current[card.key])"><animated-number :value="Number(finance.current[card.key])" :ar="ar" :compact="card.money" :integer="!card.money" /></strong>
         <div class="sd-comparison"><span class="sd-delta" :class="deltaClass(card.key)">{{ delta(card.key) }}</span></div>

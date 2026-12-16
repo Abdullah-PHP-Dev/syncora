@@ -13,13 +13,13 @@
     </div>
     <div v-if="error" class="sd-chart-error" role="alert">{{ error }} <button type="button" @click="load">{{ ar ? 'حاول مجدداً' : 'Retry' }}</button></div>
     <div class="sd-explorer-period"><span>{{ rangeLabel }}</span><small v-if="loading" role="status">{{ ar ? 'جار تحديث الرسم…' : 'Updating chart…' }}</small><small v-else>{{ allSelected ? (ar ? 'جميع السلاسل' : 'All series') : (ar ? 'السلاسل المحددة' : 'Selected series') }}</small></div>
-    <div class="sd-sales-headline"><div><span>{{ summaryLabel }}</span><strong><small v-if="mode==='revenue'">SAR</small> <animated-number :value="currentTotal" :ar="ar" :integer="mode==='signups'" /></strong></div></div>
+    <div class="sd-sales-headline"><div><span>{{ summaryLabel }}</span><strong><riyal-icon v-if="mode==='revenue'" class="sd-headline-riyal" /><animated-number :value="currentTotal" :ar="ar" :integer="mode==='signups'" /></strong></div></div>
     <apex-chart :options="options" :label="title" />
     <p v-if="!activeStreams.length" class="sd-chart-empty" role="status">{{ ar ? 'اختر سلسلة واحدة على الأقل لعرض الرسم.' : 'Select at least one series to show the chart.' }}</p>
     <div class="sd-revenue-streams sd-streams-2">
       <button v-for="stream in streams" :key="stream.key" type="button" class="sd-stream-toggle" :class="{'sd-stream-muted':!selected.includes(stream.key)}" :aria-pressed="selected.includes(stream.key)" @click="toggle(stream.key)">
         <span class="sd-color-dot" :style="{background:stream.color}"></span><span>{{ stream.label }}</span>
-        <strong><small v-if="mode==='revenue'">SAR</small> <animated-number :value="selected.includes(stream.key)?Number(chart.current[stream.key]||0):0" :ar="ar" :integer="mode==='signups'" /></strong>
+        <strong><riyal-icon v-if="mode==='revenue'" /><animated-number :value="selected.includes(stream.key)?Number(chart.current[stream.key]||0):0" :ar="ar" :integer="mode==='signups'" /></strong>
         <small>{{ share(stream.key) }}% {{ mode==='revenue' ? (ar ? 'من الإيراد' : 'of revenue') : (ar ? 'من التسجيلات' : 'of sign-ups') }}</small>
       </button>
     </div>
@@ -27,6 +27,7 @@
   </section>
 </template>
 <script>
+import { riyalHtml } from '../shared/riyal';
 import ApexChart from './ApexChart.vue';
 import AnimatedNumber from './AnimatedNumber.vue';
 const STREAMS = {
@@ -67,7 +68,7 @@ export default {
     currentTotal() { return this.selected.reduce((total, key) => total + Number((this.chart.current || {})[key] || 0), 0); },
     options() {
       const compact = value => new Intl.NumberFormat(this.ar ? 'ar' : 'en', { notation: 'compact', maximumFractionDigits: 1 }).format(value);
-      const format = value => this.mode === 'revenue' ? 'SAR ' + this.money(value) : Number(value || 0).toLocaleString(this.ar ? 'ar' : 'en');
+      const format = value => this.mode === 'revenue' ? riyalHtml(this.money(value)) : Number(value || 0).toLocaleString(this.ar ? 'ar' : 'en');
       return {
         chart: { type: 'bar', height: 300, toolbar: { show: false }, fontFamily: 'inherit', foreColor: '#929db0', animations: { enabled: !window.matchMedia('(prefers-reduced-motion: reduce)').matches, speed: 600 } },
         colors: this.activeStreams.map(s => s.color),

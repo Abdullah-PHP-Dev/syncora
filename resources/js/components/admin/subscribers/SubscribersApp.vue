@@ -3,7 +3,7 @@
     <div>
       <header class="sb-header">
         <div><h1>{{ t('Subscribers', 'المشتركون') }}</h1><p>{{ t('Every seller on the platform, their plan and how they use Socialeaz. Select a subscriber to see everything about them.', 'جميع البائعين على المنصة وباقاتهم واستخدامهم. اختر مشتركاً لعرض كل تفاصيله.') }}</p></div>
-        <div v-if="summary" class="sb-chip"><i class="bx bx-wallet"></i> {{ t('Lifetime subscription revenue', 'إجمالي إيراد الاشتراكات') }}: <strong>SAR {{ money(summary.revenue) }}</strong> <span class="sb-muted">({{ t('excl. VAT', 'بدون الضريبة') }})</span></div>
+        <div v-if="summary" class="sb-chip"><i class="bx bx-wallet"></i> {{ t('Lifetime subscription revenue', 'إجمالي إيراد الاشتراكات') }}: <strong><riyal-icon />{{ money(summary.revenue) }}</strong> <span class="sb-muted">({{ t('excl. VAT', 'بدون الضريبة') }})</span></div>
       </header>
 
       <div v-if="summary" class="sb-stats">
@@ -34,7 +34,7 @@
                 <td><span v-if="item.plan" class="sb-plan">{{ item.plan }} <small v-if="item.status !== 'trial'">· {{ item.cycle === 'yearly' ? t('Yearly', 'سنوي') : t('Monthly', 'شهري') }}</small></span><span v-else class="sb-muted">—</span></td>
                 <td><span class="sb-pill" :class="'sb-pill-' + item.status">{{ statusLabels[item.status] }}</span></td>
                 <td class="sb-term"><template v-if="item.end_date">{{ date(item.end_date) }}<small :class="item.days_left < 0 ? 'is-over' : (item.days_left <= 7 ? 'is-soon' : '')">{{ daysText(item.days_left) }}</small></template><span v-else class="sb-muted">—</span></td>
-                <td class="sb-num sb-term">SAR {{ money(item.total_paid) }}<small v-if="item.last_paid_at">{{ t('Last paid', 'آخر دفعة') }} {{ date(item.last_paid_at) }}</small></td>
+                <td class="sb-num sb-term"><riyal-icon />{{ money(item.total_paid) }}<small v-if="item.last_paid_at">{{ t('Last paid', 'آخر دفعة') }} {{ date(item.last_paid_at) }}</small></td>
                 <td class="sb-num">{{ number(item.accounts) }}</td>
                 <td class="sb-num">{{ number(item.posts) }}</td>
                 <td class="sb-term">{{ date(item.joined_at) }}<small>{{ item.last_seen_at ? t('Seen', 'آخر ظهور') + ' ' + ago(item.last_seen_at) : ago(item.joined_at) }}</small></td>

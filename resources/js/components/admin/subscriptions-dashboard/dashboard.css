@@ -360,3 +360,9 @@ body.socialeaz-app:has(.sd-dashboard) { background:#fff; }
 .sd-dashboard .sd-subscriber-detail-toggle { font-size:11px !important; }
 .sd-dashboard .sd-monthly-panel .sd-daily-subscribers .sd-subscriber-basis { font-size:10px; }
 .sd-dashboard .sd-monthly-panel .sd-daily-subscribers .sd-finance-metric { border-radius:18px; }
+/* Saudi Riyal symbol (shared/riyal.js): sits on the text baseline and takes the text colour. */
+.riyal-icon { display:inline-block; width:.86em; height:.96em; vertical-align:-.08em; margin-inline-end:.22em; flex-shrink:0; overflow:visible; }
+.riyal-amount { display:inline-flex; align-items:baseline; white-space:nowrap; }
+.riyal-amount .riyal-icon { align-self:center; }
+.sd-dashboard .riyal-icon.sd-headline-riyal { width:.58em; height:.64em; vertical-align:.02em; opacity:.85; }
+.apexcharts-tooltip .riyal-icon { width:.8em; height:.9em; vertical-align:-.06em; }

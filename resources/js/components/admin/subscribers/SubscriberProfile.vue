@@ -26,7 +26,7 @@
     <template v-else>
       <!-- Key figures -->
       <div class="ov-modules sp-kpis">
-        <div class="ov-module ov-module-featured"><div class="ov-module-top"><span class="ov-icon"><i class="bx bx-wallet"></i></span></div><h3>{{ t('Lifetime value', 'القيمة الإجمالية') }}</h3><strong><small class="sp-cur">SAR</small> {{ money(p.billing.total_paid) }}</strong><span class="ov-change">{{ number(p.billing.payments) }} {{ t('payments', 'دفعات') }}</span></div>
+        <div class="ov-module ov-module-featured"><div class="ov-module-top"><span class="ov-icon"><i class="bx bx-wallet"></i></span></div><h3>{{ t('Lifetime value', 'القيمة الإجمالية') }}</h3><strong><riyal-icon class="sp-cur-icon" />{{ money(p.billing.total_paid) }}</strong><span class="ov-change">{{ number(p.billing.payments) }} {{ t('payments', 'دفعات') }}</span></div>
         <div class="ov-module"><div class="ov-module-top"><span class="ov-icon ov-icon-integrations"><i class="bx bx-crown"></i></span></div><h3>{{ t('Current plan', 'الباقة الحالية') }}</h3><strong class="sp-kpi-text">{{ p.plan ? p.plan.name : t('None', 'لا يوجد') }}</strong><div class="sp-kpi-foot"><span class="ov-change" :class="termChange">{{ planNote }}</span><small v-if="p.plan && p.plan.end" class="sp-expiry" :title="t('Expiry date', 'تاريخ الانتهاء')">{{ p.plan.days_left < 0 ? t('Expired', 'انتهت') : t('Expires', 'تنتهي') }} {{ date(p.plan.end) }}</small></div></div>
         <div class="ov-module"><div class="ov-module-top"><span class="ov-icon ov-icon-connections"><i class="bx bx-link"></i></span></div><h3>{{ t('Connected accounts', 'الحسابات المتصلة') }}</h3><strong>{{ number(p.usage.accounts) }}</strong><span class="ov-change" :class="brokenAccounts ? 'ov-change-down' : (p.usage.accounts ? 'ov-change-up' : '')">{{ brokenAccounts ? number(brokenAccounts) + ' ' + t('need reconnecting', 'تحتاج إعادة ربط') : (p.usage.accounts ? t('All connected', 'كلها متصلة') : t('None connected', 'لا يوجد اتصال')) }}</span></div>
         <div class="ov-module"><div class="ov-module-top"><span class="ov-icon"><i class="bx bx-edit"></i></span></div><h3>{{ t('Posts', 'المنشورات') }}</h3><strong>{{ number(p.usage.posts) }}</strong><span class="ov-change">{{ number(p.usage.published) }} {{ t('published', 'منشور') }}</span></div>
@@ -54,12 +54,12 @@
             <div class="ov-period-caption"><span>{{ rangeLabel }}</span><span>{{ t('Includes their workspaces', 'يشمل مساحات العمل') }}</span></div>
             <div class="ov-big-total">
               <span>{{ chartMode === 'posts' ? t('Posts in this period', 'منشورات الفترة') : t('Paid in this period', 'المدفوع في الفترة') }}</span>
-              <div><strong>{{ chartMode === 'posts' ? number(periodPosts) : money(periodPaid) }}</strong><span class="ov-total-unit">{{ chartMode === 'posts' ? t('posts', 'منشور') : 'SAR' }}</span></div>
-              <small>{{ t('All time', 'منذ البداية') }}: {{ chartMode === 'posts' ? number(p.usage.posts) + ' ' + t('posts', 'منشور') : 'SAR ' + money(p.billing.total_paid) }}</small>
+              <div><strong><riyal-icon v-if="chartMode !== 'posts'" class="sp-cur-icon" />{{ chartMode === 'posts' ? number(periodPosts) : money(periodPaid) }}</strong><span v-if="chartMode === 'posts'" class="ov-total-unit">{{ t('posts', 'منشور') }}</span></div>
+              <small>{{ t('All time', 'منذ البداية') }}: <template v-if="chartMode === 'posts'">{{ number(p.usage.posts) }} {{ t('posts', 'منشور') }}</template><template v-else><riyal-icon />{{ money(p.billing.total_paid) }}</template></small>
             </div>
             <apex-chart class="ov-chart" :options="chartOptions" :label="t('Monthly activity', 'النشاط الشهري')" />
             <div class="ov-stream-totals">
-              <div v-for="s in streamTotals" :key="s.label"><span><i :style="{ background: s.color }"></i>{{ s.label }}</span><strong>{{ s.value }}</strong><small>{{ s.note }}</small></div>
+              <div v-for="s in streamTotals" :key="s.label"><span><i :style="{ background: s.color }"></i>{{ s.label }}</span><strong><riyal-icon v-if="s.money" />{{ s.value }}</strong><small><template v-if="s.noteMoney !== undefined">{{ t('Average', 'المتوسط') }} <riyal-icon />{{ money(s.noteMoney) }}</template><template v-else>{{ s.note }}</template></small></div>
             </div>
           </section>
 
@@ -79,7 +79,7 @@
                 <div class="sp-term"><span>{{ date(p.plan.start) }}</span><span>{{ date(p.plan.end) }}</span></div>
                 <div class="progress sp-progress"><div class="progress-bar" :class="termBar" :style="{ width: termUsed + '%' }"></div></div>
                 <div class="ov-focus-counts">
-                  <div><span>{{ t('Price', 'السعر') }}</span><strong>{{ p.plan.is_free ? t('Free', 'مجاني') : (p.plan.price !== null ? money(p.plan.price) : '—') }}</strong></div>
+                  <div><span>{{ t('Price', 'السعر') }}</span><strong><template v-if="p.plan.is_free">{{ t('Free', 'مجاني') }}</template><template v-else-if="p.plan.price !== null"><riyal-icon class="sp-cur-icon" />{{ money(p.plan.price) }}</template><template v-else>—</template></strong></div>
                   <div><span>{{ t('Days left', 'الأيام المتبقية') }}</span><strong>{{ p.plan.days_left === null ? '—' : Math.max(0, p.plan.days_left) }}</strong></div>
                 </div>
                 <p class="sp-plan-note" :class="termChange">{{ planNote }}<template v-if="p.plan.cancelled_at"> · {{ t('Auto-renew cancelled', 'أُلغي التجديد') }} {{ date(p.plan.cancelled_at) }}</template><template v-if="p.plan.renewal_failed_at"> · {{ t('Renewal failed', 'فشل التجديد') }} {{ date(p.plan.renewal_failed_at) }}</template></p>
@@ -124,8 +124,8 @@
           <div class="ov-period-tabs" role="group"><button v-for="f in paymentFilters" :key="f.key" type="button" :class="{ 'is-active': paymentFilter === f.key }" :aria-pressed="paymentFilter === f.key" @click="paymentFilter = f.key">{{ f.label }}</button></div>
         </div>
         <div class="ov-stream-totals sp-stream-4">
-          <div><span><i style="background:#004cff"></i>{{ t('Total paid', 'إجمالي المدفوع') }}</span><strong>SAR {{ money(p.billing.total_paid) }}</strong><small>{{ t('Excluding VAT', 'بدون ضريبة') }}</small></div>
-          <div><span><i style="background:#efa94c"></i>{{ t('VAT paid', 'الضريبة المدفوعة') }}</span><strong>SAR {{ money(p.billing.vat) }}</strong><small>{{ t('On completed payments', 'على الدفعات المكتملة') }}</small></div>
+          <div><span><i style="background:#004cff"></i>{{ t('Total paid', 'إجمالي المدفوع') }}</span><strong><riyal-icon />{{ money(p.billing.total_paid) }}</strong><small>{{ t('Excluding VAT', 'بدون ضريبة') }}</small></div>
+          <div><span><i style="background:#efa94c"></i>{{ t('VAT paid', 'الضريبة المدفوعة') }}</span><strong><riyal-icon />{{ money(p.billing.vat) }}</strong><small>{{ t('On completed payments', 'على الدفعات المكتملة') }}</small></div>
           <div><span><i style="background:#42b9a4"></i>{{ t('Completed', 'مكتملة') }}</span><strong>{{ number(p.billing.payments) }}</strong><small>{{ t('Payments', 'دفعات') }}</small></div>
           <div><span><i style="background:#efa0bf"></i>{{ t('Failed', 'فاشلة') }}</span><strong>{{ number(p.billing.failed) }}</strong><small>{{ t('Payments', 'دفعات') }}</small></div>
         </div>
@@ -138,7 +138,7 @@
                 <td>{{ pay.number }}</td>
                 <td>{{ pay.plan || cap(pay.category) }}<small v-if="pay.cycle">{{ cap(pay.cycle) }}</small></td>
                 <td>{{ cap(pay.gateway || '—') }}<small>{{ pay.method }}</small></td>
-                <td><b>SAR {{ money(pay.amount) }}</b><small v-if="pay.discount > 0">{{ t('Discount', 'خصم') }} SAR {{ money(pay.discount) }}</small></td>
+                <td><b><riyal-icon />{{ money(pay.amount) }}</b><small v-if="pay.discount > 0">{{ t('Discount', 'خصم') }} <riyal-icon />{{ money(pay.discount) }}</small></td>
                 <td><span class="sp-status" :class="'sp-status-' + pay.status" :title="pay.remarks || ''">{{ cap(pay.status) }}</span></td>
               </tr>
             </tbody>
@@ -203,6 +203,7 @@
   </div>
 </template>
 <script>
+import { riyalHtml } from '../shared/riyal';
 import ApexChart from '../subscriptions-dashboard/ApexChart.vue';
 
 const EventList = {
@@ -257,8 +258,8 @@ export default {
       }
       const count = sum('payments');
       return [
-        { label: this.t('Paid in period', 'المدفوع في الفترة'), value: 'SAR ' + this.money(this.periodPaid), note: this.t('Excluding VAT', 'بدون ضريبة'), color: '#42b9a4' },
-        { label: this.t('Payments in period', 'دفعات الفترة'), value: this.number(count), note: count ? this.t('Average', 'المتوسط') + ' SAR ' + this.money(this.periodPaid / count) : this.t('None in this period', 'لا شيء في هذه الفترة'), color: '#6855ed' },
+        { label: this.t('Paid in period', 'المدفوع في الفترة'), value: this.money(this.periodPaid), money: true, note: this.t('Excluding VAT', 'بدون ضريبة'), color: '#42b9a4' },
+        { label: this.t('Payments in period', 'دفعات الفترة'), value: this.number(count), noteMoney: count ? this.periodPaid / count : undefined, note: this.t('None in this period', 'لا شيء في هذه الفترة'), color: '#6855ed' },
         { label: this.t('Last payment', 'آخر دفعة'), value: this.date(this.p.billing.last_payment_at), note: this.number(this.p.billing.payments) + ' ' + this.t('payments in total', 'دفعات إجمالاً'), color: '#efa94c' },
       ];
     },
@@ -301,7 +302,7 @@ export default {
         yaxis: { min: 0, forceNiceScale: true, labels: { formatter: v => posts ? Math.round(v) : new Intl.NumberFormat('en', { notation: 'compact' }).format(v) } },
         plotOptions: { bar: { borderRadius: 3, columnWidth: '55%' } }, dataLabels: { enabled: false },
         grid: { borderColor: '#e9edf6', strokeDashArray: 4 }, legend: { show: posts, position: 'top', fontSize: '11px' },
-        tooltip: { shared: true, intersect: false, y: { formatter: v => posts ? this.number(v) : 'SAR ' + this.money(v) } },
+        tooltip: { shared: true, intersect: false, y: { formatter: v => posts ? this.number(v) : riyalHtml(this.money(v)) } },
       };
     },
     paymentFilters() { return [{ key: 'all', label: this.t('All', 'الكل') }, { key: 'completed', label: this.t('Completed', 'مكتملة') }, { key: 'pending', label: this.t('Pending', 'معلقة') }, { key: 'rejected', label: this.t('Failed', 'فاشلة') }]; },
