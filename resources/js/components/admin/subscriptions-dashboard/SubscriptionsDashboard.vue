@@ -5,7 +5,7 @@
         <span class="sd-activity-icon" aria-hidden="true">↗</span><strong>+{{ notice.count }}</strong><span>{{ activityLabel(notice.stream, notice.count) }}</span>
       </div>
     </div>
-    <header class="sd-header"><div><span class="sd-eyebrow">{{ ar ? 'سوشياليز / مركز الإدارة' : 'SOCIALEAZ / ADMIN WORKSPACE' }}</span><h1>{{ ar ? 'أداء الاشتراكات' : 'Subscription performance' }}</h1><p>{{ ar ? 'الاشتراكات المدفوعة والمستخدمون المجانيون الجدد في مكان واحد.' : 'Paid subscriptions and new free users. Know where your growth stands.' }}</p></div></header>
+    <header class="sd-header"><div><h1>{{ ar ? 'أداء الاشتراكات' : 'Subscription performance' }}</h1><p>{{ ar ? 'الاشتراكات المدفوعة والمستخدمون المجانيون الجدد في مكان واحد.' : 'Paid subscriptions and new free users. Know where your growth stands.' }}</p></div></header>
     <div v-if="error" class="sd-error" role="alert">{{ error }} <button type="button" :disabled="loading" @click="load()">{{ ar ? 'حاول مجدداً' : 'Try again' }}</button></div>
     <p v-if="loading && !snapshot" role="status">{{ ar ? 'جار تحميل بيانات لوحة التحكم…' : 'Loading dashboard data…' }}</p>
     <template v-if="snapshot">
