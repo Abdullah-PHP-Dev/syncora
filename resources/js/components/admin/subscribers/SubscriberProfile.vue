@@ -1,178 +1,199 @@
 <template>
-  <div class="sb-page sp-page" :dir="ar ? 'rtl' : 'ltr'" :aria-busy="loading">
-    <a class="sb-back" :href="backUrl"><i class="bx bx-arrow-back"></i> {{ t('All subscribers', 'كل المشتركين') }}</a>
+  <div class="workspace-overview ov-performance sp-page" :dir="ar ? 'rtl' : 'ltr'" :aria-busy="loading">
+    <header class="ov-heading">
+      <div>
+        <span class="ov-eyebrow">SOCIALEAZ / <a :href="backUrl" class="sp-crumb">{{ t('Subscribers', 'المشتركون') }}</a></span>
+        <h1 class="sp-name"><span>{{ p ? (p.subscriber.name || p.subscriber.email) : t('Subscriber', 'مشترك') }}</span><span v-if="p" class="sp-status" :class="'sp-status-' + p.status">{{ statusLabel }}</span><span v-if="p && !p.subscriber.is_active" class="sp-status sp-status-expired">{{ t('Account disabled', 'الحساب معطل') }}</span></h1>
+        <p v-if="p" class="sp-contact">
+          <a :href="'mailto:' + p.subscriber.email">{{ p.subscriber.email }}</a><i v-if="p.subscriber.verified" class="bx bxs-badge-check sp-verified" :title="t('Email verified', 'البريد موثق')"></i>
+          <template v-if="p.subscriber.mobile"> · <a :href="'tel:' + p.subscriber.mobile">{{ p.subscriber.mobile }}</a></template>
+          · {{ t('Member for', 'عضو منذ') }} {{ duration(p.subscriber.member_days) }}
+        </p>
+      </div>
+      <div v-if="p" class="sp-actions">
+        <a class="btn btn-outline-primary" :href="'mailto:' + p.subscriber.email"><i class="bx bx-envelope"></i> {{ t('Email', 'بريد') }}</a>
+        <a v-if="p.subscriber.mobile" class="btn btn-primary" :href="'https://wa.me/' + p.subscriber.mobile.replace(/\D/g, '')" target="_blank" rel="noopener noreferrer"><i class="bx bxl-whatsapp"></i> WhatsApp</a>
+      </div>
+    </header>
 
-    <div v-if="error" class="sb-error" role="alert">{{ error }} <button type="button" class="sb-btn" @click="load">{{ t('Try again', 'حاول مجدداً') }}</button></div>
-    <div v-else-if="!p" class="sp-skeleton"><div class="sp-sk sp-sk-hero"></div><div class="sp-sk-row"><div class="sp-sk"></div><div class="sp-sk"></div><div class="sp-sk"></div><div class="sp-sk"></div></div><div class="sp-sk sp-sk-body"></div></div>
+    <div class="ov-update-bar">
+      <span><i class="ov-live-dot" aria-hidden="true"></i>{{ p && p.subscriber.last_seen_at ? t('Last seen', 'آخر ظهور') + ' ' + ago(p.subscriber.last_seen_at) : t('Latest subscriber data', 'أحدث بيانات المشترك') }}</span>
+      <div><time v-if="loadedAt">{{ stamp(loadedAt) }}</time><a href="#" role="button" :aria-label="t('Refresh', 'تحديث')" @click.prevent="load"><i class="bx bx-refresh" :class="{ 'bx-spin': loading }"></i></a></div>
+    </div>
+
+    <div v-if="error" class="sp-error" role="alert">{{ error }} <button type="button" class="btn btn-sm btn-outline-primary" @click="load">{{ t('Try again', 'حاول مجدداً') }}</button></div>
+    <div v-else-if="!p" class="sp-skeleton" aria-hidden="true"><div></div><div></div><div></div><div></div><div></div></div>
 
     <template v-else>
-      <!-- Hero -->
-      <section class="sp-hero" :class="'sp-hero-' + p.status">
-        <div class="sp-hero-main">
-          <span class="sp-avatar">{{ initial }}</span>
-          <div class="sp-hero-copy">
-            <span class="sb-eyebrow">{{ t('Subscriber', 'مشترك') }} #{{ p.subscriber.id }}</span>
-            <div class="sp-title"><h1>{{ p.subscriber.name || p.subscriber.email }}</h1><span class="sb-pill sb-pill-lg" :class="'sb-pill-' + p.status">{{ statusLabel }}</span><span v-if="!p.subscriber.is_active" class="sb-pill sb-pill-expired">{{ t('Account disabled', 'الحساب معطل') }}</span></div>
-            <div class="sp-meta">
-              <a :href="'mailto:' + p.subscriber.email"><i class="bx bx-envelope"></i>{{ p.subscriber.email }}<i v-if="p.subscriber.verified" class="bx bxs-badge-check sp-verified" :title="t('Email verified', 'البريد موثق')"></i></a>
-              <a v-if="p.subscriber.mobile" :href="'tel:' + p.subscriber.mobile"><i class="bx bx-phone"></i>{{ p.subscriber.mobile }}</a>
-              <span><i class="bx bx-calendar"></i>{{ t('Member for', 'عضو منذ') }} {{ duration(p.subscriber.member_days) }}</span>
-              <span v-if="p.subscriber.last_seen_at"><i class="bx bx-time-five"></i>{{ t('Last seen', 'آخر ظهور') }} {{ ago(p.subscriber.last_seen_at) }}</span>
-            </div>
-          </div>
-          <div class="sp-hero-actions">
-            <a class="sb-btn" :href="'mailto:' + p.subscriber.email"><i class="bx bx-envelope"></i> {{ t('Email', 'بريد') }}</a>
-            <a v-if="p.subscriber.mobile" class="sb-btn" :href="'https://wa.me/' + p.subscriber.mobile.replace(/\D/g, '')" target="_blank" rel="noopener noreferrer"><i class="bx bxl-whatsapp"></i> WhatsApp</a>
-            <button type="button" class="sb-btn" :disabled="loading" :title="t('Refresh', 'تحديث')" @click="load"><i class="bx bx-refresh" :class="{ 'bx-spin': loading }"></i></button>
-          </div>
-        </div>
-        <div class="sp-kpis">
-          <div><span>{{ t('Lifetime value', 'القيمة الإجمالية') }}</span><strong>SAR {{ money(p.billing.total_paid) }}</strong><small>{{ number(p.billing.payments) }} {{ t('payments', 'دفعات') }}</small></div>
-          <div><span>{{ t('Current plan', 'الباقة الحالية') }}</span><strong>{{ p.plan ? p.plan.name : t('None', 'لا يوجد') }}</strong><small>{{ planNote }}</small></div>
-          <div><span>{{ t('Connected accounts', 'الحسابات المتصلة') }}</span><strong>{{ number(p.usage.accounts) }}</strong><small>{{ brokenAccounts ? number(brokenAccounts) + ' ' + t('need reconnecting', 'تحتاج إعادة ربط') : t('All healthy', 'كلها سليمة') }}</small></div>
-          <div><span>{{ t('Posts', 'المنشورات') }}</span><strong>{{ number(p.usage.posts) }}</strong><small>{{ number(p.usage.published) }} {{ t('published', 'منشور') }} · {{ number(p.usage.scheduled) }} {{ t('scheduled', 'مجدول') }}</small></div>
-          <div class="sp-kpi-health"><span>{{ t('Health', 'الصحة') }}</span><strong :class="healthClass">{{ p.health.score }}<small>/100</small></strong><small>{{ healthLabel }}</small></div>
-        </div>
-      </section>
+      <!-- Key figures -->
+      <div class="ov-modules sp-kpis">
+        <div class="ov-module ov-module-featured"><div class="ov-module-top"><span class="ov-icon"><i class="bx bx-wallet"></i></span></div><h3>{{ t('Lifetime value', 'القيمة الإجمالية') }}</h3><strong><small class="sp-cur">SAR</small> {{ money(p.billing.total_paid) }}</strong><span class="ov-change">{{ number(p.billing.payments) }} {{ t('payments', 'دفعات') }}</span></div>
+        <div class="ov-module"><div class="ov-module-top"><span class="ov-icon ov-icon-integrations"><i class="bx bx-crown"></i></span></div><h3>{{ t('Current plan', 'الباقة الحالية') }}</h3><strong class="sp-kpi-text">{{ p.plan ? p.plan.name : t('None', 'لا يوجد') }}</strong><span class="ov-change" :class="termChange">{{ planNote }}</span></div>
+        <div class="ov-module"><div class="ov-module-top"><span class="ov-icon ov-icon-connections"><i class="bx bx-link"></i></span></div><h3>{{ t('Connected accounts', 'الحسابات المتصلة') }}</h3><strong>{{ number(p.usage.accounts) }}</strong><span class="ov-change" :class="brokenAccounts ? 'ov-change-down' : (p.usage.accounts ? 'ov-change-up' : '')">{{ brokenAccounts ? number(brokenAccounts) + ' ' + t('need reconnecting', 'تحتاج إعادة ربط') : (p.usage.accounts ? t('All connected', 'كلها متصلة') : t('None connected', 'لا يوجد اتصال')) }}</span></div>
+        <div class="ov-module"><div class="ov-module-top"><span class="ov-icon"><i class="bx bx-edit"></i></span></div><h3>{{ t('Posts', 'المنشورات') }}</h3><strong>{{ number(p.usage.posts) }}</strong><span class="ov-change">{{ number(p.usage.published) }} {{ t('published', 'منشور') }}</span></div>
+        <div class="ov-module"><div class="ov-module-top"><span class="ov-icon ov-icon-inbox"><i class="bx bx-pulse"></i></span></div><h3>{{ t('Health score', 'مؤشر الصحة') }}</h3><strong>{{ p.health.score }}<small class="sp-cur">/100</small></strong><span class="ov-change" :class="healthChange">{{ healthLabel }}</span></div>
+      </div>
 
-      <!-- Tabs: switch in place, the URL does not change -->
-      <nav class="sp-tabs" role="tablist" :aria-label="t('Subscriber sections', 'أقسام المشترك')">
-        <button v-for="item in tabs" :key="item.key" type="button" role="tab" :aria-selected="tab === item.key" :class="{ 'is-active': tab === item.key }" @click="tab = item.key"><i class="bx" :class="item.icon"></i>{{ item.label }}<span v-if="item.count !== undefined" class="sp-tab-count">{{ item.count }}</span></button>
+      <!-- Tabs switch in place; the URL does not change -->
+      <nav class="ov-period-tabs sp-tabs" role="tablist" :aria-label="t('Subscriber sections', 'أقسام المشترك')">
+        <button v-for="item in tabs" :key="item.key" type="button" role="tab" :aria-selected="tab === item.key" :class="{ 'is-active': tab === item.key }" @click="tab = item.key">{{ item.label }}<span v-if="item.count !== undefined" class="sp-count">{{ item.count }}</span></button>
       </nav>
 
       <!-- Overview -->
-      <div v-if="tab === 'overview'" class="sp-grid" role="tabpanel">
-        <div class="sp-col">
-          <section class="sb-card sb-plan-hero">
-            <div class="sb-card-head"><div><span class="sb-eyebrow">{{ t('Subscription', 'الاشتراك') }}</span><div class="sb-plan-name">{{ p.plan ? p.plan.name : t('No plan', 'بدون باقة') }}</div></div><span v-if="p.plan" class="sb-chip">{{ p.plan.cycle }}</span></div>
-            <template v-if="p.plan">
-              <div class="sp-term"><span>{{ date(p.plan.start) }}</span><span class="sp-term-left" :class="termClass">{{ planNote }}</span><span>{{ date(p.plan.end) }}</span></div>
-              <div class="sb-progress"><span :style="{ width: termUsed + '%' }"></span></div>
-              <div class="sb-plan-grid">
-                <div class="sb-kv"><span>{{ t('Price', 'السعر') }}</span><strong>{{ p.plan.is_free ? t('Free', 'مجاني') : (p.plan.price !== null ? 'SAR ' + money(p.plan.price) : '—') }}</strong></div>
-                <div class="sb-kv"><span>{{ t('Auto-renew', 'التجديد التلقائي') }}</span><strong>{{ p.plan.auto_renew ? t('On', 'مفعل') : t('Off', 'متوقف') }}</strong></div>
-                <div class="sb-kv"><span>{{ t('Last payment', 'آخر دفعة') }}</span><strong>{{ date(p.billing.last_payment_at) }}</strong></div>
-                <div class="sb-kv"><span>{{ t('Failed payments', 'دفعات فاشلة') }}</span><strong>{{ number(p.billing.failed) }}</strong></div>
-              </div>
-              <p v-if="p.plan.cancelled_at || p.plan.renewal_failed_at" class="sp-warning"><i class="bx bx-error-circle"></i><span v-if="p.plan.cancelled_at">{{ t('Auto-renew cancelled on', 'أُلغي التجديد في') }} {{ date(p.plan.cancelled_at) }}. </span><span v-if="p.plan.renewal_failed_at">{{ t('Last renewal failed on', 'فشل آخر تجديد في') }} {{ date(p.plan.renewal_failed_at) }}.</span></p>
-            </template>
-            <p v-else class="sb-muted">{{ t('This seller has never subscribed.', 'هذا البائع لم يشترك قط.') }}</p>
+      <div v-if="tab === 'overview'" class="ov-performance-grid" role="tabpanel">
+        <div class="ov-main-column">
+          <section class="ov-panel ov-main-performance">
+            <div class="ov-section-heading ov-chart-heading">
+              <div><span class="ov-eyebrow">{{ t('The big picture', 'المشهد العام') }}</span><h2>{{ t('Activity in the last 12 months', 'النشاط خلال 12 شهراً') }}</h2><p>{{ chartMode === 'posts' ? t('Posts created each month across their workspaces.', 'المنشورات التي أُنشئت كل شهر في مساحات عملهم.') : t('Completed subscription payments each month, excluding VAT.', 'دفعات الاشتراك المكتملة كل شهر بدون ضريبة.') }}</p></div>
+              <div class="ov-period-tabs" role="group"><button v-for="m in chartModes" :key="m.key" type="button" :class="{ 'is-active': chartMode === m.key }" :aria-pressed="chartMode === m.key" @click="chartMode = m.key">{{ m.label }}</button></div>
+            </div>
+            <div class="ov-period-caption"><span>{{ monthRange }}</span><span>{{ t('Includes their workspaces', 'يشمل مساحات العمل') }}</span></div>
+            <div class="ov-big-total">
+              <span>{{ chartMode === 'posts' ? t('Posts in this period', 'منشورات الفترة') : t('Paid in this period', 'المدفوع في الفترة') }}</span>
+              <div><strong>{{ chartMode === 'posts' ? number(yearPosts) : money(yearPaid) }}</strong><span class="ov-total-unit">{{ chartMode === 'posts' ? t('posts', 'منشور') : 'SAR' }}</span></div>
+              <small>{{ t('All time', 'منذ البداية') }}: {{ chartMode === 'posts' ? number(p.usage.posts) + ' ' + t('posts', 'منشور') : 'SAR ' + money(p.billing.total_paid) }}</small>
+            </div>
+            <apex-chart class="ov-chart" :options="chartOptions" :label="t('Monthly activity', 'النشاط الشهري')" />
+            <div class="ov-stream-totals">
+              <div v-for="s in streamTotals" :key="s.label"><span><i :style="{ background: s.color }"></i>{{ s.label }}</span><strong>{{ s.value }}</strong><small>{{ s.note }}</small></div>
+            </div>
           </section>
 
-          <section class="sb-card">
-            <div class="sb-card-head"><h2>{{ t('Activity in the last 12 months', 'النشاط خلال 12 شهراً') }}</h2><div class="sp-chart-toggle" role="group"><button v-for="m in chartModes" :key="m.key" type="button" :class="{ 'is-active': chartMode === m.key }" @click="chartMode = m.key">{{ m.label }}</button></div></div>
-            <apex-chart :options="chartOptions" :label="t('Monthly activity', 'النشاط الشهري')" />
-          </section>
-
-          <section class="sb-card">
-            <div class="sb-card-head"><h2>{{ t('Platform usage', 'استخدام المنصة') }}</h2><span class="sb-chip">{{ t('Includes their workspaces', 'يشمل مساحات العمل') }}</span></div>
-            <div class="sp-usage">
-              <div v-for="u in usageTiles" :key="u.key" class="sp-usage-tile" :class="{ 'is-warn': u.warn }"><span class="sp-usage-icon"><i class="bx" :class="u.icon"></i></span><div><strong>{{ number(u.value) }}</strong><span>{{ u.label }}</span><small v-if="u.note">{{ u.note }}</small></div></div>
+          <section class="ov-panel ov-recent-panel">
+            <div class="ov-section-heading"><div><span class="ov-eyebrow">{{ t('Platform usage', 'استخدام المنصة') }}</span><h2>{{ t('What they use', 'ما يستخدمونه') }}</h2></div></div>
+            <div class="ov-modules sp-usage">
+              <div v-for="u in usageTiles" :key="u.key" class="ov-module"><div class="ov-module-top"><span class="ov-icon" :class="u.tone"><i class="bx" :class="u.icon"></i></span></div><h3>{{ u.label }}</h3><strong>{{ number(u.value) }}</strong><span v-if="u.note" class="ov-change" :class="{ 'ov-change-down': u.warn }">{{ u.note }}</span></div>
             </div>
           </section>
         </div>
 
-        <aside class="sp-col">
-          <section class="sb-card">
-            <div class="sb-card-head"><h2>{{ t('Health check', 'فحص الحالة') }}</h2><span class="sp-score" :class="healthClass">{{ p.health.score }}</span></div>
-            <div class="sp-gauge"><span :class="healthClass" :style="{ width: p.health.score + '%' }"></span></div>
+        <aside class="ov-summary-column">
+          <section>
+            <div class="ov-section-heading"><div><span class="ov-eyebrow">{{ t('Subscription', 'الاشتراك') }}</span><h2>{{ p.plan ? p.plan.name : t('No plan', 'بدون باقة') }}</h2></div><span v-if="p.plan" class="ov-date-badge">{{ p.plan.cycle }}</span></div>
+            <div class="ov-focus-card sp-plan">
+              <template v-if="p.plan">
+                <div class="sp-term"><span>{{ date(p.plan.start) }}</span><span>{{ date(p.plan.end) }}</span></div>
+                <div class="progress sp-progress"><div class="progress-bar" :class="termBar" :style="{ width: termUsed + '%' }"></div></div>
+                <div class="ov-focus-counts">
+                  <div><span>{{ t('Price', 'السعر') }}</span><strong>{{ p.plan.is_free ? t('Free', 'مجاني') : (p.plan.price !== null ? money(p.plan.price) : '—') }}</strong></div>
+                  <div><span>{{ t('Time left', 'المتبقي') }}</span><strong>{{ p.plan.days_left === null ? '—' : Math.max(0, p.plan.days_left) }}</strong></div>
+                </div>
+                <p class="sp-plan-note" :class="termChange">{{ planNote }}<template v-if="p.plan.cancelled_at"> · {{ t('Auto-renew cancelled', 'أُلغي التجديد') }} {{ date(p.plan.cancelled_at) }}</template><template v-if="p.plan.renewal_failed_at"> · {{ t('Renewal failed', 'فشل التجديد') }} {{ date(p.plan.renewal_failed_at) }}</template></p>
+              </template>
+              <p v-else class="sp-plan-note">{{ t('This seller has never subscribed.', 'هذا البائع لم يشترك قط.') }}</p>
+            </div>
+            <div class="ov-status-list sp-kv">
+              <div><span>{{ t('Auto-renew', 'التجديد التلقائي') }}</span><strong>{{ p.plan && p.plan.auto_renew ? t('On', 'مفعل') : t('Off', 'متوقف') }}</strong></div>
+              <div><span>{{ t('Last payment', 'آخر دفعة') }}</span><strong>{{ date(p.billing.last_payment_at) }}</strong></div>
+              <div><span>{{ t('Failed payments', 'دفعات فاشلة') }}</span><strong>{{ number(p.billing.failed) }}</strong></div>
+            </div>
+          </section>
+
+          <section class="ov-module-section">
+            <div class="ov-section-heading"><div><span class="ov-eyebrow">{{ t('Daily focus', 'التركيز اليومي') }}</span><h2>{{ t('Health check', 'فحص الحالة') }}</h2></div><span class="ov-pill">{{ p.health.score }}/100</span></div>
             <ul class="sp-checks"><li v-for="check in p.health.checks" :key="check.key" :class="check.ok ? 'is-ok' : 'is-bad'"><i class="bx" :class="check.ok ? 'bx-check-circle' : 'bx-error-circle'"></i>{{ check.label }}</li></ul>
           </section>
 
-          <section class="sb-card">
-            <div class="sb-card-head"><h2>{{ t('Recent events', 'آخر الأحداث') }}</h2><button v-if="p.events.length > 8" type="button" class="sp-link" @click="tab = 'timeline'">{{ t('View all', 'عرض الكل') }}</button></div>
-            <timeline :events="p.events.slice(0, 8)" :ar="ar" />
+          <section class="ov-module-section">
+            <div class="ov-section-heading"><div><span class="ov-eyebrow">{{ t('Latest activity', 'آخر النشاط') }}</span><h2>{{ t('Recent events', 'آخر الأحداث') }}</h2></div><a v-if="p.events.length > 6" href="#" @click.prevent="tab = 'timeline'">{{ t('View all', 'عرض الكل') }}</a></div>
+            <event-list :events="p.events.slice(0, 6)" :ar="ar" />
           </section>
 
-          <section class="sb-card">
-            <div class="sb-card-head"><h2>{{ t('Profile', 'الملف') }}</h2></div>
-            <dl class="sb-dl">
-              <dt>{{ t('Business', 'النشاط التجاري') }}</dt><dd>{{ (p.business && p.business.name) || '—' }}</dd>
-              <dt>{{ t('Phone', 'الهاتف') }}</dt><dd>{{ (p.business && p.business.phone) || p.subscriber.mobile || '—' }}</dd>
-              <dt>{{ t('Joined', 'الانضمام') }}</dt><dd>{{ date(p.subscriber.joined_at) }}</dd>
-              <dt>{{ t('Language', 'اللغة') }}</dt><dd>{{ (p.subscriber.language || '—').toUpperCase() }}</dd>
-              <dt>{{ t('Time zone', 'المنطقة الزمنية') }}</dt><dd>{{ p.subscriber.timezone || '—' }}</dd>
-              <dt>{{ t('Marketing emails', 'رسائل تسويقية') }}</dt><dd>{{ p.subscriber.marketing ? t('Opted in', 'موافق') : t('Not opted in', 'غير موافق') }}</dd>
-            </dl>
+          <section class="ov-module-section">
+            <div class="ov-section-heading"><div><span class="ov-eyebrow">{{ t('Profile', 'الملف') }}</span><h2>{{ t('Details', 'التفاصيل') }}</h2></div></div>
+            <div class="ov-status-list sp-kv">
+              <div><span>{{ t('Business', 'النشاط التجاري') }}</span><strong>{{ (p.business && p.business.name) || '—' }}</strong></div>
+              <div><span>{{ t('Phone', 'الهاتف') }}</span><strong>{{ (p.business && p.business.phone) || p.subscriber.mobile || '—' }}</strong></div>
+              <div><span>{{ t('Joined', 'الانضمام') }}</span><strong>{{ date(p.subscriber.joined_at) }}</strong></div>
+              <div><span>{{ t('Language', 'اللغة') }}</span><strong>{{ (p.subscriber.language || '—').toUpperCase() }}</strong></div>
+              <div><span>{{ t('Time zone', 'المنطقة الزمنية') }}</span><strong>{{ p.subscriber.timezone || '—' }}</strong></div>
+              <div><span>{{ t('Marketing emails', 'رسائل تسويقية') }}</span><strong>{{ p.subscriber.marketing ? t('Opted in', 'موافق') : t('Not opted in', 'غير موافق') }}</strong></div>
+            </div>
           </section>
         </aside>
       </div>
 
       <!-- Payments -->
-      <section v-else-if="tab === 'payments'" class="sb-card" role="tabpanel">
-        <div class="sp-usage sp-usage-4">
-          <div class="sp-usage-tile"><span class="sp-usage-icon"><i class="bx bx-wallet"></i></span><div><strong>SAR {{ money(p.billing.total_paid) }}</strong><span>{{ t('Total paid (excl. VAT)', 'إجمالي المدفوع بدون ضريبة') }}</span></div></div>
-          <div class="sp-usage-tile"><span class="sp-usage-icon"><i class="bx bx-receipt"></i></span><div><strong>SAR {{ money(p.billing.vat) }}</strong><span>{{ t('VAT paid', 'الضريبة المدفوعة') }}</span></div></div>
-          <div class="sp-usage-tile"><span class="sp-usage-icon"><i class="bx bx-check-double"></i></span><div><strong>{{ number(p.billing.payments) }}</strong><span>{{ t('Completed payments', 'دفعات مكتملة') }}</span></div></div>
-          <div class="sp-usage-tile" :class="{ 'is-warn': p.billing.failed }"><span class="sp-usage-icon"><i class="bx bx-x-circle"></i></span><div><strong>{{ number(p.billing.failed) }}</strong><span>{{ t('Failed payments', 'دفعات فاشلة') }}</span></div></div>
+      <section v-else-if="tab === 'payments'" class="ov-panel" role="tabpanel">
+        <div class="ov-section-heading ov-chart-heading">
+          <div><span class="ov-eyebrow">{{ t('Billing', 'الفوترة') }}</span><h2>{{ t('Payments', 'المدفوعات') }}</h2><p>{{ t('Every subscription payment, newest first. Amounts exclude VAT.', 'كل دفعات الاشتراك، الأحدث أولاً. المبالغ بدون ضريبة.') }}</p></div>
+          <div class="ov-period-tabs" role="group"><button v-for="f in paymentFilters" :key="f.key" type="button" :class="{ 'is-active': paymentFilter === f.key }" :aria-pressed="paymentFilter === f.key" @click="paymentFilter = f.key">{{ f.label }}</button></div>
         </div>
-        <div class="sp-filter-row"><div class="sp-chart-toggle" role="group"><button v-for="f in paymentFilters" :key="f.key" type="button" :class="{ 'is-active': paymentFilter === f.key }" @click="paymentFilter = f.key">{{ f.label }}</button></div></div>
-        <div class="sb-table-wrap">
-          <table class="sb-table">
+        <div class="ov-stream-totals sp-stream-4">
+          <div><span><i style="background:#004cff"></i>{{ t('Total paid', 'إجمالي المدفوع') }}</span><strong>SAR {{ money(p.billing.total_paid) }}</strong><small>{{ t('Excluding VAT', 'بدون ضريبة') }}</small></div>
+          <div><span><i style="background:#efa94c"></i>{{ t('VAT paid', 'الضريبة المدفوعة') }}</span><strong>SAR {{ money(p.billing.vat) }}</strong><small>{{ t('On completed payments', 'على الدفعات المكتملة') }}</small></div>
+          <div><span><i style="background:#42b9a4"></i>{{ t('Completed', 'مكتملة') }}</span><strong>{{ number(p.billing.payments) }}</strong><small>{{ t('Payments', 'دفعات') }}</small></div>
+          <div><span><i style="background:#efa0bf"></i>{{ t('Failed', 'فاشلة') }}</span><strong>{{ number(p.billing.failed) }}</strong><small>{{ t('Payments', 'دفعات') }}</small></div>
+        </div>
+        <div class="ov-table-scroll sp-table">
+          <table>
             <thead><tr><th>{{ t('Date', 'التاريخ') }}</th><th>{{ t('Reference', 'المرجع') }}</th><th>{{ t('For', 'مقابل') }}</th><th>{{ t('Method', 'الطريقة') }}</th><th>{{ t('Amount', 'المبلغ') }}</th><th>{{ t('Status', 'الحالة') }}</th></tr></thead>
             <tbody>
               <tr v-for="pay in filteredPayments" :key="pay.number + pay.created_at">
-                <td class="sb-term">{{ date(pay.created_at) }}<small>{{ time(pay.created_at) }}</small></td>
+                <td>{{ date(pay.created_at) }}<small>{{ time(pay.created_at) }}</small></td>
                 <td>{{ pay.number }}</td>
-                <td class="sb-term">{{ pay.plan || cap(pay.category) }}<small v-if="pay.cycle">{{ cap(pay.cycle) }}</small></td>
-                <td class="sb-term">{{ cap(pay.gateway || '—') }}<small>{{ pay.method }}</small></td>
-                <td class="sb-num sb-term">SAR {{ money(pay.amount) }}<small v-if="pay.discount > 0">{{ t('Discount', 'خصم') }} SAR {{ money(pay.discount) }}</small></td>
-                <td><span class="sb-pill" :class="'sb-pill-' + pay.status" :title="pay.remarks || ''">{{ cap(pay.status) }}</span></td>
+                <td>{{ pay.plan || cap(pay.category) }}<small v-if="pay.cycle">{{ cap(pay.cycle) }}</small></td>
+                <td>{{ cap(pay.gateway || '—') }}<small>{{ pay.method }}</small></td>
+                <td><b>SAR {{ money(pay.amount) }}</b><small v-if="pay.discount > 0">{{ t('Discount', 'خصم') }} SAR {{ money(pay.discount) }}</small></td>
+                <td><span class="sp-status" :class="'sp-status-' + pay.status" :title="pay.remarks || ''">{{ cap(pay.status) }}</span></td>
               </tr>
-              <tr v-if="!filteredPayments.length"><td colspan="6"><div class="sb-empty"><i class="bx bx-receipt"></i>{{ t('No payments here.', 'لا توجد دفعات.') }}</div></td></tr>
             </tbody>
           </table>
+          <div v-if="!filteredPayments.length" class="ov-empty"><i class="bx bx-receipt"></i>{{ t('No payments here.', 'لا توجد دفعات.') }}</div>
         </div>
         <template v-if="p.coupons.length">
-          <h2 class="sp-subhead">{{ t('Coupons used', 'الكوبونات المستخدمة') }}</h2>
-          <ul class="sb-list"><li v-for="c in p.coupons" :key="c.code + c.at"><span class="sb-icon"><i class="bx bx-purchase-tag"></i></span><div class="sb-list-main"><strong>{{ c.code }}</strong><small>{{ t('Saved', 'وفر') }} {{ c.currency }} {{ money(c.discount) }} · {{ date(c.at) }}</small></div><span class="sb-chip">{{ cap(c.status) }}</span></li></ul>
+          <div class="ov-section-heading sp-subhead"><div><span class="ov-eyebrow">{{ t('Discounts', 'الخصومات') }}</span><h2>{{ t('Coupons used', 'الكوبونات المستخدمة') }}</h2></div></div>
+          <div v-for="c in p.coupons" :key="c.code + c.at" class="ov-post"><span class="ov-icon ov-icon-email"><i class="bx bx-purchase-tag"></i></span><div><strong>{{ c.code }}</strong><small>{{ t('Saved', 'وفر') }} {{ c.currency }} {{ money(c.discount) }} · {{ date(c.at) }}</small></div><span class="ov-pill">{{ cap(c.status) }}</span></div>
         </template>
       </section>
 
       <!-- Accounts -->
-      <section v-else-if="tab === 'accounts'" role="tabpanel">
-        <div v-if="p.accounts.length" class="sp-accounts">
-          <article v-for="(a, i) in p.accounts" :key="i" class="sp-account" :class="{ 'is-broken': !a.valid }">
-            <div class="sp-account-head"><span class="sp-account-avatar"><img v-if="a.avatar" :src="a.avatar" alt="" loading="lazy" referrerpolicy="no-referrer"><i v-else class="bx" :class="platformIcon(a.platform)"></i><span class="sp-platform"><i class="bx" :class="platformIcon(a.platform)"></i></span></span><div><strong>{{ a.name || a.username || '—' }}</strong><small>{{ cap(a.platform.replace('_', ' ')) }}<template v-if="a.username"> · @{{ a.username.replace(/^@/, '') }}</template></small></div></div>
-            <div class="sb-tags"><span class="sb-tag" :class="{ 'is-on': a.posting }">{{ t('Posting', 'النشر') }}</span><span class="sb-tag" :class="{ 'is-on': a.inbox }">{{ t('Inbox', 'الرسائل') }}</span><span class="sb-tag" :class="{ 'is-on': a.ads }">{{ t('Ads', 'الإعلانات') }}</span></div>
-            <div class="sp-account-foot"><span class="sb-pill" :class="a.valid ? 'sb-pill-active' : 'sb-pill-expired'">{{ a.valid ? t('Connected', 'متصل') : t('Needs reconnect', 'يحتاج إعادة ربط') }}</span><small>{{ t('Since', 'منذ') }} {{ date(a.connected_at) }}</small></div>
-          </article>
+      <section v-else-if="tab === 'accounts'" class="ov-panel" role="tabpanel">
+        <div class="ov-section-heading"><div><span class="ov-eyebrow">{{ t('Connections', 'الاتصالات') }}</span><h2>{{ t('Social accounts', 'الحسابات الاجتماعية') }}</h2><p>{{ t('Accounts connected across their workspaces and what each is used for.', 'الحسابات المتصلة في مساحات عملهم واستخدام كل منها.') }}</p></div></div>
+        <div v-if="p.accounts.length" class="ov-modules sp-accounts">
+          <div v-for="(a, i) in p.accounts" :key="i" class="ov-module" :class="{ 'sp-broken': !a.valid }">
+            <div class="ov-module-top"><span class="sp-account-avatar"><img v-if="a.avatar" :src="a.avatar" alt="" loading="lazy" referrerpolicy="no-referrer"><i v-else class="bx" :class="platformIcon(a.platform)"></i></span><span class="sp-status" :class="a.valid ? 'sp-status-active' : 'sp-status-expired'">{{ a.valid ? t('Connected', 'متصل') : t('Reconnect', 'إعادة ربط') }}</span></div>
+            <h3>{{ cap(a.platform.replace('_', ' ')) }}</h3>
+            <strong class="sp-account-name">{{ a.name || a.username || '—' }}</strong>
+            <div class="sp-tags"><span :class="{ 'is-on': a.posting }">{{ t('Posting', 'النشر') }}</span><span :class="{ 'is-on': a.inbox }">{{ t('Inbox', 'الرسائل') }}</span><span :class="{ 'is-on': a.ads }">{{ t('Ads', 'الإعلانات') }}</span></div>
+            <div class="ov-module-footer"><span>{{ t('Connected', 'متصل منذ') }}</span><span>{{ date(a.connected_at) }}</span></div>
+          </div>
         </div>
-        <div v-else class="sb-card"><div class="sb-empty"><i class="bx bx-link"></i>{{ t('No social accounts connected.', 'لا توجد حسابات متصلة.') }}</div></div>
+        <div v-else class="ov-empty"><i class="bx bx-link"></i>{{ t('No social accounts connected.', 'لا توجد حسابات متصلة.') }}</div>
       </section>
 
-      <!-- Team & workspaces -->
-      <div v-else-if="tab === 'team'" class="sp-grid sp-grid-even" role="tabpanel">
-        <section class="sb-card">
-          <div class="sb-card-head"><h2>{{ t('Workspaces', 'مساحات العمل') }}</h2><span class="sb-chip">{{ p.workspaces.length }}</span></div>
-          <ul v-if="p.workspaces.length" class="sb-list"><li v-for="(w, i) in p.workspaces" :key="i"><span class="sb-icon"><i class="bx bx-briefcase"></i></span><div class="sb-list-main"><strong>{{ w.name }}</strong><small>{{ [w.industry, w.country].filter(Boolean).join(' · ') || t('Created', 'أُنشئت') + ' ' + date(w.created_at) }}</small></div><small class="sb-muted" v-if="w.last_opened_at">{{ t('Opened', 'فُتحت') }} {{ ago(w.last_opened_at) }}</small></li></ul>
-          <p v-else class="sb-muted">{{ t('No workspaces yet.', 'لا توجد مساحات عمل.') }}</p>
+      <!-- Workspaces & team -->
+      <div v-else-if="tab === 'team'" class="sp-two" role="tabpanel">
+        <section class="ov-panel">
+          <div class="ov-section-heading"><div><span class="ov-eyebrow">{{ t('Workspaces', 'مساحات العمل') }}</span><h2>{{ t('Their workspaces', 'مساحات عملهم') }}</h2></div><span class="ov-pill">{{ p.workspaces.length }}</span></div>
+          <div v-for="(w, i) in p.workspaces" :key="i" class="ov-post"><span class="ov-icon"><i class="bx bx-briefcase"></i></span><div><strong>{{ w.name }}</strong><small>{{ [w.industry, w.country].filter(Boolean).join(' · ') || t('Created', 'أُنشئت') + ' ' + date(w.created_at) }}</small></div><small v-if="w.last_opened_at" class="sp-muted">{{ t('Opened', 'فُتحت') }} {{ ago(w.last_opened_at) }}</small></div>
+          <div v-if="!p.workspaces.length" class="ov-empty"><i class="bx bx-briefcase"></i>{{ t('No workspaces yet.', 'لا توجد مساحات عمل.') }}</div>
         </section>
-        <section class="sb-card">
-          <div class="sb-card-head"><h2>{{ t('Team members', 'أعضاء الفريق') }}</h2><span class="sb-chip">{{ p.team.length }}</span></div>
-          <ul v-if="p.team.length" class="sb-list"><li v-for="(m, i) in p.team" :key="i"><span class="sb-icon"><i class="bx bx-user"></i></span><div class="sb-list-main"><strong>{{ m.name || m.email }}</strong><small>{{ m.email }} · {{ cap(m.role || '') }}</small></div><span class="sb-pill" :class="m.joined ? 'sb-pill-active' : 'sb-pill-trial'">{{ m.joined ? t('Joined', 'انضم') : t('Invited', 'مدعو') }}</span></li></ul>
-          <p v-else class="sb-muted">{{ t('No team members.', 'لا يوجد أعضاء.') }}</p>
+        <section class="ov-panel">
+          <div class="ov-section-heading"><div><span class="ov-eyebrow">{{ t('Team', 'الفريق') }}</span><h2>{{ t('Team members', 'أعضاء الفريق') }}</h2></div><span class="ov-pill">{{ p.team.length }}</span></div>
+          <div v-for="(m, i) in p.team" :key="i" class="ov-post"><span class="ov-icon ov-icon-connections"><i class="bx bx-user"></i></span><div><strong>{{ m.name || m.email }}</strong><small>{{ m.email }} · {{ cap(m.role || '') }}</small></div><span class="sp-status" :class="m.joined ? 'sp-status-active' : 'sp-status-trial'">{{ m.joined ? t('Joined', 'انضم') : t('Invited', 'مدعو') }}</span></div>
+          <div v-if="!p.team.length" class="ov-empty"><i class="bx bx-group"></i>{{ t('No team members.', 'لا يوجد أعضاء.') }}</div>
         </section>
       </div>
 
       <!-- Support -->
-      <div v-else-if="tab === 'support'" class="sp-grid sp-grid-even" role="tabpanel">
-        <section class="sb-card">
-          <div class="sb-card-head"><h2>{{ t('Support tickets', 'تذاكر الدعم') }}</h2><span class="sb-chip">{{ p.tickets.length }}</span></div>
-          <ul v-if="p.tickets.length" class="sb-list"><li v-for="tk in p.tickets" :key="tk.id"><span class="sb-icon"><i class="bx bx-support"></i></span><div class="sb-list-main"><strong><a :href="tk.url">{{ tk.subject }}</a></strong><small>{{ tk.number }} · {{ ago(tk.updated_at) }}<template v-if="tk.priority"> · {{ cap(tk.priority) }}</template></small></div><span class="sb-chip">{{ cap(tk.status.replace(/_/g, ' ')) }}</span></li></ul>
-          <p v-else class="sb-muted">{{ t('No support tickets.', 'لا توجد تذاكر.') }}</p>
+      <div v-else-if="tab === 'support'" class="sp-two" role="tabpanel">
+        <section class="ov-panel">
+          <div class="ov-section-heading"><div><span class="ov-eyebrow">{{ t('Support', 'الدعم') }}</span><h2>{{ t('Support tickets', 'تذاكر الدعم') }}</h2></div><span class="ov-pill">{{ p.tickets.length }}</span></div>
+          <a v-for="tk in p.tickets" :key="tk.id" class="ov-post" :href="tk.url"><span class="ov-icon ov-icon-support"><i class="bx bx-support"></i></span><div><strong>{{ tk.subject }}</strong><small>{{ tk.number }} · {{ ago(tk.updated_at) }}<template v-if="tk.priority"> · {{ cap(tk.priority) }}</template></small></div><span class="ov-pill">{{ cap(tk.status.replace(/_/g, ' ')) }}</span></a>
+          <div v-if="!p.tickets.length" class="ov-empty"><i class="bx bx-support"></i>{{ t('No support tickets.', 'لا توجد تذاكر.') }}</div>
         </section>
-        <section class="sb-card">
-          <div class="sb-card-head"><h2>{{ t('Sign-in devices', 'أجهزة الدخول') }}</h2><span class="sb-chip">{{ p.devices.length }}</span></div>
-          <ul v-if="p.devices.length" class="sb-list"><li v-for="(v, i) in p.devices" :key="i"><span class="sb-icon"><i class="bx bx-devices"></i></span><div class="sb-list-main"><strong>{{ v.label || t('Unknown device', 'جهاز غير معروف') }}</strong><small>{{ t('Last seen', 'آخر ظهور') }} {{ v.last_seen_at ? ago(v.last_seen_at) : '—' }} · {{ t('First seen', 'أول ظهور') }} {{ date(v.first_seen_at) }}</small></div></li></ul>
-          <p v-else class="sb-muted">{{ t('No sign-ins recorded.', 'لا توجد عمليات دخول.') }}</p>
+        <section class="ov-panel">
+          <div class="ov-section-heading"><div><span class="ov-eyebrow">{{ t('Security', 'الأمان') }}</span><h2>{{ t('Sign-in devices', 'أجهزة الدخول') }}</h2></div><span class="ov-pill">{{ p.devices.length }}</span></div>
+          <div v-for="(v, i) in p.devices" :key="i" class="ov-post"><span class="ov-icon ov-icon-media"><i class="bx bx-devices"></i></span><div><strong>{{ v.label || t('Unknown device', 'جهاز غير معروف') }}</strong><small>{{ t('Last seen', 'آخر ظهور') }} {{ v.last_seen_at ? ago(v.last_seen_at) : '—' }} · {{ t('First seen', 'أول ظهور') }} {{ date(v.first_seen_at) }}</small></div></div>
+          <div v-if="!p.devices.length" class="ov-empty"><i class="bx bx-devices"></i>{{ t('No sign-ins recorded.', 'لا توجد عمليات دخول.') }}</div>
         </section>
       </div>
 
       <!-- Timeline -->
-      <section v-else-if="tab === 'timeline'" class="sb-card" role="tabpanel">
-        <div class="sb-card-head"><h2>{{ t('Everything that happened', 'كل الأحداث') }}</h2><span class="sb-chip">{{ p.events.length }}</span></div>
-        <timeline :events="p.events" :ar="ar" />
+      <section v-else-if="tab === 'timeline'" class="ov-panel" role="tabpanel">
+        <div class="ov-section-heading"><div><span class="ov-eyebrow">{{ t('History', 'السجل') }}</span><h2>{{ t('Everything that happened', 'كل الأحداث') }}</h2></div><span class="ov-pill">{{ p.events.length }}</span></div>
+        <event-list :events="p.events" :ar="ar" />
       </section>
     </template>
   </div>
@@ -180,22 +201,22 @@
 <script>
 import ApexChart from '../subscriptions-dashboard/ApexChart.vue';
 
-const Timeline = {
+const EventList = {
   props: { events: Array, ar: Boolean },
   methods: {
     icon(type) { return { joined: 'bx-user-plus', plan: 'bx-crown', payment_completed: 'bx-check-circle', payment_pending: 'bx-time', payment_rejected: 'bx-x-circle', account: 'bx-link', ticket: 'bx-support', cancelled: 'bx-block' }[type] || 'bx-radio-circle'; },
+    tone(type) { return { payment_completed: 'ov-icon-inbox', payment_rejected: 'ov-icon-email', cancelled: 'ov-icon-email', payment_pending: 'ov-icon-media', account: 'ov-icon-connections', ticket: 'ov-icon-support' }[type] || ''; },
     when(value) { return new Intl.DateTimeFormat(this.ar ? 'ar' : 'en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(value)); },
   },
-  template: `<ul v-if="events.length" class="sp-timeline"><li v-for="(e, i) in events" :key="i" :class="'sp-ev-' + e.type"><span class="sp-ev-icon"><i class="bx" :class="icon(e.type)"></i></span><div><strong>{{ e.title }}</strong><small><time :datetime="e.at">{{ when(e.at) }}</time><template v-if="e.detail"> · {{ e.detail }}</template></small></div></li></ul><p v-else class="sb-muted">—</p>`,
+  template: `<div v-if="events.length" class="sp-events"><div v-for="(e, i) in events" :key="i" class="ov-post"><span class="ov-icon" :class="tone(e.type)"><i class="bx" :class="icon(e.type)"></i></span><div><strong>{{ e.title }}</strong><small><time :datetime="e.at">{{ when(e.at) }}</time><template v-if="e.detail"> · {{ e.detail }}</template></small></div></div></div><div v-else class="ov-empty"><i class="bx bx-history"></i>—</div>`,
 };
 
 export default {
-  components: { ApexChart, Timeline },
+  components: { ApexChart, EventList },
   props: { endpoint: String, backUrl: String, locale: String },
-  data() { return { p: null, loading: false, error: '', tab: 'overview', chartMode: 'posts', paymentFilter: 'all' }; },
+  data() { return { p: null, loading: false, error: '', loadedAt: null, tab: 'overview', chartMode: 'posts', paymentFilter: 'all' }; },
   computed: {
     ar() { return this.locale === 'ar'; },
-    initial() { const s = this.p.subscriber; return String(s.name || s.email || '?').trim().charAt(0).toUpperCase(); },
     statusLabel() { return { active: this.t('Paid & active', 'مدفوع ونشط'), trial: this.t('Free trial', 'تجربة مجانية'), expired: this.t('Expired', 'منتهي'), none: this.t('No plan', 'بدون باقة') }[this.p.status]; },
     brokenAccounts() { return this.p.accounts.filter(a => !a.valid).length; },
     planNote() {
@@ -205,13 +226,34 @@ export default {
       if (plan.days_left < 0) return this.t('Ended ' + Math.abs(plan.days_left) + ' days ago', 'انتهت منذ ' + Math.abs(plan.days_left) + ' يوم');
       return plan.days_left === 0 ? this.t('Ends today', 'تنتهي اليوم') : this.t(plan.days_left + ' days left', 'متبقي ' + plan.days_left + ' يوم');
     },
-    termClass() { const d = this.p.plan && this.p.plan.days_left; return d === null ? '' : (d < 0 ? 'is-over' : (d <= 7 ? 'is-soon' : 'is-ok')); },
     termUsed() {
       const plan = this.p.plan; if (!plan || !plan.start || !plan.end) return 0;
       const total = (new Date(plan.end) - new Date(plan.start)) / 86400000; const used = (Date.now() - new Date(plan.start)) / 86400000;
       return Math.max(0, Math.min(100, Math.round(used / Math.max(total, 1) * 100)));
     },
-    healthClass() { const s = this.p.health.score; return s >= 70 ? 'is-good' : (s >= 40 ? 'is-fair' : 'is-poor'); },
+    termChange() { const d = this.p.plan && this.p.plan.days_left; return d === null || d === undefined ? '' : (d < 0 ? 'ov-change-down' : (d <= 7 ? 'sp-change-warn' : 'ov-change-up')); },
+    termBar() { const d = this.p.plan && this.p.plan.days_left; return d !== null && d !== undefined && d < 0 ? 'bg-danger' : (d !== null && d <= 7 ? 'bg-warning' : ''); },
+    healthChange() { const s = this.p.health.score; return s >= 70 ? 'ov-change-up' : (s >= 40 ? 'sp-change-warn' : 'ov-change-down'); },
+    yearPosts() { return this.p.months.reduce((n, m) => n + m.posts, 0); },
+    yearPaid() { return this.p.months.reduce((n, m) => n + Number(m.paid || 0), 0); },
+    monthRange() { const m = this.p.months; if (!m.length) return ''; const f = v => new Intl.DateTimeFormat(this.ar ? 'ar' : 'en-GB', { month: 'short', year: 'numeric' }).format(new Date(v + 'T00:00:00')); return f(m[0].month) + ' — ' + f(m[m.length - 1].month); },
+    streamTotals() {
+      const m = this.p.months; const sum = k => m.reduce((n, x) => n + Number(x[k] || 0), 0); const total = Math.max(this.yearPosts, 1);
+      if (this.chartMode === 'posts') {
+        const pub = sum('published'), failed = sum('failed'), other = Math.max(0, this.yearPosts - pub - failed);
+        return [
+          { label: this.t('Published', 'منشور'), value: this.number(pub), note: Math.round(pub / total * 100) + '% ' + this.t('of posts', 'من المنشورات'), color: '#6855ed' },
+          { label: this.t('Scheduled & drafts', 'مجدولة ومسودات'), value: this.number(other), note: Math.round(other / total * 100) + '% ' + this.t('of posts', 'من المنشورات'), color: '#6997ef' },
+          { label: this.t('Failed', 'فاشل'), value: this.number(failed), note: Math.round(failed / total * 100) + '% ' + this.t('of posts', 'من المنشورات'), color: '#efa0bf' },
+        ];
+      }
+      const active = m.filter(x => Number(x.paid) > 0).length;
+      return [
+        { label: this.t('Paid', 'المدفوع'), value: 'SAR ' + this.money(this.yearPaid), note: this.t('Last 12 months', 'آخر 12 شهراً'), color: '#42b9a4' },
+        { label: this.t('Paying months', 'أشهر مدفوعة'), value: this.number(active), note: this.t('Out of 12', 'من 12'), color: '#6855ed' },
+        { label: this.t('Last payment', 'آخر دفعة'), value: this.date(this.p.billing.last_payment_at), note: this.number(this.p.billing.payments) + ' ' + this.t('payments in total', 'دفعات إجمالاً'), color: '#efa94c' },
+      ];
+    },
     healthLabel() { const s = this.p.health.score; return s >= 70 ? this.t('Healthy', 'جيد') : (s >= 40 ? this.t('Needs attention', 'يحتاج متابعة') : this.t('At risk', 'معرض للخطر')); },
     tabs() {
       return [
@@ -226,14 +268,14 @@ export default {
     usageTiles() {
       const u = this.p.usage;
       return [
-        { key: 'posts', label: this.t('Posts', 'المنشورات'), value: u.posts, icon: 'bx-edit', note: this.number(u.published) + ' ' + this.t('published', 'منشور') },
-        { key: 'scheduled', label: this.t('Scheduled', 'مجدولة'), value: u.scheduled, icon: 'bx-calendar-event' },
-        { key: 'failed', label: this.t('Failed posts', 'منشورات فاشلة'), value: u.failed_posts, icon: 'bx-error', warn: u.failed_posts > 0 },
-        { key: 'comments', label: this.t('Comments managed', 'تعليقات مُدارة'), value: u.comments, icon: 'bx-message-rounded-dots' },
-        { key: 'media', label: this.t('Media files', 'ملفات الوسائط'), value: u.media, icon: 'bx-image' },
-        { key: 'ads', label: this.t('Ad campaigns', 'حملات إعلانية'), value: u.ad_campaigns, icon: 'bx-target-lock', note: this.number(u.ads) + ' ' + this.t('ads', 'إعلان') },
-        { key: 'email', label: this.t('Email campaigns', 'حملات البريد'), value: u.email_campaigns, icon: 'bx-mail-send', note: this.number(u.email_subscribers) + ' ' + this.t('contacts', 'جهة اتصال') },
-        { key: 'crm', label: this.t('CRM contacts', 'جهات CRM'), value: u.crm_contacts, icon: 'bx-id-card' },
+        { key: 'posts', label: this.t('Posts', 'المنشورات'), value: u.posts, icon: 'bx-edit', tone: '', note: this.number(u.published) + ' ' + this.t('published', 'منشور') },
+        { key: 'scheduled', label: this.t('Scheduled', 'مجدولة'), value: u.scheduled, icon: 'bx-calendar-event', tone: 'ov-icon-connections' },
+        { key: 'failed', label: this.t('Failed posts', 'منشورات فاشلة'), value: u.failed_posts, icon: 'bx-error', tone: 'ov-icon-email', warn: u.failed_posts > 0, note: u.failed_posts > 0 ? this.t('Needs review', 'تحتاج مراجعة') : '' },
+        { key: 'comments', label: this.t('Comments managed', 'تعليقات مُدارة'), value: u.comments, icon: 'bx-message-rounded-dots', tone: 'ov-icon-comments' },
+        { key: 'media', label: this.t('Media files', 'ملفات الوسائط'), value: u.media, icon: 'bx-image', tone: 'ov-icon-media' },
+        { key: 'ads', label: this.t('Ad campaigns', 'حملات إعلانية'), value: u.ad_campaigns, icon: 'bx-target-lock', tone: 'ov-icon-ads', note: this.number(u.ads) + ' ' + this.t('ads', 'إعلان') },
+        { key: 'email', label: this.t('Email campaigns', 'حملات البريد'), value: u.email_campaigns, icon: 'bx-mail-send', tone: 'ov-icon-email', note: this.number(u.email_subscribers) + ' ' + this.t('contacts', 'جهة اتصال') },
+        { key: 'crm', label: this.t('CRM contacts', 'جهات CRM'), value: u.crm_contacts, icon: 'bx-id-card', tone: 'ov-icon-inbox' },
       ];
     },
     chartModes() { return [{ key: 'posts', label: this.t('Posts', 'المنشورات') }, { key: 'paid', label: this.t('Payments', 'المدفوعات') }]; },
@@ -242,15 +284,15 @@ export default {
       const labels = months.map(m => new Intl.DateTimeFormat(this.ar ? 'ar' : 'en', { month: 'short' }).format(new Date(m.month + 'T00:00:00')));
       const posts = this.chartMode === 'posts';
       const series = posts
-        ? [{ name: this.t('Published', 'منشور'), data: months.map(m => m.published) }, { name: this.t('Other', 'أخرى'), data: months.map(m => Math.max(0, m.posts - m.published - m.failed)) }, { name: this.t('Failed', 'فاشل'), data: months.map(m => m.failed) }]
+        ? [{ name: this.t('Published', 'منشور'), data: months.map(m => m.published) }, { name: this.t('Scheduled & drafts', 'مجدولة ومسودات'), data: months.map(m => Math.max(0, m.posts - m.published - m.failed)) }, { name: this.t('Failed', 'فاشل'), data: months.map(m => m.failed) }]
         : [{ name: this.t('Paid (excl. VAT)', 'المدفوع بدون ضريبة'), data: months.map(m => m.paid) }];
       return {
-        chart: { type: 'bar', height: 260, stacked: posts, toolbar: { show: false }, fontFamily: 'inherit', foreColor: '#929db0', animations: { enabled: !window.matchMedia('(prefers-reduced-motion: reduce)').matches } },
-        colors: posts ? ['#6558e8', '#b9b1f5', '#ef8699'] : ['#23baa5'],
+        chart: { type: 'bar', height: 330, stacked: posts, toolbar: { show: false }, fontFamily: 'inherit', foreColor: '#929db4', animations: { enabled: !window.matchMedia('(prefers-reduced-motion: reduce)').matches } },
+        colors: posts ? ['#6855ed', '#6997ef', '#efa0bf'] : ['#42b9a4'],
         series, xaxis: { categories: labels, axisBorder: { show: false }, axisTicks: { show: false } },
         yaxis: { min: 0, forceNiceScale: true, labels: { formatter: v => posts ? Math.round(v) : new Intl.NumberFormat('en', { notation: 'compact' }).format(v) } },
-        plotOptions: { bar: { borderRadius: 3, columnWidth: '50%' } }, dataLabels: { enabled: false },
-        grid: { borderColor: '#edf0f6', strokeDashArray: 4 }, legend: { show: posts, position: 'top', horizontalAlign: 'right', fontSize: '11px' },
+        plotOptions: { bar: { borderRadius: 3, columnWidth: '55%' } }, dataLabels: { enabled: false },
+        grid: { borderColor: '#e9edf6', strokeDashArray: 4 }, legend: { show: posts, position: 'top', fontSize: '11px' },
         tooltip: { shared: true, intersect: false, y: { formatter: v => posts ? this.number(v) : 'SAR ' + this.money(v) } },
       };
     },
@@ -264,6 +306,7 @@ export default {
     number(value) { return Number(value || 0).toLocaleString(this.ar ? 'ar' : 'en'); },
     money(value) { return new Intl.NumberFormat(this.ar ? 'ar' : 'en', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value) || 0); },
     date(value) { return value ? new Intl.DateTimeFormat(this.ar ? 'ar' : 'en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(value.length === 10 ? value + 'T00:00:00' : value)) : '—'; },
+    stamp(value) { return new Intl.DateTimeFormat(this.ar ? 'ar' : 'en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(value); },
     time(value) { return new Intl.DateTimeFormat(this.ar ? 'ar' : 'en-GB', { hour: '2-digit', minute: '2-digit' }).format(new Date(value)); },
     ago(value) {
       const seconds = (new Date(value).getTime() - Date.now()) / 1000;
@@ -281,7 +324,7 @@ export default {
       this.loading = true; this.error = '';
       try {
         const { data } = await window.axios.get(this.endpoint, { headers: { Accept: 'application/json' } });
-        this.p = data;
+        this.p = data; this.loadedAt = new Date();
       } catch (e) {
         this.error = this.t('Could not load this subscriber.', 'تعذر تحميل هذا المشترك.');
       } finally { this.loading = false; }

@@ -38,6 +38,6 @@ export default {
 </script>
 <style scoped>
 span { font-variant-numeric: tabular-nums; transition: color .25s ease; }
-.sd-number-updating { color: #6558e8; }
+.sd-number-updating { color: #004cff; }
 @media (prefers-reduced-motion: reduce) { span { transition: none; } }
 </style>

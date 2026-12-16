@@ -30,8 +30,8 @@
 import ApexChart from './ApexChart.vue';
 import AnimatedNumber from './AnimatedNumber.vue';
 const STREAMS = {
-  revenue: [{ key: 'monthly', en: 'Monthly plans', ar: 'الباقات الشهرية', color: '#6558e8' }, { key: 'yearly', en: 'Yearly plans', ar: 'الباقات السنوية', color: '#24b5a5' }],
-  signups: [{ key: 'paid', en: 'Paid subscriptions', ar: 'اشتراكات مدفوعة', color: '#6558e8' }, { key: 'free', en: 'New free users', ar: 'مستخدمون مجانيون جدد', color: '#f2ae48' }],
+  revenue: [{ key: 'monthly', en: 'Monthly plans', ar: 'الباقات الشهرية', color: '#6855ed' }, { key: 'yearly', en: 'Yearly plans', ar: 'الباقات السنوية', color: '#24b5a5' }],
+  signups: [{ key: 'paid', en: 'Paid subscriptions', ar: 'اشتراكات مدفوعة', color: '#6855ed' }, { key: 'free', en: 'New free users', ar: 'مستخدمون مجانيون جدد', color: '#f2ae48' }],
 };
 export default {
   components: { ApexChart, AnimatedNumber },
