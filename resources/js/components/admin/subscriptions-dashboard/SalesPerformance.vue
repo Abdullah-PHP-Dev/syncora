@@ -36,7 +36,7 @@ const STREAMS = {
 export default {
   components: { ApexChart, AnimatedNumber },
   props: { finance: Object, endpoint: String, ar: Boolean, revision: String },
-  data() { return { mode: 'revenue', view: 'yearly', date: this.finance.today, selected: ['monthly', 'yearly'], result: null, loading: false, error: '', requestId: 0 }; },
+  data() { return { mode: 'revenue', view: 'monthly', date: this.finance.today, selected: ['monthly', 'yearly'], result: null, loading: false, error: '', requestId: 0 }; },
   computed: {
     modes() { return [{ key: 'revenue', label: this.ar ? 'الإيراد' : 'Revenue' }, { key: 'signups', label: this.ar ? 'التسجيلات' : 'Sign-ups' }]; },
     views() { return [{ key: 'yearly', label: this.ar ? 'سنوي' : 'Yearly' }, { key: 'monthly', label: this.ar ? 'شهري' : 'Monthly' }, { key: 'weekly', label: this.ar ? 'أسبوعي' : 'Weekly' }, { key: 'daily', label: this.ar ? 'يومي' : 'Daily' }]; },
@@ -83,6 +83,7 @@ export default {
     },
   },
   watch: { revision() { this.load(); } },
+  mounted() { this.load(); },
   beforeDestroy() { this.requestId++; if (this.abort) this.abort.abort(); },
   methods: {
     toggle(key) { this.selected = this.selected.includes(key) ? this.selected.filter(k => k !== key) : this.streams.filter(s => s.key === key || this.selected.includes(s.key)).map(s => s.key); },
