@@ -78,8 +78,8 @@ Route::match(['get', 'post'], '/callback/payment', \App\Http\Controllers\Payment
 Route::group(['prefix' => LaravelLocalization::setLocale(), 'middleware' => [
 	'web',
 	LaravelLocalizationRoutes::class,
-	LocaleSessionRedirect::class,
-	LocaleCookieRedirect::class,
+	// No LocaleSessionRedirect/LocaleCookieRedirect: a URL without a locale
+	// always opens in the default locale (Arabic), whatever was saved earlier.
 	LaravelLocalizationRedirectFilter::class,
 	LaravelLocalizationViewPath::class,
 ]], function () {
