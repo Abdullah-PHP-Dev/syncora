@@ -20,7 +20,7 @@
                 <span class="sb-avatar sb-avatar-lg">{{ mb_strtoupper(mb_substr($subscriber->name ?: $subscriber->email, 0, 1)) }}</span>
                 <div>
                     <span class="sb-eyebrow">{{ __('Subscriber') }} #{{ $subscriber->id }}</span>
-                    <h1>{{ $subscriber->name ?: $subscriber->email }} <span class="sb-pill sb-pill-{{ $state }}">{{ $statusLabels[$state] }}</span></h1>
+                    <div class="sb-title-row"><h1>{{ $subscriber->name ?: $subscriber->email }}</h1><span class="sb-pill sb-pill-lg sb-pill-{{ $state }}">{{ $statusLabels[$state] }}</span></div>
                     <div class="sb-profile-meta">
                         <span><i class="bx bx-envelope"></i>{{ $subscriber->email }} @if($subscriber->email_verified_at)<i class="bx bx-badge-check" title="{{ __('Email verified') }}"></i>@endif</span>
                         @if($subscriber->mobile)<span><i class="bx bx-phone"></i>{{ $subscriber->mobile }}</span>@endif

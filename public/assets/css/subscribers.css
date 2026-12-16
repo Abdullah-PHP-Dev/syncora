@@ -115,3 +115,10 @@
 @media(max-width:1100px) { .sb-layout { grid-template-columns:1fr; } .sb-filters { grid-template-columns:1fr 1fr; } .sb-filter-actions { grid-column:1/-1; } }
 @media(max-width:700px) { .sb-plan-grid,.sb-metrics { grid-template-columns:1fr 1fr; } .sb-filters { grid-template-columns:1fr; } .sb-card { padding:16px; } }
 @media(prefers-reduced-motion:reduce) { .sb-stat,.sb-row { transition:none; } }
+/* Profile heading: keep the status pill beside the name, centred and not squeezed by the heading's letter spacing. */
+.sb-title-row { display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; margin:0 0 6px; }
+.sb-title-row h1 { margin:0; line-height:1.2; }
+.sb-pill { letter-spacing:0; line-height:1.4; text-transform:none; }
+.sb-pill-lg { padding:5px 12px; font-size:12px; gap:6px; }
+.sb-pill-lg::before { width:7px; height:7px; }
+.sb-profile-meta .sb-pill { font-size:10px; }
