@@ -124,3 +124,17 @@
 .sb-profile-meta .sb-pill { font-size:10px; }
 .sb-page .sb-pill { flex:0 0 auto; align-self:center; height:auto; min-height:0; letter-spacing:normal; word-spacing:normal; border-radius:999px; white-space:nowrap; vertical-align:middle; }
 .sb-page .sb-title-row .sb-pill { position:relative; top:2px; }
+
+/* Vue page (SubscribersApp.vue) */
+button.sb-back { border:0; background:none; padding:0; cursor:pointer; font:inherit; font-size:12px; }
+button.sb-stat { width:100%; text-align:start; font:inherit; cursor:pointer; }
+.sb-person-name { display:block; color:var(--sb-ink); font-weight:600; }
+.sb-row:focus { outline:2px solid #b9b1f5; outline-offset:-2px; }
+.sb-table-wrap.is-loading { opacity:.55; transition:opacity .2s; }
+.sb-pager { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:16px; }
+.sb-pager .sb-btn:disabled { opacity:.45; cursor:default; }
+.sb-error { background:#fff0ed; border:1px solid #f3c9c0; color:#9a5a4c; padding:14px 16px; border-radius:12px; margin-bottom:14px; font-size:12px; display:flex; align-items:center; gap:12px; justify-content:space-between; }
+.sb-loading { display:flex; align-items:center; gap:10px; color:#8490a5; font-size:13px; margin-top:12px; }
+.sb-spinner { display:inline-block; width:14px; height:14px; border:2px solid #e3e0fb; border-top-color:#6558e8; border-radius:50%; animation:sb-spin .7s linear infinite; vertical-align:middle; }
+@keyframes sb-spin { to { transform:rotate(360deg); } }
+@media(prefers-reduced-motion:reduce) { .sb-spinner { animation-duration:2s; } }

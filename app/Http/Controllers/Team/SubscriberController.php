@@ -5,7 +5,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Bundle;
 use App\Models\User;
 use App\Services\Subscribers\SubscriberDirectory;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 
 class SubscriberController extends Controller
@@ -14,21 +16,53 @@ class SubscriberController extends Controller
     {
     }
 
-    public function index(Request $request)
+    public function index()
+    {
+        return view('team.subscribers');
+    }
+
+    /** List data for the Vue page: summary tiles, plans, one page of subscribers. */
+    public function data(Request $request): JsonResponse
     {
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:200'],
             'plan' => ['nullable', 'string', 'max:20'],
             'status' => ['nullable', Rule::in(SubscriberDirectory::STATUSES)],
             'sort' => ['nullable', Rule::in(SubscriberDirectory::SORTS)],
+            'page' => ['nullable', 'integer', 'min:1'],
         ]);
+        $page = $this->directory->search($filters);
+        $today = today();
 
-        return view('team.subscribers', [
-            'subscribers' => $this->directory->search($filters),
+        return response()->json([
             'summary' => $this->directory->summary(),
-            'plans' => Bundle::query()->orderByDesc('is_free')->orderBy('sort_order')->orderBy('id')->get(),
-            'filters' => $filters,
-        ]);
+            'plans' => Bundle::query()->orderByDesc('is_free')->orderBy('sort_order')->orderBy('id')->get()->map(fn ($plan) => ['id' => $plan->id, 'name' => $plan->name])->all(),
+            'items' => collect($page->items())->map(function (User $user) use ($today) {
+                $subscription = $user->subscription;
+
+                return [
+                    'id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'mobile' => $user->mobile,
+                    'plan' => $subscription ? ($subscription->bundle?->name ?? $subscription->bundle_name) : null,
+                    'cycle' => $subscription ? ($subscription->billing_period == 12 ? 'yearly' : 'monthly') : null,
+                    'status' => $this->directory->status($subscription),
+                    'end_date' => $subscription?->end_date?->toDateString(),
+                    'days_left' => $subscription?->end_date ? (int) $today->diffInDays($subscription->end_date, false) : null,
+                    'total_paid' => round((float) $user->total_paid, 2),
+                    'accounts' => (int) $user->accounts_count, 'posts' => (int) $user->posts_count,
+                    'joined_at' => $user->created_at?->toIso8601String(),
+                    'last_seen_at' => $user->last_seen_at ? Carbon::parse($user->last_seen_at)->toIso8601String() : null,
+                ];
+            })->all(),
+            'pagination' => ['page' => $page->currentPage(), 'pages' => $page->lastPage(), 'total' => $page->total(), 'from' => $page->firstItem(), 'to' => $page->lastItem()],
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    /** The detail view as an HTML fragment, opened inside the Vue page. */
+    public function panel(User $subscriber)
+    {
+        abort_unless($this->directory->sellers()->whereKey($subscriber->id)->exists(), 404);
+
+        return view('team.partials.subscriber-detail', $this->directory->detail($subscriber) + ['embedded' => true]);
     }
 
     public function show(User $subscriber)

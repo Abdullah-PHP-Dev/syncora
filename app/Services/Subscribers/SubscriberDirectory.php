@@ -26,6 +26,18 @@ class SubscriberDirectory
             ->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', ['admin', 'customer_support']));
     }
 
+    /** active (paid, in term), trial (free, in term), expired, or none. */
+    public function status($subscription): string
+    {
+        if (! $subscription) {
+            return 'none';
+        }
+        $inTerm = $subscription->is_active && in_array($subscription->status, ['active', 'trial'], true)
+            && (! $subscription->end_date || $subscription->end_date->gte(today()));
+
+        return $inTerm ? ($subscription->status === 'trial' ? 'trial' : 'active') : 'expired';
+    }
+
     /** "In term" for a subscription row aliased as s. */
     private function activeSql(string $alias = 's'): string
     {

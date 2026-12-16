@@ -82,17 +82,21 @@ class SubscribersPageTest extends TestCase
         ]);
         DB::table('wallet_transactions')->insert(['seller_id' => $paid->id, 'amount' => 115, 'vat' => 15, 'direction' => 'debit', 'category' => 'subscription', 'status' => 'completed', 'created_at' => now()]);
 
+        $names = fn (array $query = []) => collect($this->getJson(route('subscribers.data', $query))->assertOk()->json('items'))->pluck('name')->all();
         foreach (['admin', 'customer_support'] as $role) {
-            $this->actingAs($this->user($role))->get(route('subscribers.index'))->assertOk()
-                ->assertSee('Paid Seller')->assertSee('Trial Seller')->assertSee('Plain Seller')->assertDontSee('Team Admin')
-                ->assertSee('SAR 100.00')->assertSee(route('subscribers.show', $paid), false);
+            $this->actingAs($this->user($role))->get(route('subscribers.index'))->assertOk()->assertSee('subscribers-app', false);
+            $data = $this->getJson(route('subscribers.data'))->assertOk()->json();
+            $this->assertEqualsCanonicalizing(['Paid Seller', 'Trial Seller', 'Plain Seller'], array_column($data['items'], 'name'));
+            $this->assertSame(['total' => 3, 'paid' => 1, 'trial' => 1, 'none' => 1], array_intersect_key($data['summary'], array_flip(['total', 'paid', 'trial', 'none'])));
+            $paidRow = collect($data['items'])->firstWhere('name', 'Paid Seller');
+            $this->assertEquals(['active', 'Business', 100], [$paidRow['status'], $paidRow['plan'], $paidRow['total_paid']]);
         }
-        $admin = $this->user('admin');
-        $this->actingAs($admin)->get(route('subscribers.index', ['status' => 'trial']))->assertOk()->assertSee('Trial Seller')->assertDontSee('Paid Seller');
-        $this->actingAs($admin)->get(route('subscribers.index', ['status' => 'none']))->assertOk()->assertSee('Plain Seller')->assertDontSee('Trial Seller');
-        $this->actingAs($admin)->get(route('subscribers.index', ['plan' => 2, 'sort' => 'top_paying']))->assertOk()->assertSee('Paid Seller')->assertDontSee('Plain Seller');
-        $this->actingAs($admin)->get(route('subscribers.index', ['search' => 'Trial']))->assertOk()->assertSee('Trial Seller')->assertDontSee('Paid Seller');
-        $this->actingAs($this->user('seller'))->get(route('subscribers.index'))->assertForbidden();
+        $this->actingAs($this->user('admin'));
+        $this->assertSame(['Trial Seller'], $names(['status' => 'trial']));
+        $this->assertSame(['Plain Seller'], $names(['status' => 'none']));
+        $this->assertSame(['Paid Seller'], $names(['plan' => 2, 'sort' => 'top_paying']));
+        $this->assertSame(['Trial Seller'], $names(['search' => 'Trial']));
+        $this->actingAs($this->user('seller'))->getJson(route('subscribers.data'))->assertForbidden();
     }
 
     public function test_detail_page_summarises_the_subscriber(): void
@@ -111,7 +115,10 @@ class SubscribersPageTest extends TestCase
             ->assertSee('Detail Seller')->assertSee('Business')->assertSee('20 days left')->assertSee('SAR 399.13')
             ->assertSee('TXN-1')->assertSee('TXN-2')->assertSee('Shop IG')->assertSee('1 published · 1 scheduled', false)->assertSee('Purchase');
 
+        $this->actingAs($this->user('admin'))->get(route('subscribers.panel', $seller))->assertOk()
+            ->assertSee('data-sb-back', false)->assertDontSee('<html', false)->assertSee('TXN-1');
         $this->actingAs($this->user('admin'))->get(route('subscribers.show', $this->user('admin')))->assertNotFound();
+        $this->actingAs($this->user('admin'))->get(route('subscribers.panel', $this->user('admin')))->assertNotFound();
         $this->actingAs($this->user('seller'))->get(route('subscribers.show', $seller))->assertForbidden();
     }
 }
