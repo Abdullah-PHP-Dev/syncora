@@ -73,7 +73,8 @@
 
         <aside class="ov-summary-column">
           <section>
-            <div class="ov-section-heading"><div><span class="ov-eyebrow">{{ t('Subscription', 'الاشتراك') }}</span><h2>{{ p.plan ? p.plan.name : t('No plan', 'بدون باقة') }}</h2></div><span v-if="p.plan" class="ov-date-badge">{{ p.plan.cycle }}</span></div>
+            <div class="ov-section-heading"><div><span class="ov-eyebrow">{{ t('Subscription', 'الاشتراك') }}</span><h2>{{ p.plan ? p.plan.name : t('No plan', 'بدون باقة') }}</h2></div><div class="sp-head-tools"><span v-if="p.plan" class="ov-date-badge">{{ p.plan.cycle }}</span><button v-if="canEdit" type="button" class="btn btn-sm btn-outline-primary sp-edit-btn" @click="editing = true"><i class="bx bx-edit-alt"></i> {{ t('Change', 'تعديل') }}</button></div></div>
+            <p v-if="saved" class="sp-saved" role="status"><i class="bx bx-check-circle"></i>{{ t('Subscription updated and logged.', 'تم تحديث الاشتراك وتسجيله.') }} <a href="#" @click.prevent="tab = 'changes'">{{ t('View change log', 'عرض سجل التغييرات') }}</a></p>
             <div class="ov-focus-card sp-plan">
               <template v-if="p.plan">
                 <div class="sp-term"><span>{{ date(p.plan.start) }}</span><span>{{ date(p.plan.end) }}</span></div>
@@ -194,12 +195,19 @@
         </section>
       </div>
 
+      <!-- Admin change log -->
+      <section v-else-if="tab === 'changes'" class="ov-panel" role="tabpanel">
+        <div class="ov-section-heading"><div><span class="ov-eyebrow">{{ t('Activity log', 'سجل النشاط') }}</span><h2>{{ t('Subscription changes by admins', 'تغييرات الاشتراك بواسطة المسؤولين') }}</h2><p>{{ t('Every manual change to the plan or expiry date, who made it and why. Each one was confirmed with a code sent to that admin\'s email.', 'كل تغيير يدوي للباقة أو تاريخ الانتهاء، ومن قام به ولماذا. تم تأكيد كل تغيير برمز أُرسل إلى بريد المسؤول.') }}</p></div><button v-if="canEdit" type="button" class="btn btn-sm btn-primary" @click="editing = true"><i class="bx bx-edit-alt"></i> {{ t('Change subscription', 'تعديل الاشتراك') }}</button></div>
+        <subscription-change-log :key="logKey" :endpoint="changesEndpoint" :ar="ar" @total="changesTotal = $event" />
+      </section>
+
       <!-- Timeline -->
       <section v-else-if="tab === 'timeline'" class="ov-panel" role="tabpanel">
         <div class="ov-section-heading"><div><span class="ov-eyebrow">{{ t('History', 'السجل') }}</span><h2>{{ t('Account history', 'سجل الحساب') }}</h2><p>{{ t('Payments, plan changes, connections and support, newest first.', 'المدفوعات وتغييرات الباقة والاتصالات والدعم، الأحدث أولاً.') }}</p></div></div>
         <subscriber-history :endpoint="historyEndpoint" :ar="ar" @total="historyTotal = $event" />
       </section>
     </template>
+    <subscription-editor v-if="editing && p" :plans="p.editor.plans" :current="p.editor.current" :code-url="codeUrl" :save-url="saveUrl" :ar="ar" @close="editing = false" @saved="onSaved" />
   </div>
 </template>
 <script>
@@ -207,11 +215,13 @@ import { riyalHtml } from '../shared/riyal';
 import ApexChart from '../subscriptions-dashboard/ApexChart.vue';
 import SubscriberTimeline from './SubscriberTimeline.vue';
 import SubscriberHistory from './SubscriberHistory.vue';
+import SubscriptionEditor from './SubscriptionEditor.vue';
+import SubscriptionChangeLog from './SubscriptionChangeLog.vue';
 
 export default {
-  components: { ApexChart, SubscriberTimeline, SubscriberHistory },
-  props: { endpoint: String, activityEndpoint: String, historyEndpoint: String, backUrl: String, locale: String },
-  data() { return { p: null, loading: false, error: '', loadedAt: null, tab: 'overview', chartMode: 'paid', paymentFilter: 'all', range: { from: '', to: '' }, activity: null, activityLoading: false, activityError: '', activityRequest: 0, historyTotal: null }; },
+  components: { ApexChart, SubscriberTimeline, SubscriberHistory, SubscriptionEditor, SubscriptionChangeLog },
+  props: { endpoint: String, activityEndpoint: String, historyEndpoint: String, changesEndpoint: String, codeUrl: String, saveUrl: String, backUrl: String, locale: String },
+  data() { return { p: null, loading: false, error: '', loadedAt: null, tab: 'overview', chartMode: 'paid', paymentFilter: 'all', range: { from: '', to: '' }, activity: null, activityLoading: false, activityError: '', activityRequest: 0, historyTotal: null, changesTotal: null, editing: false, saved: false, logKey: 0 }; },
   computed: {
     ar() { return this.locale === 'ar'; },
     statusLabel() { return { active: this.t('Paid & active', 'مدفوع ونشط'), trial: this.t('Free trial', 'تجربة مجانية'), expired: this.t('Expired', 'منتهي'), none: this.t('No plan', 'بدون باقة') }[this.p.status]; },
@@ -256,6 +266,7 @@ export default {
       ];
     },
     healthLabel() { const s = this.p.health.score; return s >= 70 ? this.t('Healthy', 'جيد') : (s >= 40 ? this.t('Needs attention', 'يحتاج متابعة') : this.t('At risk', 'معرض للخطر')); },
+    canEdit() { return !!(this.p && this.p.editor && this.p.editor.can_edit); },
     tabs() {
       return [
         { key: 'overview', label: this.t('Overview', 'نظرة عامة'), icon: 'bx-grid-alt' },
@@ -263,6 +274,7 @@ export default {
         { key: 'accounts', label: this.t('Accounts', 'الحسابات'), icon: 'bx-link', count: this.p.accounts.length },
         { key: 'team', label: this.t('Workspaces & team', 'المساحات والفريق'), icon: 'bx-group', count: this.p.workspaces.length + this.p.team.length },
         { key: 'support', label: this.t('Support', 'الدعم'), icon: 'bx-support', count: this.p.tickets.length },
+        { key: 'changes', label: this.t('Change log', 'سجل التغييرات'), icon: 'bx-shield-quarter', count: this.changesTotal !== null ? this.changesTotal : (this.p.editor ? this.p.editor.changes : 0) },
         { key: 'timeline', label: this.t('Timeline', 'السجل'), icon: 'bx-history', count: this.historyTotal !== null ? this.historyTotal : this.p.events.length },
       ];
     },
@@ -302,6 +314,7 @@ export default {
   },
   mounted() { const now = new Date(); this.range.from = this.iso(new Date(now.getFullYear(), now.getMonth() - 11, 1)); this.range.to = this.today; this.load(); this.loadActivity(); },
   methods: {
+    async onSaved() { this.editing = false; this.saved = true; this.logKey++; this.changesTotal = null; await this.load(); setTimeout(() => { this.saved = false; }, 8000); },
     t(en, ar) { return this.ar ? ar : en; },
     cap(value) { return value ? String(value).charAt(0).toUpperCase() + String(value).slice(1) : ''; },
     number(value) { return Number(value || 0).toLocaleString(this.ar ? 'ar' : 'en'); },

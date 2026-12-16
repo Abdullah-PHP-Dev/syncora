@@ -257,6 +257,12 @@ Route::group(['prefix' => LaravelLocalization::setLocale(), 'middleware' => [
             ->whereNumber('subscriber')->middleware('role:admin|customer_support')->name('subscribers.activity');
         Route::get('/subscribers/{subscriber}/history', [\App\Http\Controllers\Team\SubscriberController::class, 'history'])
             ->whereNumber('subscriber')->middleware('role:admin|customer_support')->name('subscribers.history');
+        Route::get('/subscribers/{subscriber}/changes', [\App\Http\Controllers\Team\SubscriberController::class, 'changeLog'])
+            ->whereNumber('subscriber')->middleware('role:admin|customer_support')->name('subscribers.changes');
+        Route::post('/subscribers/{subscriber}/subscription/code', [\App\Http\Controllers\Team\SubscriberController::class, 'requestChangeCode'])
+            ->whereNumber('subscriber')->middleware(['role:admin', 'throttle:10,1'])->name('subscribers.subscription.code');
+        Route::put('/subscribers/{subscriber}/subscription', [\App\Http\Controllers\Team\SubscriberController::class, 'updateSubscription'])
+            ->whereNumber('subscriber')->middleware(['role:admin', 'throttle:20,1'])->name('subscribers.subscription.update');
         Route::get('/subscribers/{subscriber}', [\App\Http\Controllers\Team\SubscriberController::class, 'show'])
             ->whereNumber('subscriber')->middleware('role:admin|customer_support')->name('subscribers.show');
         // Team\TicketController (SupportTicket model) was a second, fully

@@ -9,6 +9,9 @@
         endpoint="{{ route('subscribers.profile', $subscriber) }}"
         activity-endpoint="{{ route('subscribers.activity', $subscriber) }}"
         history-endpoint="{{ route('subscribers.history', $subscriber) }}"
+        changes-endpoint="{{ route('subscribers.changes', $subscriber) }}"
+        code-url="{{ route('subscribers.subscription.code', $subscriber) }}"
+        save-url="{{ route('subscribers.subscription.update', $subscriber) }}"
         back-url="{{ route('subscribers.index') }}"
         locale="{{ app()->getLocale() }}"></subscriber-profile>
 @endsection
