@@ -8,7 +8,7 @@
 @endphp
     <header class="sb-header">
         <div>
-            @if($embedded ?? false)<button type="button" class="sb-back" data-sb-back><i class="bx bx-arrow-back"></i> {{ __('All subscribers') }}</button>@else<a class="sb-back" href="{{ url()->previous() !== url()->current() && str_contains(url()->previous(), '/subscribers') ? url()->previous() : route('subscribers.index') }}"><i class="bx bx-arrow-back"></i> {{ __('All subscribers') }}</a>@endif
+            <a class="sb-back" href="{{ url()->previous() !== url()->current() && str_contains(url()->previous(), '/subscribers') ? url()->previous() : route('subscribers.index') }}"><i class="bx bx-arrow-back"></i> {{ __('All subscribers') }}</a>
             <div class="sb-profile">
                 <span class="sb-avatar sb-avatar-lg">{{ mb_strtoupper(mb_substr($subscriber->name ?: $subscriber->email, 0, 1)) }}</span>
                 <div>

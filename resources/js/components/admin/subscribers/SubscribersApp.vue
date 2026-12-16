@@ -1,14 +1,6 @@
 <template>
   <div class="sb-page" :dir="ar ? 'rtl' : 'ltr'">
-    <!-- Detail: loaded in place, the URL does not change. -->
-    <div v-if="detail.open" ref="detail" class="sb-detail" :aria-busy="detail.loading" @click="detailClick">
-      <button v-if="detail.loading || detail.error" type="button" class="sb-back" @click="closeDetail"><i class="bx bx-arrow-back"></i> {{ t('All subscribers', 'كل المشتركين') }}</button>
-      <div v-if="detail.loading" class="sb-card sb-loading"><span class="sb-spinner" aria-hidden="true"></span>{{ t('Loading subscriber…', 'جار تحميل المشترك…') }}</div>
-      <div v-else-if="detail.error" class="sb-card sb-error" role="alert">{{ detail.error }} <button type="button" class="sb-btn" @click="openDetail(detail.id)">{{ t('Try again', 'حاول مجدداً') }}</button></div>
-      <div v-else v-html="detail.html"></div>
-    </div>
-
-    <div v-show="!detail.open">
+    <div>
       <header class="sb-header">
         <div><span class="sb-eyebrow">SOCIALEAZ / {{ t('Customers', 'العملاء') }}</span><h1>{{ t('Subscribers', 'المشتركون') }}</h1><p>{{ t('Every seller on the platform, their plan and how they use Socialeaz. Select a subscriber to see everything about them.', 'جميع البائعين على المنصة وباقاتهم واستخدامهم. اختر مشتركاً لعرض كل تفاصيله.') }}</p></div>
         <div v-if="summary" class="sb-chip"><i class="bx bx-wallet"></i> {{ t('Lifetime subscription revenue', 'إجمالي إيراد الاشتراكات') }}: <strong>SAR {{ money(summary.revenue) }}</strong> <span class="sb-muted">({{ t('excl. VAT', 'بدون الضريبة') }})</span></div>
@@ -37,8 +29,8 @@
           <table class="sb-table">
             <thead><tr><th>{{ t('Subscriber', 'المشترك') }}</th><th>{{ t('Plan', 'الباقة') }}</th><th>{{ t('Status', 'الحالة') }}</th><th>{{ t('Renews / expires', 'التجديد / الانتهاء') }}</th><th>{{ t('Total paid', 'إجمالي المدفوع') }}</th><th>{{ t('Accounts', 'الحسابات') }}</th><th>{{ t('Posts', 'المنشورات') }}</th><th>{{ t('Joined', 'الانضمام') }}</th><th><span class="visually-hidden">{{ t('Open', 'فتح') }}</span></th></tr></thead>
             <tbody>
-              <tr v-for="item in items" :key="item.id" class="sb-row" tabindex="0" @click="openDetail(item.id)" @keydown.enter="openDetail(item.id)">
-                <td><div class="sb-person"><span class="sb-avatar">{{ initial(item) }}</span><div><strong class="sb-person-name">{{ item.name || '—' }}</strong><small>{{ item.email }}<template v-if="item.mobile"> · {{ item.mobile }}</template></small></div></div></td>
+              <tr v-for="item in items" :key="item.id" class="sb-row" tabindex="0" @click="openDetail(item.id, $event)" @keydown.enter="openDetail(item.id, $event)">
+                <td><div class="sb-person"><span class="sb-avatar">{{ initial(item) }}</span><div><a class="sb-person-name" :href="showUrl(item.id)" @click.stop="remember">{{ item.name || '—' }}</a><small>{{ item.email }}<template v-if="item.mobile"> · {{ item.mobile }}</template></small></div></div></td>
                 <td><span v-if="item.plan" class="sb-plan">{{ item.plan }} <small v-if="item.status !== 'trial'">· {{ item.cycle === 'yearly' ? t('Yearly', 'سنوي') : t('Monthly', 'شهري') }}</small></span><span v-else class="sb-muted">—</span></td>
                 <td><span class="sb-pill" :class="'sb-pill-' + item.status">{{ statusLabels[item.status] }}</span></td>
                 <td class="sb-term"><template v-if="item.end_date">{{ date(item.end_date) }}<small :class="item.days_left < 0 ? 'is-over' : (item.days_left <= 7 ? 'is-soon' : '')">{{ daysText(item.days_left) }}</small></template><span v-else class="sb-muted">—</span></td>
@@ -63,13 +55,12 @@
 </template>
 <script>
 export default {
-  props: { endpoint: String, panelEndpoint: String, locale: String },
+  props: { endpoint: String, showEndpoint: String, locale: String },
   data() {
     return {
       filters: { search: '', plan: '', status: null, sort: 'newest', date_field: 'joined', from: '', to: '' },
       summary: null, plans: [], items: [], pagination: { page: 1, pages: 1, total: 0, from: null, to: null },
       loading: false, error: '', requestId: 0,
-      detail: { open: false, id: null, html: '', loading: false, error: '' }, scrollY: 0,
     };
   },
   computed: {
@@ -102,11 +93,11 @@ export default {
     },
   },
   mounted() {
-    this.onKey = e => { if (e.key === 'Escape' && this.detail.open) this.closeDetail(); };
-    document.addEventListener('keydown', this.onKey);
-    this.reload(1);
+    // Coming back from a subscriber's page restores the list as it was.
+    const saved = this.restore();
+    this.reload(saved ? saved.page : 1, saved ? saved.scrollY : null);
   },
-  beforeDestroy() { document.removeEventListener('keydown', this.onKey); clearTimeout(this.searchTimer); if (this.abort) this.abort.abort(); },
+  beforeDestroy() { clearTimeout(this.searchTimer); if (this.abort) this.abort.abort(); },
   methods: {
     t(en, ar) { return this.ar ? ar : en; },
     number(value) { return Number(value || 0).toLocaleString(this.ar ? 'ar' : 'en'); },
@@ -126,7 +117,7 @@ export default {
     applyPreset(preset) { const [from, to] = preset.range(); this.filters.from = from; this.filters.to = to; this.reload(1); },
     iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); },
     debouncedSearch() { clearTimeout(this.searchTimer); this.searchTimer = setTimeout(() => this.reload(1), 350); },
-    async reload(page) {
+    async reload(page, scrollTo = null) {
       const id = ++this.requestId;
       if (this.abort) this.abort.abort();
       this.abort = new AbortController();
@@ -138,26 +129,29 @@ export default {
         const { data } = await window.axios.get(this.endpoint, { params, signal: this.abort.signal, headers: { Accept: 'application/json' } });
         if (id !== this.requestId) return;
         Object.assign(this, { summary: data.summary, plans: data.plans, items: data.items, pagination: data.pagination });
+        if (scrollTo !== null) this.$nextTick(() => window.scrollTo({ top: scrollTo }));
       } catch (e) {
         if (id === this.requestId && !window.axios.isCancel(e)) this.error = this.t('Could not load subscribers.', 'تعذر تحميل المشتركين.');
       } finally { if (id === this.requestId) this.loading = false; }
     },
-    async openDetail(id) {
-      if (!this.detail.open) this.scrollY = window.scrollY;
-      this.detail = { open: true, id, html: '', loading: true, error: '' };
-      window.scrollTo({ top: 0 });
+    showUrl(id) { return this.showEndpoint.replace('__ID__', id); },
+    remember() {
+      try { sessionStorage.setItem('subscribers-list', JSON.stringify({ filters: this.filters, page: this.pagination.page, scrollY: window.scrollY })); } catch (e) { /* storage unavailable */ }
+    },
+    restore() {
       try {
-        const { data } = await window.axios.get(this.panelEndpoint.replace('__ID__', id), { headers: { Accept: 'text/html' }, responseType: 'text' });
-        if (this.detail.id === id) this.detail = { ...this.detail, html: data, loading: false };
-      } catch (e) {
-        if (this.detail.id === id) this.detail = { ...this.detail, loading: false, error: this.t('Could not load this subscriber.', 'تعذر تحميل هذا المشترك.') };
-      }
+        const saved = JSON.parse(sessionStorage.getItem('subscribers-list') || 'null');
+        sessionStorage.removeItem('subscribers-list');
+        if (saved && saved.filters) this.filters = { ...this.filters, ...saved.filters };
+        return saved;
+      } catch (e) { return null; }
     },
-    closeDetail() {
-      this.detail = { open: false, id: null, html: '', loading: false, error: '' };
-      this.$nextTick(() => window.scrollTo({ top: this.scrollY }));
+    openDetail(id, event) {
+      if (event && event.target.closest('a')) return;
+      this.remember();
+      if (event && (event.metaKey || event.ctrlKey)) { window.open(this.showUrl(id), '_blank'); return; }
+      window.location.href = this.showUrl(id);
     },
-    detailClick(event) { if (event.target.closest('[data-sb-back]')) this.closeDetail(); },
   },
 };
 </script>

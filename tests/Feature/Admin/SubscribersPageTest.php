@@ -84,7 +84,7 @@ class SubscribersPageTest extends TestCase
 
         $names = fn (array $query = []) => collect($this->getJson(route('subscribers.data', $query))->assertOk()->json('items'))->pluck('name')->all();
         foreach (['admin', 'customer_support'] as $role) {
-            $this->actingAs($this->user($role))->get(route('subscribers.index'))->assertOk()->assertSee('subscribers-app', false);
+            $this->actingAs($this->user($role))->get(route('subscribers.index'))->assertOk()->assertSee('subscribers-app', false)->assertSee('/subscribers/__ID__', false);
             $data = $this->getJson(route('subscribers.data'))->assertOk()->json();
             $this->assertEqualsCanonicalizing(['Paid Seller', 'Trial Seller', 'Plain Seller'], array_column($data['items'], 'name'));
             $this->assertSame(['total' => 3, 'paid' => 1, 'trial' => 1, 'none' => 1], array_intersect_key($data['summary'], array_flip(['total', 'paid', 'trial', 'none'])));
@@ -122,10 +122,7 @@ class SubscribersPageTest extends TestCase
             ->assertSee('Detail Seller')->assertSee('Business')->assertSee('20 days left')->assertSee('SAR 399.13')
             ->assertSee('TXN-1')->assertSee('TXN-2')->assertSee('Shop IG')->assertSee('1 published · 1 scheduled', false)->assertSee('Purchase');
 
-        $this->actingAs($this->user('admin'))->get(route('subscribers.panel', $seller))->assertOk()
-            ->assertSee('data-sb-back', false)->assertDontSee('<html', false)->assertSee('TXN-1');
         $this->actingAs($this->user('admin'))->get(route('subscribers.show', $this->user('admin')))->assertNotFound();
-        $this->actingAs($this->user('admin'))->get(route('subscribers.panel', $this->user('admin')))->assertNotFound();
         $this->actingAs($this->user('seller'))->get(route('subscribers.show', $seller))->assertForbidden();
     }
 }

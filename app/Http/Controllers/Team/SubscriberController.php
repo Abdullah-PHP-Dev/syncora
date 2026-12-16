@@ -61,14 +61,6 @@ class SubscriberController extends Controller
         ])->header('Cache-Control', 'private, no-store');
     }
 
-    /** The detail view as an HTML fragment, opened inside the Vue page. */
-    public function panel(User $subscriber)
-    {
-        abort_unless($this->directory->sellers()->whereKey($subscriber->id)->exists(), 404);
-
-        return view('team.partials.subscriber-detail', $this->directory->detail($subscriber) + ['embedded' => true]);
-    }
-
     public function show(User $subscriber)
     {
         // Only seller accounts are subscribers: never team members or workspace sub-accounts.

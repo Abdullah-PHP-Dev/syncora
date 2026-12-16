@@ -6,6 +6,6 @@
 @section('content')
     <subscribers-app
         endpoint="{{ route('subscribers.data') }}"
-        panel-endpoint="{{ route('subscribers.panel', ['subscriber' => '__ID__']) }}"
+        show-endpoint="{{ route('subscribers.show', ['subscriber' => '__ID__']) }}"
         locale="{{ app()->getLocale() }}"></subscribers-app>
 @endsection
