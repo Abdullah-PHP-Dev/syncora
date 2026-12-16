@@ -75,7 +75,7 @@
                 <div class="progress sp-progress"><div class="progress-bar" :class="termBar" :style="{ width: termUsed + '%' }"></div></div>
                 <div class="ov-focus-counts">
                   <div><span>{{ t('Price', 'السعر') }}</span><strong>{{ p.plan.is_free ? t('Free', 'مجاني') : (p.plan.price !== null ? money(p.plan.price) : '—') }}</strong></div>
-                  <div><span>{{ t('Time left', 'المتبقي') }}</span><strong>{{ p.plan.days_left === null ? '—' : Math.max(0, p.plan.days_left) }}</strong></div>
+                  <div><span>{{ t('Days left', 'الأيام المتبقية') }}</span><strong>{{ p.plan.days_left === null ? '—' : Math.max(0, p.plan.days_left) }}</strong></div>
                 </div>
                 <p class="sp-plan-note" :class="termChange">{{ planNote }}<template v-if="p.plan.cancelled_at"> · {{ t('Auto-renew cancelled', 'أُلغي التجديد') }} {{ date(p.plan.cancelled_at) }}</template><template v-if="p.plan.renewal_failed_at"> · {{ t('Renewal failed', 'فشل التجديد') }} {{ date(p.plan.renewal_failed_at) }}</template></p>
               </template>
@@ -286,7 +286,7 @@ export default {
         ? [{ name: this.t('Published', 'منشور'), data: months.map(m => m.published) }, { name: this.t('Scheduled & drafts', 'مجدولة ومسودات'), data: months.map(m => Math.max(0, m.posts - m.published - m.failed)) }, { name: this.t('Failed', 'فاشل'), data: months.map(m => m.failed) }]
         : [{ name: this.t('Paid (excl. VAT)', 'المدفوع بدون ضريبة'), data: months.map(m => m.paid) }];
       return {
-        chart: { type: 'bar', height: 330, stacked: posts, toolbar: { show: false }, fontFamily: 'inherit', foreColor: '#929db4', animations: { enabled: !window.matchMedia('(prefers-reduced-motion: reduce)').matches } },
+        chart: { type: 'bar', height: 260, stacked: posts, toolbar: { show: false }, fontFamily: 'inherit', foreColor: '#929db4', animations: { enabled: !window.matchMedia('(prefers-reduced-motion: reduce)').matches } },
         colors: posts ? ['#6855ed', '#6997ef', '#efa0bf'] : ['#42b9a4'],
         series, xaxis: { categories: labels, axisBorder: { show: false }, axisTicks: { show: false } },
         yaxis: { min: 0, forceNiceScale: true, labels: { formatter: v => posts ? Math.round(v) : new Intl.NumberFormat('en', { notation: 'compact' }).format(v) } },

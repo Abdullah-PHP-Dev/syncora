@@ -227,3 +227,49 @@ body.socialeaz-app:has(.sb-page) { background:#fff; }
 .sb-page .sb-stat { border-radius:18px; }
 .sb-page .sb-btn-primary { background:var(--theme-gradient); border-color:#5556ff; box-shadow:0 4px 12px #360bff24; }
 .sb-page .sb-avatar { background:#f1eaff; color:var(--theme-purple); }
+/* Compact spacing for the subscriber profile (denser than the overview it borrows from). */
+.sp-page.workspace-overview { padding:0 0 16px; }
+.sp-page h1.sp-name { margin:0 0 4px; font-size:clamp(24px,2.4vw,32px); letter-spacing:-1px; }
+.sp-page .ov-heading { margin-bottom:12px; align-items:center; }
+.sp-page .ov-heading p.sp-contact { margin-top:2px; }
+.sp-page .ov-update-bar { margin-bottom:14px; }
+.sp-page .sp-kpis { gap:10px; margin-bottom:14px; }
+.sp-page .sp-kpis .ov-module { padding:10px 12px; }
+.sp-page .sp-kpis .ov-module-top { margin-bottom:4px; }
+.sp-page .sp-kpis .ov-module h3 { min-height:0; margin-bottom:2px; }
+.sp-page .sp-kpis .ov-change { margin-top:6px; }
+.sp-page .sp-tabs { margin-bottom:14px; }
+.sp-page .sp-tabs button { padding:7px 12px; }
+.sp-page .ov-performance-grid { gap:16px; }
+.sp-page .ov-panel,.sp-page .ov-main-performance { padding:18px; }
+.sp-page .ov-section-heading { margin-bottom:10px; }
+.sp-page .ov-section-heading h2 { margin-top:3px; font-size:17px; }
+.sp-page .ov-section-heading p { margin-top:4px; }
+.sp-page .ov-period-caption { margin-top:10px; padding-bottom:10px; }
+.sp-page .ov-big-total { padding:10px 0 6px; }
+.sp-page .ov-big-total > div { margin-top:4px; }
+.sp-page .ov-big-total strong { font-size:34px; }
+.sp-page .ov-big-total small { margin-top:4px; }
+.sp-page .ov-chart { min-height:0; margin-top:0; }
+.sp-page .ov-stream-totals { margin-top:4px; padding-top:10px; }
+.sp-page .ov-stream-totals strong { margin:6px 0 4px; }
+.sp-page .ov-recent-panel { margin-top:16px; }
+.sp-page .sp-usage { gap:8px; }
+.sp-page .sp-usage .ov-module { padding:10px; }
+.sp-page .sp-usage .ov-module h3 { min-height:0; }
+.sp-page .sp-usage .ov-change { margin-top:6px; }
+.sp-page .ov-summary-column { padding-top:0; }
+.sp-page .ov-summary-column > section:first-child { background:#fff; }
+.sp-page .ov-module-section { margin-top:14px; padding-top:14px; }
+.sp-page .ov-focus-card { padding:12px; }
+.sp-page .ov-focus-counts { margin-top:10px; }
+.sp-page .ov-focus-counts strong { font-size:22px; margin-top:3px; }
+.sp-page .sp-plan-note { margin-top:8px; }
+.sp-page .ov-status-list > div { padding:6px 0; }
+.sp-page .sp-checks li { padding:6px 0; }
+.sp-page .ov-post { padding:9px 0; gap:10px; }
+.sp-page .sp-two { gap:16px; }
+.sp-page .sp-stream-4 { margin-bottom:14px; }
+.sp-page .sp-subhead { margin-top:18px; }
+.sp-page .sp-table td { padding:9px 8px; }
+.sp-page .ov-empty { min-height:100px; }
