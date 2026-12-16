@@ -1,0 +1,117 @@
+<?php
+
+namespace Tests\Feature\Admin;
+
+use App\Models\User;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRedirectFilter;
+use Mcamara\LaravelLocalization\Middleware\LocaleCookieRedirect;
+use Mcamara\LaravelLocalization\Middleware\LocaleSessionRedirect;
+use Spatie\Permission\Models\Role;
+use Tests\Feature\Support\Concerns\CreatesSupportModuleTables;
+use Tests\TestCase;
+
+class SubscribersPageTest extends TestCase
+{
+    use CreatesSupportModuleTables;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutVite();
+        $this->withoutMiddleware([LocaleSessionRedirect::class, LocaleCookieRedirect::class, LaravelLocalizationRedirectFilter::class]);
+        $this->createSupportModuleTables();
+        Schema::create('bundles', function (Blueprint $table) {
+            $table->id(); $table->string('slug')->nullable(); $table->string('name_en')->nullable(); $table->string('name_ar')->nullable();
+            $table->decimal('price', 8, 2)->default(0); $table->boolean('is_free')->default(false); $table->boolean('is_active')->default(true);
+            $table->integer('sort_order')->default(0); $table->timestamps();
+        });
+        Schema::create('subscriptions', function (Blueprint $table) {
+            $table->id(); $table->unsignedBigInteger('user_id'); $table->unsignedBigInteger('bundle_id')->nullable(); $table->string('bundle_name')->nullable();
+            $table->integer('billing_period')->default(1); $table->string('status')->nullable(); $table->boolean('is_active')->default(true);
+            $table->date('start_date')->nullable(); $table->date('end_date')->nullable(); $table->timestamps();
+        });
+        Schema::create('subscription_cycles', function (Blueprint $table) {
+            $table->id(); $table->unsignedBigInteger('subscription_id'); $table->unsignedBigInteger('user_id'); $table->unsignedBigInteger('bundle_id')->nullable();
+            $table->string('type'); $table->string('status'); $table->date('start_date')->nullable(); $table->date('end_date')->nullable(); $table->timestamps();
+        });
+        Schema::create('wallet_transactions', function (Blueprint $table) {
+            $table->id(); $table->string('transaction_no')->nullable(); $table->unsignedBigInteger('seller_id'); $table->decimal('amount', 12, 2); $table->decimal('vat', 12, 2)->default(0);
+            $table->decimal('discount', 12, 2)->default(0); $table->string('direction'); $table->string('category'); $table->string('status');
+            $table->string('payment_gateway')->nullable(); $table->string('payment_method')->nullable(); $table->text('remarks')->nullable(); $table->json('meta')->nullable(); $table->timestamps();
+        });
+        Schema::create('social_accounts', function (Blueprint $table) {
+            $table->id(); $table->unsignedBigInteger('user_id'); $table->string('platform'); $table->string('name')->nullable(); $table->string('username')->nullable();
+            $table->string('avatar_url')->nullable(); $table->boolean('is_token_valid')->default(true); $table->boolean('has_posting_permission')->default(false);
+            $table->boolean('has_messaging_permission')->default(false); $table->boolean('has_ads_permission')->default(false); $table->timestamps();
+        });
+        Schema::create('posts', function (Blueprint $table) {
+            $table->id(); $table->unsignedBigInteger('user_id'); $table->string('status')->nullable(); $table->timestamps();
+        });
+        Schema::create('user_login_devices', function (Blueprint $table) {
+            $table->id(); $table->unsignedBigInteger('user_id'); $table->string('label')->nullable(); $table->timestamp('last_seen_at')->nullable(); $table->timestamps();
+        });
+        if (! Schema::hasColumn('users', 'mobile')) {
+            Schema::table('users', fn (Blueprint $table) => $table->string('mobile')->nullable());
+        }
+        foreach (['admin', 'seller', 'customer_support'] as $role) {
+            Role::firstOrCreate(['name' => $role, 'guard_name' => 'web']);
+        }
+        DB::table('bundles')->insert([['id' => 1, 'name_en' => 'Free Trial', 'is_free' => true, 'price' => 0], ['id' => 2, 'name_en' => 'Business', 'is_free' => false, 'price' => 399]]);
+    }
+
+    private function user(string $role, array $attributes = []): User
+    {
+        $user = User::factory()->create($attributes);
+        $user->assignRole($role);
+
+        return $user;
+    }
+
+    public function test_list_shows_sellers_with_plan_status_and_filters(): void
+    {
+        $paid = $this->user('seller', ['name' => 'Paid Seller']);
+        $trial = $this->user('seller', ['name' => 'Trial Seller']);
+        $this->user('seller', ['name' => 'Plain Seller']);
+        $this->user('admin', ['name' => 'Team Admin']);
+        DB::table('subscriptions')->insert([
+            ['user_id' => $paid->id, 'bundle_id' => 2, 'status' => 'active', 'is_active' => true, 'end_date' => now()->addMonth()->toDateString(), 'billing_period' => 1],
+            ['user_id' => $trial->id, 'bundle_id' => 1, 'status' => 'trial', 'is_active' => true, 'end_date' => now()->addDays(5)->toDateString(), 'billing_period' => 1],
+        ]);
+        DB::table('wallet_transactions')->insert(['seller_id' => $paid->id, 'amount' => 115, 'vat' => 15, 'direction' => 'debit', 'category' => 'subscription', 'status' => 'completed', 'created_at' => now()]);
+
+        foreach (['admin', 'customer_support'] as $role) {
+            $this->actingAs($this->user($role))->get(route('subscribers.index'))->assertOk()
+                ->assertSee('Paid Seller')->assertSee('Trial Seller')->assertSee('Plain Seller')->assertDontSee('Team Admin')
+                ->assertSee('SAR 100.00')->assertSee(route('subscribers.show', $paid), false);
+        }
+        $admin = $this->user('admin');
+        $this->actingAs($admin)->get(route('subscribers.index', ['status' => 'trial']))->assertOk()->assertSee('Trial Seller')->assertDontSee('Paid Seller');
+        $this->actingAs($admin)->get(route('subscribers.index', ['status' => 'none']))->assertOk()->assertSee('Plain Seller')->assertDontSee('Trial Seller');
+        $this->actingAs($admin)->get(route('subscribers.index', ['plan' => 2, 'sort' => 'top_paying']))->assertOk()->assertSee('Paid Seller')->assertDontSee('Plain Seller');
+        $this->actingAs($admin)->get(route('subscribers.index', ['search' => 'Trial']))->assertOk()->assertSee('Trial Seller')->assertDontSee('Paid Seller');
+        $this->actingAs($this->user('seller'))->get(route('subscribers.index'))->assertForbidden();
+    }
+
+    public function test_detail_page_summarises_the_subscriber(): void
+    {
+        $seller = $this->user('seller', ['name' => 'Detail Seller']);
+        $subscription = DB::table('subscriptions')->insertGetId(['user_id' => $seller->id, 'bundle_id' => 2, 'status' => 'active', 'is_active' => true, 'start_date' => now()->subDays(10)->toDateString(), 'end_date' => now()->addDays(20)->toDateString(), 'billing_period' => 1]);
+        DB::table('subscription_cycles')->insert(['subscription_id' => $subscription, 'user_id' => $seller->id, 'bundle_id' => 2, 'type' => 'purchase', 'status' => 'active']);
+        DB::table('wallet_transactions')->insert([
+            ['transaction_no' => 'TXN-1', 'seller_id' => $seller->id, 'amount' => 459, 'vat' => 59.87, 'direction' => 'debit', 'category' => 'subscription', 'status' => 'completed', 'meta' => json_encode(['bundle_name' => 'Business', 'cycle' => 'monthly']), 'created_at' => now()],
+            ['transaction_no' => 'TXN-2', 'seller_id' => $seller->id, 'amount' => 459, 'vat' => 59.87, 'direction' => 'debit', 'category' => 'subscription', 'status' => 'rejected', 'meta' => null, 'created_at' => now()->subDay()],
+        ]);
+        DB::table('social_accounts')->insert(['user_id' => $seller->id, 'platform' => 'instagram', 'name' => 'Shop IG', 'has_posting_permission' => true]);
+        DB::table('posts')->insert([['user_id' => $seller->id, 'status' => 'published'], ['user_id' => $seller->id, 'status' => 'scheduled']]);
+
+        $this->actingAs($this->user('admin'))->get(route('subscribers.show', $seller))->assertOk()
+            ->assertSee('Detail Seller')->assertSee('Business')->assertSee('20 days left')->assertSee('SAR 399.13')
+            ->assertSee('TXN-1')->assertSee('TXN-2')->assertSee('Shop IG')->assertSee('1 published · 1 scheduled', false)->assertSee('Purchase');
+
+        $this->actingAs($this->user('admin'))->get(route('subscribers.show', $this->user('admin')))->assertNotFound();
+        $this->actingAs($this->user('seller'))->get(route('subscribers.show', $seller))->assertForbidden();
+    }
+}

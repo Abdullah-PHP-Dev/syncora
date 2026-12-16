@@ -249,6 +249,8 @@ Route::group(['prefix' => LaravelLocalization::setLocale(), 'middleware' => [
         });
         Route::get('/subscribers', [\App\Http\Controllers\Team\SubscriberController::class, 'index'])
             ->middleware('role:admin|customer_support')->name('subscribers.index');
+        Route::get('/subscribers/{subscriber}', [\App\Http\Controllers\Team\SubscriberController::class, 'show'])
+            ->whereNumber('subscriber')->middleware('role:admin|customer_support')->name('subscribers.show');
         // Team\TicketController (SupportTicket model) was a second, fully
         // parallel ticket implementation duplicating Admin\TicketController
         // (Ticket model, routes/web.php's 'support/tickets' group below) -
