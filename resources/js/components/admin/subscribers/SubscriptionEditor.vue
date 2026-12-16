@@ -6,7 +6,7 @@
         <button type="button" class="sp-modal-x" :aria-label="t('Close', 'إغلاق')" @click="close"><i class="bx bx-x"></i></button>
       </div>
 
-      <form v-if="step === 'form'" class="sp-form" @submit.prevent="sendCode">
+      <form v-if="step === 'form'" key="form" class="sp-form" @submit.prevent="sendCode">
         <label><span>{{ t('Plan', 'الباقة') }}</span>
           <select v-model.number="form.bundle_id" class="form-select" required>
             <option v-for="plan in plans" :key="plan.id" :value="plan.id">{{ plan.name }}{{ plan.free ? ' · ' + t('Free', 'مجاني') : '' }}{{ plan.active ? '' : ' · ' + t('inactive', 'غير مفعلة') }}</option>
@@ -35,19 +35,25 @@
         </div>
       </form>
 
-      <form v-else class="sp-form" @submit.prevent="confirm">
-        <p class="sp-sent"><i class="bx bx-envelope"></i>{{ t('We sent a 6-digit code to', 'أرسلنا رمزاً من 6 أرقام إلى') }} <b>{{ sentTo }}</b>. {{ t('It expires in', 'ينتهي خلال') }} {{ minutes }} {{ t('minutes.', 'دقائق.') }}</p>
+      <form v-else key="code" class="sp-form" @submit.prevent="confirm">
+        <p class="sp-sent"><i class="bx bx-envelope"></i>{{ t('We sent a 6-digit code to', 'أرسلنا رمزاً من 6 أرقام إلى') }} <b>{{ sentTo }}</b>.</p>
+        <div class="sp-timer" :class="{ 'is-low': expiresLeft > 0 && expiresLeft <= 60, 'is-over': expiresLeft <= 0 }" role="timer" aria-live="off">
+          <i class="bx" :class="expiresLeft > 0 ? 'bx-time-five' : 'bx-error-circle'"></i>
+          <span v-if="expiresLeft > 0">{{ t('Code valid for', 'الرمز صالح لمدة') }} <b>{{ clock(expiresLeft) }}</b></span>
+          <span v-else>{{ t('This code has expired. Send a new one.', 'انتهت صلاحية هذا الرمز. أرسل رمزاً جديداً.') }}</span>
+          <span class="sp-timer-bar"><span :style="{ width: Math.max(0, expiresLeft / expiresTotal * 100) + '%' }"></span></span>
+        </div>
         <div class="sp-diff">
           <div><span>{{ t('Plan', 'الباقة') }}</span><b class="is-same">{{ current.plan || '—' }}</b><i class="bx" :class="ar ? 'bx-left-arrow-alt' : 'bx-right-arrow-alt'"></i><b :class="{ 'is-new': planChanged }">{{ selectedPlan.name }}</b></div>
           <div><span>{{ t('Expiry', 'الانتهاء') }}</span><b class="is-same">{{ fmt(current.end_date) }}</b><i class="bx" :class="ar ? 'bx-left-arrow-alt' : 'bx-right-arrow-alt'"></i><b :class="{ 'is-new': dateChanged }">{{ fmt(form.end_date) }}</b></div>
         </div>
         <label><span>{{ t('Code', 'الرمز') }}</span>
-          <input ref="code" v-model="code" class="form-control sp-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required placeholder="••••••">
+          <input ref="code" v-model="code" :disabled="expiresLeft <= 0" class="form-control sp-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required placeholder="••••••">
         </label>
         <p v-if="error" class="sp-form-error" role="alert">{{ error }}</p>
         <div class="sp-modal-foot">
-          <span><button type="button" class="sp-link" @click="step = 'form'; error = ''">{{ t('Back', 'رجوع') }}</button> · <button type="button" class="sp-link" :disabled="wait > 0 || busy" @click="sendCode">{{ wait > 0 ? t('Resend in', 'إعادة الإرسال بعد') + ' ' + wait + 's' : t('Resend code', 'إعادة إرسال الرمز') }}</button></span>
-          <div><button type="submit" class="btn btn-primary" :disabled="busy || code.length !== 6">{{ busy ? t('Saving…', 'جارٍ الحفظ…') : t('Confirm change', 'تأكيد التغيير') }}</button></div>
+          <span class="sp-foot-left"><button type="button" class="sp-link" @click="step = 'form'; error = ''">{{ t('Back', 'رجوع') }}</button><button type="button" class="btn btn-sm sp-resend" :class="wait > 0 ? 'btn-outline-secondary' : 'btn-outline-primary'" :disabled="wait > 0 || busy" @click="sendCode"><i class="bx bx-refresh"></i> {{ wait > 0 ? t('Resend in', 'إعادة الإرسال بعد') + ' ' + clock(wait) : t('Resend code', 'إعادة إرسال الرمز') }}</button></span>
+          <div><button type="submit" class="btn btn-primary" :disabled="busy || code.length !== 6 || expiresLeft <= 0">{{ busy ? t('Saving…', 'جارٍ الحفظ…') : t('Confirm change', 'تأكيد التغيير') }}</button></div>
         </div>
       </form>
     </div>
@@ -60,7 +66,7 @@ export default {
     const today = new Date();
     const fallback = new Date(today.getFullYear(), today.getMonth() + 1, today.getDate());
     return {
-      step: 'form', busy: false, error: '', code: '', sentTo: '', minutes: 10, wait: 0, timer: null,
+      step: 'form', busy: false, error: '', code: '', sentTo: '', minutes: 10, wait: 0, expiresLeft: 0, expiresTotal: 600, timer: null,
       form: { bundle_id: this.current.bundle_id || (this.plans[0] && this.plans[0].id) || null, end_date: this.current.end_date || this.iso(fallback), reason: '' },
     };
   },
@@ -82,19 +88,34 @@ export default {
       const d = new Date(base.getFullYear(), base.getMonth() + months, base.getDate());
       this.form.end_date = this.iso(d);
     },
-    countdown(seconds) {
-      clearInterval(this.timer); this.wait = seconds;
-      this.timer = setInterval(() => { this.wait = Math.max(0, this.wait - 1); if (!this.wait) clearInterval(this.timer); }, 1000);
+    clock(s) { const m = Math.floor(s / 60), r = s % 60; return m + ':' + String(r).padStart(2, '0'); },
+    // One ticker for both timers, counted from the server's seconds against the local clock (no drift when the tab sleeps).
+    countdown(resend, expires) {
+      clearInterval(this.timer);
+      const start = Date.now(), resendEnd = start + resend * 1000, expiresEnd = expires === undefined ? null : start + expires * 1000;
+      if (expiresEnd) this.expiresTotal = expires;
+      const tick = () => {
+        const now = Date.now();
+        this.wait = Math.max(0, Math.ceil((resendEnd - now) / 1000));
+        if (expiresEnd) this.expiresLeft = Math.max(0, Math.ceil((expiresEnd - now) / 1000));
+        if (!this.wait && (!expiresEnd || !this.expiresLeft)) clearInterval(this.timer);
+      };
+      this.expiresEndAt = expiresEnd || this.expiresEndAt; tick(); this.timer = setInterval(tick, 1000);
+    },
+    resendOnly(seconds) {
+      // Keep the code's own expiry running; only restart the resend wait.
+      const left = this.expiresEndAt ? Math.max(0, Math.ceil((this.expiresEndAt - Date.now()) / 1000)) : 0;
+      this.countdown(seconds, left); this.expiresTotal = Math.max(this.expiresTotal, left);
     },
     message(e, fallback) { return (e.response && e.response.data && e.response.data.message) || fallback; },
     async sendCode() {
       this.busy = true; this.error = '';
       try {
         const { data } = await window.axios.post(this.codeUrl, { bundle_id: this.form.bundle_id, end_date: this.form.end_date });
-        this.sentTo = data.sent_to; this.minutes = data.minutes; this.code = ''; this.step = 'code'; this.countdown(60);
+        this.sentTo = data.sent_to; this.minutes = data.minutes; this.code = ''; this.step = 'code'; this.countdown(data.resend_in || 60, data.expires_in || data.minutes * 60);
         this.$nextTick(() => this.$refs.code && this.$refs.code.focus());
       } catch (e) {
-        if (e.response && e.response.status === 429 && e.response.data.retry_after && this.step === 'code') this.countdown(e.response.data.retry_after);
+        if (e.response && e.response.status === 429 && e.response.data.retry_after && this.step === 'code') this.resendOnly(e.response.data.retry_after);
         this.error = this.message(e, this.t('Could not send the code. Try again.', 'تعذر إرسال الرمز. حاول مرة أخرى.'));
       } finally { this.busy = false; }
     },

@@ -75,7 +75,7 @@ class SubscribersPageTest extends TestCase
     private function requestCode(User $admin, User $seller, array $change): string
     {
         $code = null;
-        $this->actingAs($admin)->postJson(route('subscribers.subscription.code', $seller), $change)->assertOk()->assertJsonPath('minutes', 10);
+        $this->actingAs($admin)->postJson(route('subscribers.subscription.code', $seller), $change)->assertOk()->assertJsonPath('minutes', 10)->assertJsonPath('expires_in', 600)->assertJsonPath('resend_in', 60);
         \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\BrandedPlatformMail::class, function ($mail) use (&$code, $admin) {
             $code = $mail->layout['details'][0][1];
 

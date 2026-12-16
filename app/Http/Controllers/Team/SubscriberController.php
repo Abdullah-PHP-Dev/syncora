@@ -135,7 +135,8 @@ class SubscriberController extends Controller
             return response()->json(['message' => __('Please wait :seconds seconds before asking for another code.', ['seconds' => $wait]), 'retry_after' => $wait], 429);
         }
 
-        return response()->json(['sent_to' => AdminActionOtp::mask($admin->email), 'minutes' => AdminActionOtp::MINUTES]);
+        return response()->json(['sent_to' => AdminActionOtp::mask($admin->email), 'minutes' => AdminActionOtp::MINUTES,
+            'expires_in' => AdminActionOtp::MINUTES * 60, 'resend_in' => AdminActionOtp::RESEND_SECONDS]);
     }
 
     /** Step 2: check the code, then change the plan and expiry date and log it. */
