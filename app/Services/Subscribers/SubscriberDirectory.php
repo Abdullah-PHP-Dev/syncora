@@ -202,34 +202,7 @@ class SubscriberDirectory
                 'failed' => (int) ($row->failed ?? 0), 'paid' => round((float) ($paidByMonth[$key] ?? 0), 2)];
         }
 
-        // Structured events: the page builds the wording (English or Arabic) from these fields.
-        $events = collect([['group' => 'account', 'type' => 'joined', 'at' => $iso($user->created_at)]]);
-        foreach ($d['cycles'] as $cycle) {
-            $events->push(['group' => 'plan', 'type' => 'plan_'.($cycle->type ?: 'change'), 'at' => $iso($cycle->created_at ?? $cycle->start_date),
-                'plan' => $cycle->bundle?->name, 'status' => $cycle->status,
-                'price' => $cycle->bundle && ! $cycle->bundle->is_free ? (float) $cycle->bundle->price : null, 'free' => (bool) $cycle->bundle?->is_free,
-                'period_start' => $cycle->start_date?->toDateString(), 'period_end' => $cycle->end_date?->toDateString()]);
-        }
-        foreach ($d['payments'] as $payment) {
-            $events->push(['group' => 'payment', 'type' => 'payment', 'at' => $payment->created_at->toIso8601String(),
-                'status' => $payment->status, 'amount' => $payment->amount, 'vat' => $payment->vat, 'discount' => $payment->discount,
-                'plan' => $payment->plan, 'cycle' => $payment->cycle, 'method' => $payment->method, 'gateway' => $payment->gateway,
-                'reason' => $payment->remarks, 'reference' => $payment->number, 'category' => $payment->category]);
-        }
-        foreach ($d['accounts'] as $account) {
-            $events->push(['group' => 'connection', 'type' => 'account', 'at' => $iso($account->created_at),
-                'platform' => $account->platform, 'name' => $account->name ?: $account->username, 'valid' => (bool) $account->is_token_valid]);
-        }
-        foreach ($d['tickets'] as $ticket) {
-            $events->push(['group' => 'support', 'type' => 'ticket', 'at' => $iso($ticket->updated_at), 'subject' => $ticket->subject,
-                'reference' => $ticket->ticket_number, 'status' => $ticket->status, 'priority' => $ticket->priority, 'url' => route('admin.tickets.show', $ticket->id)]);
-        }
-        if ($subscription?->cancelled_at) {
-            $events->push(['group' => 'plan', 'type' => 'cancelled', 'at' => $iso($subscription->cancelled_at), 'plan' => $subscription->bundle?->name]);
-        }
-        if ($subscription?->renewal_failed_at) {
-            $events->push(['group' => 'plan', 'type' => 'renewal_failed', 'at' => $iso($subscription->renewal_failed_at), 'plan' => $subscription->bundle?->name]);
-        }
+        $events = $this->events($user, $subscription, $d['cycles'], $d['payments'], $d['accounts'], $d['tickets']);
 
         // Health: simple, explainable checks rather than an opaque score.
         $state = $this->status($subscription);
@@ -281,7 +254,7 @@ class SubscriberDirectory
             'coupons' => collect($d['coupons'])->map(fn ($c) => ['code' => $c->code, 'discount' => (float) $c->discount, 'currency' => $c->currency ?? 'SAR', 'status' => $c->status, 'at' => $iso($c->created_at)])->values(),
             'devices' => $d['devices']->map(fn ($v) => ['label' => $v->label, 'last_seen_at' => $iso($v->last_seen_at), 'first_seen_at' => $iso($v->created_at)])->values(),
             'months' => $months,
-            'events' => $events->filter(fn ($e) => $e['at'])->sortByDesc('at')->values()->take(80)->values(),
+            'events' => $events->take(30)->values(),
             'health' => ['score' => (int) collect($checks)->where('ok', true)->sum('weight'), 'checks' => $checks],
         ];
     }
@@ -322,5 +295,70 @@ class SubscriberDirectory
         }
 
         return ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'unit' => $daily ? 'day' : 'month', 'buckets' => $buckets];
+    }
+
+    /** Structured history events, newest first. The page builds the wording (English or Arabic) from these fields. */
+    private function events(User $user, $subscription, $cycles, $payments, $accounts, $tickets)
+    {
+        $iso = fn ($value) => $value ? Carbon::parse($value)->toIso8601String() : null;
+        $events = collect([['group' => 'account', 'type' => 'joined', 'at' => $iso($user->created_at)]]);
+        foreach ($cycles as $cycle) {
+            $events->push(['group' => 'plan', 'type' => 'plan_'.($cycle->type ?: 'change'), 'at' => $iso($cycle->created_at ?? $cycle->start_date),
+                'plan' => $cycle->bundle?->name, 'status' => $cycle->status,
+                'price' => $cycle->bundle && ! $cycle->bundle->is_free ? (float) $cycle->bundle->price : null, 'free' => (bool) $cycle->bundle?->is_free,
+                'period_start' => $cycle->start_date?->toDateString(), 'period_end' => $cycle->end_date?->toDateString()]);
+        }
+        foreach ($payments as $payment) {
+            $events->push(['group' => 'payment', 'type' => 'payment', 'at' => $payment->created_at->toIso8601String(),
+                'status' => $payment->status, 'amount' => $payment->amount, 'vat' => $payment->vat, 'discount' => $payment->discount,
+                'plan' => $payment->plan, 'cycle' => $payment->cycle, 'method' => $payment->method, 'gateway' => $payment->gateway,
+                'reason' => $payment->remarks, 'reference' => $payment->number, 'category' => $payment->category]);
+        }
+        foreach ($accounts as $account) {
+            $events->push(['group' => 'connection', 'type' => 'account', 'at' => $iso($account->created_at),
+                'platform' => $account->platform, 'name' => $account->name ?: $account->username, 'valid' => (bool) $account->is_token_valid]);
+        }
+        foreach ($tickets as $ticket) {
+            $events->push(['group' => 'support', 'type' => 'ticket', 'at' => $iso($ticket->updated_at), 'subject' => $ticket->subject,
+                'reference' => $ticket->ticket_number, 'status' => $ticket->status, 'priority' => $ticket->priority, 'url' => route('admin.tickets.show', $ticket->id)]);
+        }
+        if ($subscription?->cancelled_at) {
+            $events->push(['group' => 'plan', 'type' => 'cancelled', 'at' => $iso($subscription->cancelled_at), 'plan' => $subscription->bundle?->name]);
+        }
+        if ($subscription?->renewal_failed_at) {
+            $events->push(['group' => 'plan', 'type' => 'renewal_failed', 'at' => $iso($subscription->renewal_failed_at), 'plan' => $subscription->bundle?->name]);
+        }
+
+        return $events->filter(fn ($e) => $e['at'])->sortByDesc('at')->values();
+    }
+
+    /** One page of a subscriber's full history, optionally of one kind (payment, plan, connection, support). */
+    public function history(User $user, ?string $group, int $page, int $perPage = 10): array
+    {
+        $accountIds = User::query()->where('id', $user->id)->orWhere('workspace_owner_id', $user->id)->pluck('id');
+        $subscription = $user->subscription()->latest('id')->first();
+        $payments = DB::table('wallet_transactions')->where('seller_id', $user->id)->orderByDesc('created_at')->get()->map(function ($payment) {
+            $meta = json_decode($payment->meta ?? '[]', true) ?: [];
+
+            return (object) ['number' => $payment->transaction_no, 'category' => $payment->category, 'status' => $payment->status,
+                'amount' => (float) $payment->amount, 'vat' => (float) $payment->vat, 'discount' => (float) $payment->discount,
+                'gateway' => $payment->payment_gateway, 'method' => $payment->payment_method, 'plan' => $meta['bundle_name'] ?? null,
+                'cycle' => $meta['cycle'] ?? null, 'remarks' => $payment->remarks, 'created_at' => Carbon::parse($payment->created_at)];
+        });
+        $cycles = $subscription ? $subscription->cycles()->with('bundle')->latest('id')->get() : collect();
+        $accounts = DB::table('social_accounts')->whereIn('user_id', $accountIds)->get(['platform', 'name', 'username', 'is_token_valid', 'created_at']);
+        $tickets = DB::table('tickets')->where('user_id', $user->id)->get(['id', 'ticket_number', 'subject', 'status', 'priority', 'updated_at']);
+
+        $all = $this->events($user, $subscription, $cycles, $payments, $accounts, $tickets);
+        $counts = ['all' => $all->count()] + $all->countBy('group')->all();
+        $filtered = $group ? $all->where('group', $group)->values() : $all;
+        $pages = max(1, (int) ceil($filtered->count() / $perPage));
+        $page = min(max(1, $page), $pages);
+
+        return [
+            'items' => $filtered->slice(($page - 1) * $perPage, $perPage)->values(),
+            'counts' => $counts,
+            'pagination' => ['page' => $page, 'pages' => $pages, 'total' => $filtered->count(), 'from' => $filtered->isEmpty() ? 0 : ($page - 1) * $perPage + 1, 'to' => min($page * $perPage, $filtered->count())],
+        ];
     }
 }

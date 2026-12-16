@@ -8,6 +8,7 @@
     <subscriber-profile
         endpoint="{{ route('subscribers.profile', $subscriber) }}"
         activity-endpoint="{{ route('subscribers.activity', $subscriber) }}"
+        history-endpoint="{{ route('subscribers.history', $subscriber) }}"
         back-url="{{ route('subscribers.index') }}"
         locale="{{ app()->getLocale() }}"></subscriber-profile>
 @endsection

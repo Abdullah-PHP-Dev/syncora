@@ -196,8 +196,8 @@
 
       <!-- Timeline -->
       <section v-else-if="tab === 'timeline'" class="ov-panel" role="tabpanel">
-        <div class="ov-section-heading"><div><span class="ov-eyebrow">{{ t('History', 'السجل') }}</span><h2>{{ t('Account history', 'سجل الحساب') }}</h2><p>{{ t('Payments, plan changes, connections and support, newest first. Repeated attempts on the same day are grouped.', 'المدفوعات وتغييرات الباقة والاتصالات والدعم، الأحدث أولاً. تُجمع المحاولات المتكررة في اليوم نفسه.') }}</p></div></div>
-        <subscriber-timeline :events="p.events" :ar="ar" />
+        <div class="ov-section-heading"><div><span class="ov-eyebrow">{{ t('History', 'السجل') }}</span><h2>{{ t('Account history', 'سجل الحساب') }}</h2><p>{{ t('Payments, plan changes, connections and support, newest first.', 'المدفوعات وتغييرات الباقة والاتصالات والدعم، الأحدث أولاً.') }}</p></div></div>
+        <subscriber-history :endpoint="historyEndpoint" :ar="ar" @total="historyTotal = $event" />
       </section>
     </template>
   </div>
@@ -206,11 +206,12 @@
 import { riyalHtml } from '../shared/riyal';
 import ApexChart from '../subscriptions-dashboard/ApexChart.vue';
 import SubscriberTimeline from './SubscriberTimeline.vue';
+import SubscriberHistory from './SubscriberHistory.vue';
 
 export default {
-  components: { ApexChart, SubscriberTimeline },
-  props: { endpoint: String, activityEndpoint: String, backUrl: String, locale: String },
-  data() { return { p: null, loading: false, error: '', loadedAt: null, tab: 'overview', chartMode: 'paid', paymentFilter: 'all', range: { from: '', to: '' }, activity: null, activityLoading: false, activityError: '', activityRequest: 0 }; },
+  components: { ApexChart, SubscriberTimeline, SubscriberHistory },
+  props: { endpoint: String, activityEndpoint: String, historyEndpoint: String, backUrl: String, locale: String },
+  data() { return { p: null, loading: false, error: '', loadedAt: null, tab: 'overview', chartMode: 'paid', paymentFilter: 'all', range: { from: '', to: '' }, activity: null, activityLoading: false, activityError: '', activityRequest: 0, historyTotal: null }; },
   computed: {
     ar() { return this.locale === 'ar'; },
     statusLabel() { return { active: this.t('Paid & active', 'مدفوع ونشط'), trial: this.t('Free trial', 'تجربة مجانية'), expired: this.t('Expired', 'منتهي'), none: this.t('No plan', 'بدون باقة') }[this.p.status]; },
@@ -262,7 +263,7 @@ export default {
         { key: 'accounts', label: this.t('Accounts', 'الحسابات'), icon: 'bx-link', count: this.p.accounts.length },
         { key: 'team', label: this.t('Workspaces & team', 'المساحات والفريق'), icon: 'bx-group', count: this.p.workspaces.length + this.p.team.length },
         { key: 'support', label: this.t('Support', 'الدعم'), icon: 'bx-support', count: this.p.tickets.length },
-        { key: 'timeline', label: this.t('Timeline', 'السجل'), icon: 'bx-history', count: this.p.events.length },
+        { key: 'timeline', label: this.t('Timeline', 'السجل'), icon: 'bx-history', count: this.historyTotal !== null ? this.historyTotal : this.p.events.length },
       ];
     },
     usageTiles() {

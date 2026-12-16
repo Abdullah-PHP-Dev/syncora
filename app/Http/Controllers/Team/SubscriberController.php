@@ -91,6 +91,18 @@ class SubscriberController extends Controller
         return response()->json($this->directory->activity($subscriber, $from, $to))->header('Cache-Control', 'private, no-store');
     }
 
+    /** One page of the subscriber's history, for the Timeline tab. */
+    public function history(Request $request, User $subscriber): JsonResponse
+    {
+        $this->ensureSubscriber($subscriber);
+        $filters = $request->validate([
+            'type' => ['nullable', Rule::in(['payment', 'plan', 'connection', 'support', 'account'])],
+            'page' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        return response()->json($this->directory->history($subscriber, $filters['type'] ?? null, (int) ($filters['page'] ?? 1)))->header('Cache-Control', 'private, no-store');
+    }
+
     /** Only seller accounts are subscribers: never team members or workspace sub-accounts. */
     private function ensureSubscriber(User $subscriber): void
     {

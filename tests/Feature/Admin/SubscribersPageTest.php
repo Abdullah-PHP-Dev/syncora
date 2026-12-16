@@ -146,6 +146,15 @@ class SubscribersPageTest extends TestCase
         $this->assertSame(2, array_sum(array_column($monthly['buckets'], 'posts')));
         $this->actingAs($admin)->getJson(route('subscribers.activity', ['subscriber' => $seller, 'from' => '2026-02-01', 'to' => '2026-01-01']))->assertUnprocessable();
         $this->actingAs($this->user('seller'))->getJson(route('subscribers.activity', $range))->assertForbidden();
+        $history = $this->actingAs($admin)->getJson(route('subscribers.history', ['subscriber' => $seller, 'type' => 'payment']))->assertOk()->json();
+        $this->assertSame([2, 1, 2], [$history['pagination']['total'], $history['pagination']['pages'], $history['counts']['payment']]);
+        $this->assertSame(['payment', 'payment'], array_column($history['items'], 'group'));
+        DB::table('wallet_transactions')->insert(array_map(fn ($i) => ['transaction_no' => 'TXN-X'.$i, 'seller_id' => $seller->id, 'amount' => 10, 'vat' => 1, 'direction' => 'debit', 'category' => 'subscription', 'status' => 'rejected', 'meta' => null, 'created_at' => now()->subDays(30 + $i)], range(1, 12)));
+        $page2 = $this->actingAs($admin)->getJson(route('subscribers.history', ['subscriber' => $seller, 'page' => 2]))->assertOk()->json();
+        $this->assertSame(2, $page2['pagination']['page']);
+        $this->assertSame(11, $page2['pagination']['from']);
+        $this->assertCount($page2['pagination']['total'] - 10, $page2['items']);
+        $this->actingAs($admin)->getJson(route('subscribers.history', ['subscriber' => $seller, 'type' => 'nope']))->assertUnprocessable();
         $this->actingAs($admin)->getJson(route('subscribers.profile', $this->user('admin')))->assertNotFound();
         $this->actingAs($this->user('admin'))->get(route('subscribers.show', $this->user('admin')))->assertNotFound();
         $this->actingAs($this->user('seller'))->get(route('subscribers.show', $seller))->assertForbidden();

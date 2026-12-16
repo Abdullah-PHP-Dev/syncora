@@ -326,3 +326,25 @@ a.sp-tl-name:hover { color:var(--ov-purple); }
 .sp-tl-good { --tone:#169b83; --tint:#eaf8f3; } .sp-tl-bad { --tone:#d26d8a; --tint:#fff0f4; } .sp-tl-warn { --tone:#b98328; --tint:#fff5e3; }
 .sp-tl-brand { --tone:var(--ov-purple); --tint:#f1eaff; } .sp-tl-blue { --tone:#477fe8; --tint:#eaf1ff; } .sp-tl-teal { --tone:#24a38a; --tint:#e6f7f2; }
 @media(max-width:700px) { .sp-tl-item { grid-template-columns:30px minmax(0,1fr); } .sp-tl-when { display:none; } .sp-tl-item::before { inset-inline-start:14px; } .sp-tl-head { flex-direction:column; gap:2px; } .sp-tl-amount { text-align:start; } }
+/* History table (SubscriberHistory.vue) */
+.sp-history-bar { display:flex; align-items:center; gap:12px; margin:2px 0 14px; flex-wrap:wrap; }
+.sp-history-bar .ov-period-tabs button { font-size:11px; padding:7px 11px; display:inline-flex; align-items:center; gap:6px; }
+.sp-history-bar .ov-period-tabs button.is-active .sp-count { background:#f1eaff; color:var(--ov-purple); }
+.sp-history .sp-table.is-loading { opacity:.55; transition:opacity .2s; }
+.sp-history .sp-num { text-align:end; white-space:nowrap; }
+.sp-history td.sp-details { white-space:normal; min-width:220px; max-width:420px; color:var(--ov-muted); }
+.sp-history .sp-reason { color:#b4566f!important; }
+.sp-event { display:flex; align-items:center; gap:9px; font-weight:550; white-space:nowrap; }
+.sp-event a { color:var(--ov-ink); } .sp-event a:hover { color:var(--ov-purple); }
+.sp-event-icon { width:26px; height:26px; border-radius:8px; display:grid; place-items:center; font-size:14px; flex-shrink:0; background:#f2f4f9; color:#7a88a3; }
+.sp-tone-good { background:#eaf8f3; color:#169b83; } .sp-tone-bad { background:#fff0f4; color:#d26d8a; } .sp-tone-warn { background:#fff5e3; color:#b98328; }
+.sp-tone-brand { background:#f1eaff; color:var(--ov-purple); } .sp-tone-blue { background:#eaf1ff; color:#477fe8; } .sp-tone-teal { background:#e6f7f2; color:#24a38a; }
+.sp-pager { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-top:14px; font-size:11px; color:var(--ov-muted); }
+.sp-pager > div { display:flex; align-items:center; gap:10px; }
+.sp-pager .btn { display:inline-flex; align-items:center; gap:2px; border-radius:10px; font-size:11px; }
+.sp-page-no { font-size:11px; color:var(--ov-ink); font-weight:600; }
+/* Overview "Recent events": plain rows, no connecting line. */
+.sp-tl-compact .sp-tl-item::before { display:none; }
+.sp-tl-compact .sp-tl-item { border-bottom:1px solid var(--ov-border); padding:8px 0; }
+.sp-tl-compact .sp-tl-list > .sp-tl-item:last-child { border-bottom:0; }
+.sp-tl-compact .sp-tl-dot { box-shadow:none; }
