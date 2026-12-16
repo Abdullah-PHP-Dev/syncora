@@ -29,6 +29,9 @@ class SubscriberController extends Controller
             'plan' => ['nullable', 'string', 'max:20'],
             'status' => ['nullable', Rule::in(SubscriberDirectory::STATUSES)],
             'sort' => ['nullable', Rule::in(SubscriberDirectory::SORTS)],
+            'date_field' => ['nullable', Rule::in(SubscriberDirectory::DATE_FIELDS)],
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
             'page' => ['nullable', 'integer', 'min:1'],
         ]);
         $page = $this->directory->search($filters);
@@ -50,6 +53,7 @@ class SubscriberController extends Controller
                     'total_paid' => round((float) $user->total_paid, 2),
                     'accounts' => (int) $user->accounts_count, 'posts' => (int) $user->posts_count,
                     'joined_at' => $user->created_at?->toIso8601String(),
+                    'last_paid_at' => $user->last_paid_at ? Carbon::parse($user->last_paid_at)->toIso8601String() : null,
                     'last_seen_at' => $user->last_seen_at ? Carbon::parse($user->last_seen_at)->toIso8601String() : null,
                 ];
             })->all(),

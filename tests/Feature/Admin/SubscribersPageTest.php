@@ -96,6 +96,13 @@ class SubscribersPageTest extends TestCase
         $this->assertSame(['Plain Seller'], $names(['status' => 'none']));
         $this->assertSame(['Paid Seller'], $names(['plan' => 2, 'sort' => 'top_paying']));
         $this->assertSame(['Trial Seller'], $names(['search' => 'Trial']));
+        DB::table('users')->where('name', 'Plain Seller')->update(['created_at' => now()->subMonths(2)]);
+        $this->assertEqualsCanonicalizing(['Paid Seller', 'Trial Seller'], $names(['date_field' => 'joined', 'from' => now()->subDays(7)->toDateString(), 'to' => now()->toDateString()]));
+        $this->assertSame(['Trial Seller'], $names(['date_field' => 'expires', 'from' => now()->toDateString(), 'to' => now()->addDays(7)->toDateString()]));
+        $this->assertSame(['Paid Seller'], $names(['date_field' => 'paid', 'from' => now()->toDateString()]));
+        $this->assertSame('Paid Seller', $names(['sort' => 'last_payment'])[0]);
+        $this->assertSame(['Paid Seller', 'Trial Seller', 'Plain Seller'], $names(['sort' => 'expires_latest']));
+        $this->getJson(route('subscribers.data', ['from' => '2026-12-10', 'to' => '2026-12-01']))->assertUnprocessable();
         $this->actingAs($this->user('seller'))->getJson(route('subscribers.data'))->assertForbidden();
     }
 

@@ -18,7 +18,10 @@ class SubscriberDirectory
 {
     public const STATUSES = ['active', 'trial', 'expired', 'none'];
 
-    public const SORTS = ['newest', 'oldest', 'expiring', 'top_paying', 'name'];
+    public const SORTS = ['newest', 'oldest', 'expiring', 'expires_latest', 'last_payment', 'top_paying', 'name'];
+
+    /** Which date the from/to range applies to. */
+    public const DATE_FIELDS = ['joined', 'expires', 'paid'];
 
     public function sellers(): Builder
     {
@@ -79,6 +82,7 @@ class SubscriberDirectory
             ->selectRaw("(SELECT COALESCE(SUM(t.amount - COALESCE(t.vat, 0)), 0) FROM wallet_transactions t WHERE t.seller_id = users.id AND t.category = 'subscription' AND t.status = 'completed') as total_paid")
             ->selectRaw("(SELECT COUNT(*) FROM social_accounts sa WHERE sa.user_id IN $accounts) as accounts_count")
             ->selectRaw("(SELECT COUNT(*) FROM posts p WHERE p.user_id IN $accounts) as posts_count")
+            ->selectRaw("(SELECT MAX(t.created_at) FROM wallet_transactions t WHERE t.seller_id = users.id AND t.category = 'subscription' AND t.status = 'completed') as last_paid_at")
             ->selectRaw('(SELECT MAX(d.last_seen_at) FROM user_login_devices d WHERE d.user_id = users.id) as last_seen_at');
 
         if ($search = trim((string) ($filters['search'] ?? ''))) {
@@ -94,7 +98,21 @@ class SubscriberDirectory
             'none' => $query->whereNull('s.id'),
             default => null,
         };
+        $from = ($filters['from'] ?? null) ? Carbon::parse($filters['from'])->startOfDay() : null;
+        $to = ($filters['to'] ?? null) ? Carbon::parse($filters['to'])->endOfDay() : null;
+        if ($from || $to) {
+            $paid = fn ($q) => $q->selectRaw('1')->from('wallet_transactions as t')->whereColumn('t.seller_id', 'users.id')
+                ->where('t.category', 'subscription')->where('t.status', 'completed')
+                ->when($from, fn ($q) => $q->where('t.created_at', '>=', $from))->when($to, fn ($q) => $q->where('t.created_at', '<=', $to));
+            match ($filters['date_field'] ?? 'joined') {
+                'expires' => $query->when($from, fn ($q) => $q->whereDate('s.end_date', '>=', $from->toDateString()))->when($to, fn ($q) => $q->whereDate('s.end_date', '<=', $to->toDateString())),
+                'paid' => $query->whereExists($paid),
+                default => $query->when($from, fn ($q) => $q->where('users.created_at', '>=', $from))->when($to, fn ($q) => $q->where('users.created_at', '<=', $to)),
+            };
+        }
         match ($filters['sort'] ?? 'newest') {
+            'expires_latest' => $query->orderByRaw('s.end_date IS NULL')->orderByDesc('s.end_date'),
+            'last_payment' => $query->orderByRaw('last_paid_at IS NULL')->orderByDesc('last_paid_at'),
             'oldest' => $query->orderBy('users.created_at')->orderBy('users.id'),
             'expiring' => $query->orderByRaw('s.end_date IS NULL')->orderBy('s.end_date'),
             'top_paying' => $query->orderByDesc('total_paid'),

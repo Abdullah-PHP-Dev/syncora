@@ -138,3 +138,16 @@ button.sb-stat { width:100%; text-align:start; font:inherit; cursor:pointer; }
 .sb-spinner { display:inline-block; width:14px; height:14px; border:2px solid #e3e0fb; border-top-color:#6558e8; border-radius:50%; animation:sb-spin .7s linear infinite; vertical-align:middle; }
 @keyframes sb-spin { to { transform:rotate(360deg); } }
 @media(prefers-reduced-motion:reduce) { .sb-spinner { animation-duration:2s; } }
+.sb-filters { grid-template-columns:minmax(200px,1.6fr) repeat(3,minmax(130px,1fr)) minmax(330px,2fr) auto; }
+.sb-date-inputs { display:flex; align-items:center; gap:6px; }
+.sb-date-inputs select { flex:0 0 auto; width:auto; }
+.sb-date-inputs input { min-width:0; flex:1; }
+.sb-date-inputs>span { color:#a4adbd; font-size:12px; letter-spacing:0; }
+.sb-date-presets { display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; }
+.sb-date-presets button { border:1px solid var(--sb-line); background:#fff; color:#7e889c; border-radius:7px; padding:4px 8px; font-size:10px; cursor:pointer; font-family:inherit; }
+.sb-date-presets button.is-active,.sb-date-presets button:hover { color:#6558e8; border-color:#d9d4fb; background:#fafaff; }
+.sb-filters { align-items:start; }
+.sb-filter-actions { align-self:end; }
+@media(max-width:1400px) { .sb-filters { grid-template-columns:repeat(4,minmax(0,1fr)); } .sb-date-range { grid-column:span 3; } }
+@media(max-width:1100px) { .sb-filters { grid-template-columns:1fr 1fr; } .sb-date-range { grid-column:1/-1; } }
+@media(max-width:700px) { .sb-filters { grid-template-columns:1fr; } .sb-date-inputs { flex-wrap:wrap; } }

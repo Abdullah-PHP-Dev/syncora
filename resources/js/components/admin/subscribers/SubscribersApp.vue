@@ -27,6 +27,7 @@
           <label class="sb-field"><span>{{ t('Plan', 'الباقة') }}</span><select v-model="filters.plan" @change="reload(1)"><option value="">{{ t('All plans', 'كل الباقات') }}</option><option v-for="plan in plans" :key="plan.id" :value="String(plan.id)">{{ plan.name }}</option><option value="none">{{ t('No plan', 'بدون باقة') }}</option></select></label>
           <label class="sb-field"><span>{{ t('Status', 'الحالة') }}</span><select v-model="filters.status" @change="reload(1)"><option :value="null">{{ t('All statuses', 'كل الحالات') }}</option><option v-for="(label, key) in statusLabels" :key="key" :value="key">{{ label }}</option></select></label>
           <label class="sb-field"><span>{{ t('Sort by', 'ترتيب حسب') }}</span><select v-model="filters.sort" @change="reload(1)"><option v-for="option in sorts" :key="option.key" :value="option.key">{{ option.label }}</option></select></label>
+          <div class="sb-field sb-date-range"><span>{{ t('Date', 'التاريخ') }}</span><div class="sb-date-inputs"><select v-model="filters.date_field" :aria-label="t('Date to filter by', 'التاريخ المستخدم للتصفية')" @change="dateChanged"><option v-for="field in dateFields" :key="field.key" :value="field.key">{{ field.label }}</option></select><input v-model="filters.from" type="date" :max="filters.to || undefined" :aria-label="t('From', 'من')" @change="dateChanged"><span aria-hidden="true">–</span><input v-model="filters.to" type="date" :min="filters.from || undefined" :aria-label="t('To', 'إلى')" @change="dateChanged"></div><div class="sb-date-presets"><button v-for="preset in presets" :key="preset.key" type="button" :class="{ 'is-active': activePreset === preset.key }" @click="applyPreset(preset)">{{ preset.label }}</button></div></div>
           <div class="sb-filter-actions"><button v-if="hasFilters" type="button" class="sb-btn" @click="clearFilters">{{ t('Clear', 'مسح') }}</button></div>
         </form>
 
@@ -41,7 +42,7 @@
                 <td><span v-if="item.plan" class="sb-plan">{{ item.plan }} <small v-if="item.status !== 'trial'">· {{ item.cycle === 'yearly' ? t('Yearly', 'سنوي') : t('Monthly', 'شهري') }}</small></span><span v-else class="sb-muted">—</span></td>
                 <td><span class="sb-pill" :class="'sb-pill-' + item.status">{{ statusLabels[item.status] }}</span></td>
                 <td class="sb-term"><template v-if="item.end_date">{{ date(item.end_date) }}<small :class="item.days_left < 0 ? 'is-over' : (item.days_left <= 7 ? 'is-soon' : '')">{{ daysText(item.days_left) }}</small></template><span v-else class="sb-muted">—</span></td>
-                <td class="sb-num">SAR {{ money(item.total_paid) }}</td>
+                <td class="sb-num sb-term">SAR {{ money(item.total_paid) }}<small v-if="item.last_paid_at">{{ t('Last paid', 'آخر دفعة') }} {{ date(item.last_paid_at) }}</small></td>
                 <td class="sb-num">{{ number(item.accounts) }}</td>
                 <td class="sb-num">{{ number(item.posts) }}</td>
                 <td class="sb-term">{{ date(item.joined_at) }}<small>{{ item.last_seen_at ? t('Seen', 'آخر ظهور') + ' ' + ago(item.last_seen_at) : ago(item.joined_at) }}</small></td>
@@ -65,7 +66,7 @@ export default {
   props: { endpoint: String, panelEndpoint: String, locale: String },
   data() {
     return {
-      filters: { search: '', plan: '', status: null, sort: 'newest' },
+      filters: { search: '', plan: '', status: null, sort: 'newest', date_field: 'joined', from: '', to: '' },
       summary: null, plans: [], items: [], pagination: { page: 1, pages: 1, total: 0, from: null, to: null },
       loading: false, error: '', requestId: 0,
       detail: { open: false, id: null, html: '', loading: false, error: '' }, scrollY: 0,
@@ -74,8 +75,21 @@ export default {
   computed: {
     ar() { return this.locale === 'ar'; },
     statusLabels() { return { active: this.t('Paid & active', 'مدفوع ونشط'), trial: this.t('Free trial', 'تجربة مجانية'), expired: this.t('Expired', 'منتهي'), none: this.t('No plan', 'بدون باقة') }; },
-    sorts() { return [{ key: 'newest', label: this.t('Newest first', 'الأحدث أولاً') }, { key: 'oldest', label: this.t('Oldest first', 'الأقدم أولاً') }, { key: 'expiring', label: this.t('Expiring soonest', 'الأقرب انتهاءً') }, { key: 'top_paying', label: this.t('Top paying', 'الأعلى دفعاً') }, { key: 'name', label: this.t('Name', 'الاسم') }]; },
-    hasFilters() { return !!(this.filters.search || this.filters.plan || this.filters.status || this.filters.sort !== 'newest'); },
+    sorts() { return [{ key: 'newest', label: this.t('Join date: newest first', 'تاريخ الانضمام: الأحدث أولاً') }, { key: 'oldest', label: this.t('Join date: oldest first', 'تاريخ الانضمام: الأقدم أولاً') }, { key: 'expiring', label: this.t('Expiry date: soonest first', 'تاريخ الانتهاء: الأقرب أولاً') }, { key: 'expires_latest', label: this.t('Expiry date: latest first', 'تاريخ الانتهاء: الأبعد أولاً') }, { key: 'last_payment', label: this.t('Last payment date', 'تاريخ آخر دفعة') }, { key: 'top_paying', label: this.t('Top paying', 'الأعلى دفعاً') }, { key: 'name', label: this.t('Name', 'الاسم') }]; },
+    hasFilters() { return !!(this.filters.search || this.filters.plan || this.filters.status || this.filters.from || this.filters.to || this.filters.sort !== 'newest'); },
+    dateFields() { return [{ key: 'joined', label: this.t('Joined', 'تاريخ الانضمام') }, { key: 'expires', label: this.t('Renews / expires', 'التجديد / الانتهاء') }, { key: 'paid', label: this.t('Paid', 'تاريخ الدفع') }]; },
+    presets() {
+      const today = new Date(); const day = n => { const d = new Date(today); d.setDate(d.getDate() + n); return this.iso(d); };
+      const future = this.filters.date_field === 'expires';
+      return [
+        { key: 'today', label: this.t('Today', 'اليوم'), range: () => [day(0), day(0)] },
+        { key: '7', label: future ? this.t('Next 7 days', 'الأيام 7 القادمة') : this.t('Last 7 days', 'آخر 7 أيام'), range: () => future ? [day(0), day(7)] : [day(-6), day(0)] },
+        { key: '30', label: future ? this.t('Next 30 days', 'الأيام 30 القادمة') : this.t('Last 30 days', 'آخر 30 يوماً'), range: () => future ? [day(0), day(30)] : [day(-29), day(0)] },
+        { key: 'month', label: this.t('This month', 'هذا الشهر'), range: () => [this.iso(new Date(today.getFullYear(), today.getMonth(), 1)), this.iso(new Date(today.getFullYear(), today.getMonth() + 1, 0))] },
+        { key: 'year', label: this.t('This year', 'هذه السنة'), range: () => [today.getFullYear() + '-01-01', today.getFullYear() + '-12-31'] },
+      ];
+    },
+    activePreset() { const p = this.presets.find(p => { const [f, t] = p.range(); return f === this.filters.from && t === this.filters.to; }); return p ? p.key : null; },
     tiles() {
       const s = this.summary;
       return [
@@ -107,7 +121,10 @@ export default {
     daysText(days) { if (days === 0) return this.t('Today', 'اليوم'); return days < 0 ? this.t(Math.abs(days) + ' days ago', 'منذ ' + Math.abs(days) + ' يوم') : this.t('in ' + days + ' days', 'خلال ' + days + ' يوم'); },
     initial(item) { return String(item.name || item.email || '?').trim().charAt(0).toUpperCase(); },
     setStatus(status) { this.filters.status = this.filters.status === status ? null : status; this.reload(1); },
-    clearFilters() { this.filters = { search: '', plan: '', status: null, sort: 'newest' }; this.reload(1); },
+    clearFilters() { this.filters = { search: '', plan: '', status: null, sort: 'newest', date_field: 'joined', from: '', to: '' }; this.reload(1); },
+    dateChanged() { if (this.filters.from && this.filters.to && this.filters.from > this.filters.to) [this.filters.from, this.filters.to] = [this.filters.to, this.filters.from]; this.reload(1); },
+    applyPreset(preset) { const [from, to] = preset.range(); this.filters.from = from; this.filters.to = to; this.reload(1); },
+    iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); },
     debouncedSearch() { clearTimeout(this.searchTimer); this.searchTimer = setTimeout(() => this.reload(1), 350); },
     async reload(page) {
       const id = ++this.requestId;
@@ -115,7 +132,8 @@ export default {
       this.abort = new AbortController();
       this.loading = true; this.error = '';
       const params = { page: page || this.pagination.page, sort: this.filters.sort };
-      ['search', 'plan', 'status'].forEach(key => { if (this.filters[key]) params[key] = this.filters[key]; });
+      if (this.filters.from || this.filters.to) params.date_field = this.filters.date_field;
+      ['search', 'plan', 'status', 'from', 'to'].forEach(key => { if (this.filters[key]) params[key] = this.filters[key]; });
       try {
         const { data } = await window.axios.get(this.endpoint, { params, signal: this.abort.signal, headers: { Accept: 'application/json' } });
         if (id !== this.requestId) return;
