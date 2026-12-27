@@ -67,6 +67,110 @@ class ThreadsPostService
         return $result->usable() ? null : $result;
     }
 
+    /**
+     * Creates one pending Post (plus its PostMedia) per selected Threads
+     * account; social:publish-posts sends it when its time comes. Called by
+     * PostController::store() - removed by mistake in 50ecf313, which left
+     * every composer post to Threads failing with "undefined method".
+     */
+    public function store($data, $pages)
+    {
+        $results = [];
+        $errors = [];
+        $successCount = 0;
+
+        if (empty($data['content']) && empty($data['media']) && empty($data['uploaded_media']) && empty($data['ai_image_url'])) {
+            return ['success' => false, 'message' => 'Post content or media is required'];
+        }
+
+        if (isset($data['uploaded_media'])) {
+            // Uploaded once by PostController and shared by every platform.
+            $uploadResult = ['success' => true, 'media' => $data['uploaded_media']];
+        } elseif (! empty($data['ai_image_url'])) {
+            $uploadResult = ['success' => true, 'media' => [[
+                'media_type' => 'image', 'url' => $data['ai_image_url'], 'file_name' => basename((string) parse_url($data['ai_image_url'], PHP_URL_PATH)),
+                'file_size' => null, 'width' => null, 'height' => null, 'alt_text' => null,
+            ]]];
+        } elseif (! empty($data['media'])) {
+            $uploadResult = $this->uploadMediaToS3($data['media']);
+        } else {
+            $uploadResult = ['success' => true, 'media' => []];
+        }
+
+        if (! $uploadResult['success']) {
+            return ['success' => false, 'message' => $uploadResult['message'] ?? 'Failed to upload media.'];
+        }
+
+        // Threads carousels take 2-20 items.
+        if (count($uploadResult['media']) > 20) {
+            return ['success' => false, 'message' => 'Threads allows up to 20 images or videos in one post.'];
+        }
+
+        foreach ($pages as $page) {
+            try {
+                $post = $this->post::create([
+                    'title'             => $data['title'] ?? Auth::user()->name,
+                    'post_id'           => null,
+                    'platform'          => 'threads',
+                    'visibility'        => 'public',
+                    'user_id'           => Auth::id(),
+                    'social_account_id' => $page->id,
+                    'post_category_id'  => $data['category_id'] ?? 1,
+                    'group_id'          => $data['group_id'] ?? null,
+                    'content'           => $data['content'] ?? null,
+                    'schedule_mode'     => $data['schedule_mode'] ?? 0,
+                    'schedule_at'       => $data['schedule_at'] ?? null,
+                    'expiry_mode'       => $data['expiry_mode'] ?? 0,
+                    'expiry_at'         => $data['expiry_at'] ?? null,
+                    'status'            => 'pending',
+                ]);
+
+                foreach (array_values($uploadResult['media']) as $index => $media) {
+                    $this->media::create([
+                        'platform'          => 'threads',
+                        'post_id'           => $post->id,
+                        'visibility'        => 'public',
+                        'user_id'           => Auth::id(),
+                        'social_account_id' => $page->id,
+                        'post_category_id'  => $data['category_id'] ?? 1,
+                        'media_url'         => $media['url'],
+                        'media_type'        => $media['media_type'],
+                        'file_name'         => $media['file_name'] ?? null,
+                        'file_size'         => $media['file_size'] ?? null,
+                        'width'             => $media['width'] ?? null,
+                        'height'            => $media['height'] ?? null,
+                        'duration_seconds'  => $media['duration_seconds'] ?? null,
+                        'thumbnail_url'     => $media['thumbnail_url'] ?? null,
+                        'alt_text'          => $media['alt_text'] ?? null,
+                        'media_asset_id'    => $media['media_asset_id'] ?? null,
+                        'sort_order'        => $index,
+                    ]);
+                }
+
+                $successCount++;
+                $results[] = $post;
+            } catch (\Exception $e) {
+                $errors[] = [
+                    'page_id'   => $page->platform_account_id,
+                    'page_name' => $page->name,
+                    'message'   => $e->getMessage(),
+                ];
+            }
+        }
+
+        return [
+            'success'       => $successCount > 0,
+            'total_pages'   => count($pages),
+            'success_count' => $successCount,
+            'error_count'   => count($errors),
+            'data'          => $results,
+            'errors'        => $errors,
+            'message'       => $successCount > 0
+                ? "Post created for {$successCount} account(s) and will be processed in background."
+                : ($errors[0]['message'] ?? 'Failed to create posts.'),
+        ];
+    }
+
     public function publishPost($post)
     {
         $owner = \App\Models\User::findOrFail($post->user_id);

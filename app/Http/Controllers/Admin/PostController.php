@@ -1224,58 +1224,66 @@ class PostController extends Controller
             ], 422);
         }
 
-        // PHP's own max_execution_time (30s in this environment) is a
-        // wall-clock budget for the WHOLE request, separate from and not
-        // reset by Http::timeout() below - it does not pause for HTTP I/O
-        // or for the Sleep::for() calls retry() makes between attempts.
-        // Confirmed live: 3 retry attempts against a real 429, using
-        // Gemini's own retryDelay values (1s, then 10s) plus the HTTP
-        // calls themselves, totalled just over 30s and PHP force-killed
-        // the script mid-request (storage/logs/laravel.log: "Maximum
-        // execution time of 30 seconds exceeded", a FatalError thrown
-        // from vendor Sleep.php - not catchable by this method's own
-        // try/catch-free error handling below, so it rendered as a raw
-        // branded 500 page instead of the intended graceful 422 JSON).
-        // Raising the budget for THIS request only (not php.ini/global)
-        // gives the retry loop room to actually finish. Paired with the
-        // capped per-attempt timeout and capped retry delay below, the
-        // realistic worst case (3 attempts x 15s + 2 delays x 12s) is
-        // ~69s, comfortably inside this 120s budget.
-        set_time_limit(120);
+        // Timing, measured live against gemini-3.6-flash (2026-12-24):
+        // this request (JSON response_schema) takes 18-35s, sometimes
+        // longer, so the old 15s per-attempt timeout failed every call.
+        // Gemini's thinkingLevel low/minimal did not make it faster.
+        // Timeouts are NOT retried (RetryPolicy only retries 429/503), so
+        // the worst case is 2 attempts x 55s + one capped 12s delay =
+        // 122s, inside this request-only 150s PHP budget (php.ini's own
+        // max_execution_time is 30s and is not paused by HTTP I/O or the
+        // Sleep between retries).
+        set_time_limit(150);
 
-        $response = Http::timeout(15)
-            ->retry(3, fn ($attempt, $exception) => RetryPolicy::delayMs($attempt, $exception), fn ($exception) => RetryPolicy::isRetryable($exception), throw: false)
-            ->post(
-                'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=' . $apiKey,
-                [
-                    'contents' => [
-                        [
-                            'role' => 'user',
-                            'parts' => [
-                                ['text' => 'Write a social media post based on this request: "' . $validated['prompt'] . '". '
-                                    . 'Keep the description punchy and platform-neutral (no more than a couple of short '
-                                    . 'paragraphs), and give 5-10 relevant hashtags with no spaces and no leading text.'],
-                            ],
-                        ],
-                    ],
-                    'generationConfig' => [
-                        'response_mime_type' => 'application/json',
-                        'response_schema' => [
-                            'type' => 'OBJECT',
-                            'properties' => [
-                                'title' => ['type' => 'STRING', 'description' => 'A short, engaging post headline, under 100 characters.'],
-                                'description' => ['type' => 'STRING', 'description' => 'The main post body, adapted for social media.'],
-                                'hashtags' => [
-                                    'type' => 'ARRAY',
-                                    'items' => ['type' => 'STRING'],
-                                    'description' => '5 to 10 relevant hashtags, each starting with # and containing no spaces.',
+        try {
+            $response = Http::timeout(55)
+                // Key in a header, not ?key=, so it never lands in
+                // exception messages or laravel.log.
+                ->withHeaders(['x-goog-api-key' => $apiKey])
+                ->retry(2, fn ($attempt, $exception) => RetryPolicy::delayMs($attempt, $exception), fn ($exception) => RetryPolicy::isRetryable($exception), throw: false)
+                ->post(
+                    'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent',
+                    [
+                        'contents' => [
+                            [
+                                'role' => 'user',
+                                'parts' => [
+                                    ['text' => 'Write a social media post based on this request: "' . $validated['prompt'] . '". '
+                                        . 'Keep the description punchy and platform-neutral (no more than a couple of short '
+                                        . 'paragraphs), and give 5-10 relevant hashtags with no spaces and no leading text.'],
                                 ],
                             ],
-                            'required' => ['title', 'description', 'hashtags'],
                         ],
-                    ],
-                ]
-            );
+                        'generationConfig' => [
+                            'response_mime_type' => 'application/json',
+                            'response_schema' => [
+                                'type' => 'OBJECT',
+                                'properties' => [
+                                    'title' => ['type' => 'STRING', 'description' => 'A short, engaging post headline, under 100 characters.'],
+                                    'description' => ['type' => 'STRING', 'description' => 'The main post body, adapted for social media.'],
+                                    'hashtags' => [
+                                        'type' => 'ARRAY',
+                                        'items' => ['type' => 'STRING'],
+                                        'description' => '5 to 10 relevant hashtags, each starting with # and containing no spaces.',
+                                    ],
+                                ],
+                                'required' => ['title', 'description', 'hashtags'],
+                            ],
+                        ],
+                    ]
+                );
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+            // throw: false only covers HTTP error responses - a timeout or
+            // network failure still throws, which used to render a 500.
+            Log::warning('Gemini AI content generation timed out or could not connect.', [
+                'error' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'The AI service is taking too long to respond - please try again.',
+            ], 422);
+        }
 
         if (!$response->successful()) {
             Log::warning('Gemini AI content generation failed.', [
