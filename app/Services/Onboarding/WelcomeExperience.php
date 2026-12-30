@@ -74,6 +74,7 @@ class WelcomeExperience
                 'logo' => asset('assets/images/welcome/logo.webp'),
                 'scene' => asset('assets/images/welcome/scene.webp'),
                 'gift' => asset('assets/images/welcome/gift.webp'),
+                'platforms' => asset('assets/images/welcome/platforms'),
             ],
             'labels' => trans('welcome'),
         ];

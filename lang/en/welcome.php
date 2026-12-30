@@ -15,6 +15,7 @@ return [
         'time' => ['title' => 'Save Time', 'text' => 'Automate and work smarter'],
         'engage' => ['title' => 'Engage More Customers', 'text' => 'Build stronger relationships'],
     ],
+    'growth' => 'Business Growth',
     'gift' => [
         'title' => 'A Special Welcome Gift for You!',
         'monthly' => 'Monthly plan',
