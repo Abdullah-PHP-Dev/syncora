@@ -74,5 +74,14 @@
     "imports": [
       "__plugin-vue2_normalizer-DA92qRM-.js"
     ]
+  },
+  "resources/js/welcome.js": {
+    "file": "assets/welcome-BF0RZSyZ.js",
+    "name": "welcome",
+    "src": "resources/js/welcome.js",
+    "isEntry": true,
+    "imports": [
+      "__plugin-vue2_normalizer-DA92qRM-.js"
+    ]
   }
 }

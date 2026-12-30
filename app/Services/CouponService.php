@@ -93,6 +93,60 @@ class CouponService
             + app(SubscriptionPriceService::class)->breakdown($subtotal / 100, $discount / 100);
     }
 
+    /**
+     * The best coupon this seller can really use, per billing cycle, for announcements (welcome modal).
+     * Eligibility is always decided by quote(), exactly as at checkout; "best" is the highest share of
+     * the price taken off, then the most plans covered, then the one ending first.
+     *
+     * A coupon limited to chosen sellers is only ever announced to those sellers.
+     *
+     * @return array<string, array{coupon: Coupon, bundles: \Illuminate\Support\Collection, all_bundles: bool}>
+     */
+    public function bestOffers(User $user): array
+    {
+        if ($user->is_active === false || ! $user->hasRole('seller') || $user->isTeamMember()) {
+            return [];
+        }
+        $coupons = Coupon::where('is_active', true)
+            ->where(fn ($q) => $q->whereNull('starts_at')->orWhere('starts_at', '<=', now()))
+            ->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', now()))
+            ->where(fn ($q) => $q->whereNull('usage_limit')->orWhereColumn('claimed_count', '<', 'usage_limit'))
+            ->orderBy('id')->get()
+            ->filter(fn (Coupon $coupon) => ! $coupon->seller_ids || in_array($user->id, array_map('intval', $coupon->seller_ids), true));
+        if ($coupons->isEmpty()) {
+            return [];
+        }
+        $policy = app(SubscriptionChangePolicy::class);
+        $current = $policy->current($user);
+        $bundles = Bundle::where('is_active', true)->where('is_free', false)->orderBy('sort_order')->get()
+            ->filter(fn (Bundle $bundle) => $policy->canSelect($current, $bundle));
+
+        $offers = [];
+        foreach (['monthly', 'yearly'] as $cycle) {
+            $ranked = $coupons->map(function (Coupon $coupon) use ($user, $bundles, $cycle) {
+                $share = 0;
+                $eligible = $bundles->filter(function (Bundle $bundle) use ($user, $coupon, $cycle, &$share) {
+                    try {
+                        $quote = $this->quote($user, $bundle, $cycle, $coupon->code);
+                    } catch (ValidationException) {
+                        return false;
+                    }
+                    $share = max($share, $quote['discount'] / $quote['subtotal']);
+
+                    return true;
+                })->values();
+
+                return ['coupon' => $coupon, 'bundles' => $eligible, 'share' => $share];
+            })->filter(fn ($offer) => $offer['bundles']->isNotEmpty())->sort(fn ($a, $b) => [$b['share'], $b['bundles']->count(), $a['coupon']->ends_at?->timestamp ?? PHP_INT_MAX]
+                <=> [$a['share'], $a['bundles']->count(), $b['coupon']->ends_at?->timestamp ?? PHP_INT_MAX]);
+            if ($best = $ranked->first()) {
+                $offers[$cycle] = ['coupon' => $best['coupon'], 'bundles' => $best['bundles'], 'all_bundles' => $best['bundles']->count() === $bundles->count()];
+            }
+        }
+
+        return $offers;
+    }
+
     /** Called inside the owner/coupon lock used to build the payment transaction. */
     public function reserve(WalletTransaction $transaction, array $quote): void
     {

@@ -14,6 +14,7 @@ export default defineConfig({
                 'resources/js/apps.js',
                 'resources/js/register.js',
                 'resources/js/verify-email.js',
+                'resources/js/welcome.js',
             ],
             refresh: true,
         }),

@@ -54,6 +54,8 @@ class RegisteredUserController extends Controller
         \App\Services\Notifications\Emitters\SignupNotifications::registered($user);
 
         Auth::login($user);
+        // The welcome modal: shown once, on the first app page after the email is confirmed.
+        app(\App\Services\Onboarding\WelcomeExperience::class)->arm($user);
 
         // The account stays locked until the email is confirmed (EnsureEmailIsVerified). The
         // verification link then continues to onboarding (connect a social account first).

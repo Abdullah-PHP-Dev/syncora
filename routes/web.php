@@ -230,6 +230,12 @@ Route::group(['prefix' => LaravelLocalization::setLocale(), 'middleware' => [
             Route::post('leave', 'leave')->name('leave');
             Route::post('{member}/enter', 'enter')->name('enter');
         });
+        // The welcome modal reached the person's screen (WelcomeExperience): it is not shown again.
+        Route::post('/welcome/seen', function (\Illuminate\Http\Request $request, \App\Services\Onboarding\WelcomeExperience $welcome) {
+            $welcome->seen($request->attributes->get('workspace_actor') ?? $request->user());
+
+            return response()->noContent();
+        })->middleware('throttle:20,1')->name('welcome.seen');
         Route::get('/dashboard', [\App\Http\Controllers\Admin\DashboardController::class, 'dashboard'])->name('dashboard');
         Route::get('/dashboard/overview', [\App\Http\Controllers\Admin\DashboardController::class, 'overview'])->name('dashboard.overview');
         // JSON feeds for the admin subscriptions dashboard.
