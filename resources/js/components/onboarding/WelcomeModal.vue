@@ -8,18 +8,8 @@
         </button>
 
         <div class="wm-scroll">
-          <div class="wm-hero">
-            <img class="wm-logo" :src="images.logo" alt="Socialeaz" width="760" height="159">
-            <p class="wm-brand">{{ labels.brand_line }}<br>{{ labels.brand_to }} <em>{{ labels.brand_accent }}</em></p>
-            <p class="wm-brand-sub">{{ labels.brand_sub }}</p>
-            <div class="wm-scene" aria-hidden="true">
-              <img class="wm-laptop" :src="images.scene" alt="" width="580" height="468">
-              <span class="wm-growth">{{ labels.growth }}<svg viewBox="0 0 24 24"><path d="M3 18c6 0 11-4 15-12M11 6h7v7" /></svg></span>
-              <img v-for="key in platforms" :key="key" class="wm-tile" :class="'is-' + key" :src="`${images.platforms}/${key}.svg`" alt="" width="96" height="96">
-            </div>
-          </div>
-
           <div class="wm-content">
+            <img class="wm-logo" :src="images.logo" alt="Socialeaz" width="760" height="159">
             <p v-if="name" class="wm-greeting"><span aria-hidden="true">👋</span><bdi>{{ labels.greeting.replace(':name', name) }}</bdi></p>
             <h2 id="wm-title">{{ labels.title }} <em>{{ labels.title_accent }}</em>
               <svg class="wm-swoosh" viewBox="0 0 284 22" aria-hidden="true"><defs><linearGradient id="wmSwoosh"><stop stop-color="#0a5cff" /><stop offset="1" stop-color="#8b10f5" /></linearGradient></defs><path d="M2 19C80 1 190 -3 282 11C190 3 84 6 2 21Z" fill="url(#wmSwoosh)" /></svg>
@@ -78,9 +68,6 @@
 <script>
 const path = (url) => new URL(url, window.location.href).pathname.replace(/\/+$/, '');
 
-// Icon files in public/assets/images/welcome/platforms, placed around the laptop by welcome-modal.css.
-const PLATFORMS = ['tiktok', 'facebook', 'google', 'youtube', 'instagram', 'chatgpt', 'snapchat', 'pinterest', 'whatsapp'];
-
 export default {
   name: 'WelcomeModal',
   props: {
@@ -91,7 +78,7 @@ export default {
     images: { type: Object, required: true },
     labels: { type: Object, required: true },
   },
-  data: () => ({ platforms: PLATFORMS, open: true, next: null, copied: null, copyFailed: false, status: '', timer: null }),
+  data: () => ({ open: true, next: null, copied: null, copyFailed: false, status: '', timer: null }),
   computed: {
     around() { return this.labels.gift.off.split(':value').map((part) => part.trim()); },
   },

@@ -164,7 +164,7 @@ class WelcomeExperienceTest extends TestCase
             $this->assertFileExists(public_path(parse_url($image, PHP_URL_PATH)));
         }
         $this->assertSame(route('admin.connections.index'), $welcome['urls']['start']);
-        $this->assertSame('Revenue', $welcome['labels']['brand_accent']);
+        $this->assertSame('Socialeaz!', $welcome['labels']['title_accent']);
     }
 
     public function test_unusable_coupons_are_never_announced(): void
@@ -219,7 +219,7 @@ class WelcomeExperienceTest extends TestCase
         $this->coupon('FIXED20', 20, ['type' => 'fixed', 'cycles' => ['monthly']]);
         app()->setLocale('ar');
         $welcome = $this->welcome();
-        $this->assertSame('الإيرادات', $welcome['labels']['brand_accent']);
+        $this->assertSame('سوشيال إيز!', $welcome['labels']['title_accent']);
         $this->assertSame('20 ريال', $welcome['offers'][0]['value']);
         $this->assertSame(array_keys(Arr::dot(require lang_path('en/welcome.php'))), array_keys(Arr::dot(require lang_path('ar/welcome.php'))));
     }

@@ -2,10 +2,6 @@
 
 // The one-time welcome modal after registration (WelcomeExperience, WelcomeModal.vue).
 return [
-    'brand_line' => 'From Reels',
-    'brand_to' => 'to',
-    'brand_accent' => 'Revenue',
-    'brand_sub' => 'One Powerful Platform for Your Business Growth',
     'greeting' => 'Hello, :name',
     'title' => 'Welcome to',
     'title_accent' => 'Socialeaz!',
@@ -15,7 +11,6 @@ return [
         'time' => ['title' => 'Save Time', 'text' => 'Automate and work smarter'],
         'engage' => ['title' => 'Engage More Customers', 'text' => 'Build stronger relationships'],
     ],
-    'growth' => 'Business Growth',
     'gift' => [
         'title' => 'A Special Welcome Gift for You!',
         'monthly' => 'Monthly plan',
