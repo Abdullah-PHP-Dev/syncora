@@ -2,17 +2,21 @@
 
 // The one-time welcome modal after registration (WelcomeExperience, WelcomeModal.vue).
 return [
-    'brand_line' => 'From Reels to Revenue.',
-    'brand_sub' => 'One Business Growth Platform.',
+    'brand_line' => 'From Reels',
+    'brand_to' => 'to',
+    'brand_accent' => 'Revenue',
+    'brand_sub' => 'One Powerful Platform for Your Business Growth',
     'greeting' => 'Hello, :name',
-    'title' => 'Welcome to Socialeaz!',
-    'lead' => "You're officially part of something bigger.",
+    'title' => 'Welcome to',
+    'title_accent' => 'Socialeaz!',
     'body' => "Thank you for choosing Socialeaz. We're delighted to have you with us and look forward to helping you simplify your business operations, strengthen customer relationships, and turn engagement into business growth.",
-    'journey' => 'Your journey to smarter business growth starts here!',
-    'closing' => "We're glad you're here. Let's grow together!",
+    'benefits' => [
+        'grow' => ['title' => 'Grow Your Business', 'text' => 'Reach more customers and increase sales'],
+        'time' => ['title' => 'Save Time', 'text' => 'Automate and work smarter'],
+        'engage' => ['title' => 'Engage More Customers', 'text' => 'Build stronger relationships'],
+    ],
     'gift' => [
         'title' => 'A Special Welcome Gift for You!',
-        'body' => 'Enjoy an exclusive discount on your Socialeaz subscription.',
         'monthly' => 'Monthly plan',
         'yearly' => 'Annual plan',
         'both' => 'Monthly and annual plans',
@@ -31,11 +35,6 @@ return [
         'one_time' => 'Enter the code at checkout. The discount applies to one payment; renewals are at the regular price.',
         'cta' => 'Explore Subscription Plans',
     ],
-    'support' => [
-        'title' => 'Need a Helping Hand?',
-        'body' => "We're here to make your experience smooth and hassle-free. If you encounter any issues or need assistance, simply visit our Help Center and create a support ticket. Our support team will review your request and get in touch with you.",
-    ],
     'start' => 'Visit Socialeaz',
-    'contact' => 'Contact Support',
     'close' => 'Close',
 ];

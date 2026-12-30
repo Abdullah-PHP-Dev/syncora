@@ -159,9 +159,12 @@ class WelcomeExperienceTest extends TestCase
         $welcome = $this->welcome();
         $this->assertSame([], $welcome['offers']);
         $this->assertSame($this->user->name, $welcome['name']);
-        $this->assertSame(route('admin.tickets.create'), $welcome['urls']['support']);
+        $this->assertSame(route('admin.subscription.select'), $welcome['urls']['plans']);
+        foreach ($welcome['images'] as $image) {
+            $this->assertFileExists(public_path(parse_url($image, PHP_URL_PATH)));
+        }
         $this->assertSame(route('admin.connections.index'), $welcome['urls']['start']);
-        $this->assertSame('From Reels to Revenue.', $welcome['labels']['brand_line']);
+        $this->assertSame('Revenue', $welcome['labels']['brand_accent']);
     }
 
     public function test_unusable_coupons_are_never_announced(): void
@@ -189,7 +192,7 @@ class WelcomeExperienceTest extends TestCase
         $this->assertSame(['monthly' => 'MONTH30', 'yearly' => 'YEAR50'], $this->codes());
 
         $offers = $this->welcome()['offers'];
-        $this->assertSame(['30% OFF', '50% OFF'], array_column($offers, 'discount'));
+        $this->assertSame(['30%', '50%'], array_column($offers, 'value'));
         $this->assertSame(['Monthly plan', 'Annual plan'], array_column($offers, 'cycle'));
     }
 
@@ -216,8 +219,8 @@ class WelcomeExperienceTest extends TestCase
         $this->coupon('FIXED20', 20, ['type' => 'fixed', 'cycles' => ['monthly']]);
         app()->setLocale('ar');
         $welcome = $this->welcome();
-        $this->assertSame('من الريلز إلى الإيرادات.', $welcome['labels']['brand_line']);
-        $this->assertSame('خصم 20 ريال', $welcome['offers'][0]['discount']);
+        $this->assertSame('الإيرادات', $welcome['labels']['brand_accent']);
+        $this->assertSame('20 ريال', $welcome['offers'][0]['value']);
         $this->assertSame(array_keys(Arr::dot(require lang_path('en/welcome.php'))), array_keys(Arr::dot(require lang_path('ar/welcome.php'))));
     }
 

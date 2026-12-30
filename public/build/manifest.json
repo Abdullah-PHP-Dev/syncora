@@ -40,7 +40,7 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-Wu85AP2U.js",
+    "file": "assets/app-09a3e103.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -76,7 +76,7 @@
     ]
   },
   "resources/js/welcome.js": {
-    "file": "assets/welcome-BF0RZSyZ.js",
+    "file": "assets/welcome-vTRkZ8as.js",
     "name": "welcome",
     "src": "resources/js/welcome.js",
     "isEntry": true,

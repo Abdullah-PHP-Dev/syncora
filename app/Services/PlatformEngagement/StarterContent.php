@@ -20,14 +20,14 @@ class StarterContent
             $c('weekly_growth', 'Weekly growth tips', 'نصائح النمو الأسبوعية', 'A short weekly email with your activity and ideas for the week.', 'رسالة أسبوعية قصيرة بنشاطك وأفكار للأسبوع.', 'opt_out', 10),
             $c('monthly_report', 'Monthly kickoff', 'بداية الشهر', 'A start-of-month email with last month\'s activity and a plan for the new month.', 'رسالة بداية الشهر بنشاط الشهر الماضي وخطة للشهر الجديد.', 'opt_out', 20),
             $c('performance_report', 'Monthly performance report', 'تقرير الأداء الشهري', 'Your own figures for the previous month: posts, engagement and CRM.', 'أرقامك أنت للشهر الماضي: المنشورات والتفاعل وإدارة العملاء.', 'opt_out', 25),
-            $c('product_updates', 'Product updates', 'تحديثات المنتج', 'New Socialeaz features and improvements.', 'ميزات وتحسينات جديدة في Socialeaz.', 'opt_in', 30),
+            $c('product_updates', 'Product updates', 'تحديثات المنتج', 'New Socialeaz features and improvements.', 'ميزات وتحسينات جديدة في سوشيال إيز.', 'opt_in', 30),
             $c('business_tips', 'Business tips', 'نصائح الأعمال', 'Practical ideas to grow your business on social media.', 'أفكار عملية لتنمية نشاطك على وسائل التواصل.', 'opt_in', 40),
             $c('educational', 'Guides and webinars', 'أدلة وندوات', 'How-to guides, tutorials and webinar invitations.', 'أدلة تعليمية ودروس ودعوات للندوات.', 'opt_in', 50),
-            $c('announcements', 'Announcements', 'الإعلانات', 'Important news about Socialeaz.', 'أخبار مهمة عن Socialeaz.', 'opt_in', 60),
+            $c('announcements', 'Announcements', 'الإعلانات', 'Important news about Socialeaz.', 'أخبار مهمة عن سوشيال إيز.', 'opt_in', 60),
             $c('promotions', 'Offers and promotions', 'العروض', 'Discounts and special offers.', 'الخصومات والعروض الخاصة.', 'opt_in', 70),
             // Phase 4 lifecycle emails (both consent "opt_out": about the subscriber's own account; an admin can change it).
-            $c('reengagement', 'Getting back on track', 'العودة إلى المسار', 'A reminder with a next step when you haven\'t used Socialeaz for a while.', 'تذكير مع خطوة تالية عندما لا تستخدم Socialeaz لفترة.', 'opt_out', 26),
-            $c('plan_recommendations', 'Plan recommendations', 'توصيات الباقات', 'Suggestions about the plan that fits how you use Socialeaz.', 'اقتراحات حول الباقة المناسبة لطريقة استخدامك لـ Socialeaz.', 'opt_out', 27),
+            $c('reengagement', 'Getting back on track', 'العودة إلى المسار', 'A reminder with a next step when you haven\'t used Socialeaz for a while.', 'تذكير مع خطوة تالية عندما لا تستخدم سوشيال إيز لفترة.', 'opt_out', 26),
+            $c('plan_recommendations', 'Plan recommendations', 'توصيات الباقات', 'Suggestions about the plan that fits how you use Socialeaz.', 'اقتراحات حول الباقة المناسبة لطريقة استخدامك لسوشيال إيز.', 'opt_out', 27),
             $c('custom', 'Other updates', 'تحديثات أخرى', 'Occasional updates that don\'t fit another category.', 'تحديثات متفرقة لا تندرج تحت فئة أخرى.', 'opt_in', 80),
         ];
     }

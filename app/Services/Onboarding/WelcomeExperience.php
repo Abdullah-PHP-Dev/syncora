@@ -68,8 +68,12 @@ class WelcomeExperience
                     ? url(app(DashboardService::class)->url($user))
                     : app(EmailVerification::class)->destination($user),
                 'seen' => route('welcome.seen'),
-                'support' => route('admin.tickets.create'),
                 'plans' => route('admin.subscription.select'),
+            ],
+            'images' => [
+                'logo' => asset('assets/images/welcome/logo.webp'),
+                'scene' => asset('assets/images/welcome/scene.webp'),
+                'gift' => asset('assets/images/welcome/gift.webp'),
             ],
             'labels' => trans('welcome'),
         ];
@@ -89,7 +93,7 @@ class WelcomeExperience
                 return [
                     'code' => $coupon->code,
                     'cycle' => __('welcome.gift.'.($group->count() > 1 ? 'both' : $group->first()['cycle'])),
-                    'discount' => __('welcome.gift.off', ['value' => $percentage ? $this->number($coupon->value).'%' : $money($coupon->value)]),
+                    'value' => $percentage ? $this->number($coupon->value).'%' : $money($coupon->value),
                     'notes' => array_values(array_filter([
                         $percentage && $coupon->maximum_discount !== null ? __('welcome.gift.up_to', ['amount' => $money($coupon->maximum_discount)]) : null,
                         $all ? null : __('welcome.gift.plans_only', ['plans' => $bundles->pluck('name')->join(__('welcome.gift.separator'))]),

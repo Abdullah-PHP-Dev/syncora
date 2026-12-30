@@ -25,7 +25,7 @@ export default {
       const e = row.event; const n = row.children ? row.children.length : 1;
       const base = { id: row.id, at: e.at, icon: 'bx-radio-circle', tone: 'neutral', title: '', meta: [], pill: null, amount: null, amountNote: null, amountMuted: false, free: false, reason: null, url: null, showTime: false, children: n > 1 ? row.children : null };
       switch (e.type) {
-        case 'joined': return Object.assign(base, { icon: 'bx-user-plus', tone: 'brand', title: this.t('Joined Socialeaz', 'انضم إلى Socialeaz'), meta: [this.t('Account created', 'تم إنشاء الحساب')] });
+        case 'joined': return Object.assign(base, { icon: 'bx-user-plus', tone: 'brand', title: this.t('Joined Socialeaz', 'انضم إلى سوشيال إيز'), meta: [this.t('Account created', 'تم إنشاء الحساب')] });
         case 'payment': {
           const failed = ['rejected', 'failed'].includes(e.status);
           const title = n > 1
