@@ -102,6 +102,32 @@
                     </div>
                 </div>
 
+                {{-- Website or social profile (optional): analysed for the growth report after verification --}}
+                <div class="auth-field">
+                    <label for="business_url">{{ __('growth.register.label') }} <small>({{ __('growth.register.optional') }})</small></label>
+
+                    <div class="auth-input-wrap">
+                        <i class="bi bi-globe2"></i>
+
+                        <input
+                                type="text"
+                                id="business_url"
+                                name="business_url"
+                                value="{{ is_string(old('business_url')) ? old('business_url') : '' }}"
+                                placeholder="https://yourwebsite.com"
+                                autocomplete="url"
+                                inputmode="url"
+                                autocapitalize="none"
+                                spellcheck="false"
+                                dir="ltr"
+                                maxlength="500"
+                                aria-describedby="business_url_hint"
+                        >
+                    </div>
+
+                    <div class="auth-password-hint" id="business_url_hint">{{ __('growth.register.hint') }}</div>
+                </div>
+
                 {{-- Password --}}
                 <div class="auth-field">
                     <label for="password">{{ __('Password') }}</label>

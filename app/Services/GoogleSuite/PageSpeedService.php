@@ -62,7 +62,7 @@ class PageSpeedService
     /**
      * @param  array{key: ?string, own: bool}|null  $apiKey  from keyFor(); null uses the platform key
      */
-    public function analyse(string $url, string $strategy, string $locale, ?array $apiKey = null): array
+    public function analyse(string $url, string $strategy, string $locale, ?array $apiKey = null, int $timeout = 90): array
     {
         $apiKey ??= ['key' => self::apiKey(), 'own' => false];
         $key = $apiKey['key'];
@@ -79,7 +79,7 @@ class PageSpeedService
 
         try {
             // The key goes in a header, never the URL: URLs end up in proxy logs and exception messages.
-            $response = Http::acceptJson()->timeout(90)
+            $response = Http::acceptJson()->timeout($timeout)
                 ->withHeaders(array_filter(['X-goog-api-key' => $key]))
                 ->get(self::API, $query);
         } catch (ConnectionException $e) {

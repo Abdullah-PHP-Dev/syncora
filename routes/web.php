@@ -329,6 +329,14 @@ Route::group(['prefix' => LaravelLocalization::setLocale(), 'middleware' => [
 				| support. See HelpCenterController's docblock.
 				*/
 				Route::get('help-center', [HelpCenterController::class, 'index'])->name('help-center.index');
+
+				// AI Business Growth Intelligence (docs/growth-intelligence.md): part of onboarding, so no
+				// plan or connected account is required.
+				Route::prefix('growth-report')->name('growth.')->controller(\App\Http\Controllers\Admin\GrowthReportController::class)->group(function () {
+					Route::get('/', 'show')->name('show');
+					Route::post('/', 'start')->middleware('throttle:10,1')->name('start');
+					Route::get('status', 'status')->middleware('throttle:90,1')->name('status');
+				});
 				// Level-1 "Ask AI" search over System FAQs - see
 				// AiCopilotService::findBestSystemMatch()/HelpCenterController::
 				// askAi() docblocks.

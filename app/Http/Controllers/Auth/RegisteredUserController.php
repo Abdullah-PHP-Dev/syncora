@@ -57,6 +57,10 @@ class RegisteredUserController extends Controller
         // The welcome modal: shown once, on the first app page after the email is confirmed.
         app(\App\Services\Onboarding\WelcomeExperience::class)->arm($user);
 
+        // The optional website / profile for the growth report. Kept as typed; a mistake is corrected
+        // on the report page, so nothing about it can stop a registration.
+        rescue(fn () => app(\App\Services\Growth\GrowthAnalyzer::class)->remember($user, $request->input('business_url')));
+
         // The account stays locked until the email is confirmed (EnsureEmailIsVerified). The
         // verification link then continues to onboarding (connect a social account first).
         return redirect()->route('verification.notice')

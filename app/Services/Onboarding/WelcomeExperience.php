@@ -57,6 +57,15 @@ class WelcomeExperience
 
     private function props(User $user, string $id): array
     {
+        $labels = trans('welcome');
+        // Gave a website or profile at registration: the welcome continues to the growth report.
+        $report = rescue(fn () => app(\App\Services\Growth\GrowthAnalyzer::class)->waiting($user), null, false);
+        if ($report) {
+            $name = rescue(fn () => app(\App\Services\Growth\UrlInspector::class)->displayName((string) $report->url), null, false);
+            // The name is set apart (U+2068/2069), so "@name" reads correctly inside Arabic text.
+            $labels['start'] = $name ? __('welcome.start_report', ['name' => "\u{2068}".Str::limit($name, 24, '…')."\u{2069}"]) : $labels['start_report_unnamed'];
+        }
+
         return [
             // Also remembered in the browser, so Back to a cached copy of the page stays quiet.
             'id' => $id,
@@ -64,9 +73,11 @@ class WelcomeExperience
             // A coupon problem must only cost the coupon card, not the welcome.
             'offers' => rescue(fn () => $this->offers($user), []),
             'urls' => [
-                'start' => $user->hasEligibleConnection()
-                    ? url(app(DashboardService::class)->url($user))
-                    : app(EmailVerification::class)->destination($user),
+                'start' => match (true) {
+                    (bool) $report => route('admin.growth.show'),
+                    $user->hasEligibleConnection() => url(app(DashboardService::class)->url($user)),
+                    default => app(EmailVerification::class)->destination($user),
+                },
                 'seen' => route('welcome.seen'),
                 'plans' => route('admin.subscription.select'),
             ],
@@ -74,7 +85,7 @@ class WelcomeExperience
                 'logo' => asset('assets/images/welcome/logo.webp'),
                 'gift' => asset('assets/images/welcome/gift.webp'),
             ],
-            'labels' => trans('welcome'),
+            'labels' => $labels,
         ];
     }
 

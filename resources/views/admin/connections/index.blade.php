@@ -3,6 +3,7 @@
 @section('title', __('connections.page_title'))
 
 @section('content')
+    @include('admin.growth.invite')
     {{-- Connection Hub (docs/connection-hub-design.md §10). The OAuth
          callbacks send the user back here with a success/error flash. --}}
     <connection-hub

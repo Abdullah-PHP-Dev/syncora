@@ -79,3 +79,36 @@ Artisan::command('inspire', function () {
 })->purpose('Send due CRM task reminders');
 
 \Illuminate\Support\Facades\Schedule::command('crm:reminders')->everyFiveMinutes()->withoutOverlapping(10);
+
+// Growth reports: what the free analyses cost and how well they run (docs/growth-intelligence.md).
+\Illuminate\Support\Facades\Artisan::command('growth:costs {--days=30}', function () {
+    $since = now()->subDays(max(1, (int) $this->option('days')));
+    $runs = \App\Models\Growth\GrowthAnalysis::where('started_at', '>=', $since)->get(['id', 'user_id', 'status', 'started_at', 'finished_at']);
+    $modules = \App\Models\Growth\GrowthModule::whereIn('growth_analysis_id', $runs->pluck('id'))->get(['growth_analysis_id', 'module', 'status', 'attempts', 'cache_hit', 'started_at', 'duration_ms']);
+    $usage = \App\Models\Growth\GrowthUsage::where('created_at', '>=', $since)->get();
+    $ai = $usage->where('kind', 'ai');
+    $external = $usage->where('kind', 'external');
+    $percent = fn ($part, $whole) => $whole ? round($part / $whole * 100, 1).'%' : '-';
+    $usd = fn ($value) => '$'.number_format($value, 6);
+    $finished = $runs->whereNotNull('finished_at');
+    $waits = $modules->where('module', 'discovery')->whereNotNull('started_at')
+        ->map(fn ($m) => $runs->firstWhere('id', $m->growth_analysis_id)->started_at->diffInSeconds($m->started_at));
+    $crawl = $modules->whereIn('module', ['discovery', 'website', 'seo'])->whereIn('status', ['completed', 'partial']);
+    $this->table(['Metric', 'Value'], [
+        ['Analyses', $runs->count().' ('.$runs->countBy('status')->map(fn ($n, $s) => $s.' '.$n)->join(', ').')'],
+        ['Average completion', $finished->isEmpty() ? '-' : round($finished->avg(fn ($r) => $r->started_at->diffInSeconds($r->finished_at)), 1).' s'],
+        ['Average wait for the first step', $waits->isEmpty() ? '-' : round($waits->avg(), 1).' s'],
+        ['Cache hit rate (website data)', $percent($crawl->where('cache_hit', true)->count(), $crawl->count())],
+        ['AI requests', $ai->count().' ('.($runs->count() ? round($ai->count() / $runs->count(), 2) : 0).' per analysis)'],
+        ['AI tokens in / out', $ai->sum('input_tokens').' / '.$ai->sum('output_tokens')],
+        ['AI cost', $usd($ai->sum('cost_usd')).($ai->where('cost_estimated', true)->isNotEmpty() ? ' (includes worst-case estimates for timeouts)' : '')],
+        ['AI cost per analysis', $runs->count() ? $usd($ai->sum('cost_usd') / $runs->count()) : '-'],
+        ['AI cost per user', $runs->count() ? $usd($ai->sum('cost_usd') / $runs->unique('user_id')->count()) : '-'],
+        ['AI spent on retries', $usd($ai->where('attempt', '>', 1)->sum('cost_usd'))],
+        ['External API requests / cost', $external->count().' / '.$usd($external->sum('cost_usd'))],
+        ['API failure rate', $percent($usage->where('success', false)->count(), $usage->count())],
+    ]);
+    $this->table(['Module', 'Runs', 'Failed', 'Average ms', 'Cost'], $modules->whereNotIn('status', ['pending', 'skipped'])->groupBy('module')->map(fn ($rows, $name) => [
+        $name, $rows->count(), $rows->where('status', 'failed')->count(), (int) $rows->avg('duration_ms'), $usd($usage->where('module', $name)->sum('cost_usd')),
+    ])->values()->all());
+})->purpose('Show cost, speed and failures of the free growth analyses');

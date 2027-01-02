@@ -32,5 +32,7 @@ return [
         'cta' => 'Explore Subscription Plans',
     ],
     'start' => 'Visit Socialeaz',
+    'start_report' => 'Track :name AI Report',
+    'start_report_unnamed' => 'Track My AI Report',
     'close' => 'Close',
 ];

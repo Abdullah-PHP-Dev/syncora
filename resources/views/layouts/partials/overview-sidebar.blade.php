@@ -81,6 +81,11 @@
         // OpenAI (ChatGPT Ads) is an ads-only platform, so it isn't in $platforms (which also feeds Posts).
         $children['admin.ads.dashboard'][] = ['admin.ads.campaigns.index', 'ChatGPT Ads', 'bxs-bot', ['platform' => 'openai']];
     }
+    // The growth report: for accounts that have one or may still start one.
+    $growthLink = ! $team && rescue(function () {
+        $analyzer = app(\App\Services\Growth\GrowthAnalyzer::class);
+        return $analyzer->report(auth()->user()) || $analyzer->canStart(auth()->user());
+    }, false, false);
     $groups = $team ? [
         'overview.navigation' => [
             ['dashboard', 'admin.dashboard', 'bx-grid-alt'],
@@ -121,6 +126,7 @@
         'overview.sidebar_workspace' => [
             ['seller-workspaces.index', 'seller_team.workspaces', 'bx-buildings'],
             ['admin.seller-team.index', 'seller_team.title', 'bx-group'],
+            ...($growthLink ? [['admin.growth.show', 'growth.ui.nav', 'bx-trending-up']] : []),
             ['admin.connections.index', 'admin.sidebar.connections', 'bx-link'],
             ['admin.media-gallery.index', 'admin.sidebar.media_gallery', 'bx-images'],
         ],

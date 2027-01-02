@@ -57,6 +57,15 @@
     "src": "resources/js/apps.js",
     "isEntry": true
   },
+  "resources/js/growth.js": {
+    "file": "assets/growth-hekS0hC-.js",
+    "name": "growth",
+    "src": "resources/js/growth.js",
+    "isEntry": true,
+    "imports": [
+      "__plugin-vue2_normalizer-DA92qRM-.js"
+    ]
+  },
   "resources/js/register.js": {
     "file": "assets/register-8okss3za.js",
     "name": "register",
